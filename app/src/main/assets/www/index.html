@@ -6,29 +6,29 @@
 <title>Ilha Aurora</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1220; color: #f1f5f9;
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #241a14; color: #fff7ed;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; touch-action: none; font-size: 15px; }
   canvas { display: block; position: fixed; inset: 0; }
   button { font: inherit; font-weight: 700; border: 0; border-radius: 10px; padding: 11px 16px; background: #f59e0b;
     color: #1c1917; box-shadow: 0 3px 0 #92400e; cursor: pointer; }
   button:active { transform: translateY(2px); box-shadow: 0 1px 0 #92400e; }
-  button.sec { background: #334155; color: #f1f5f9; box-shadow: 0 3px 0 #0f172a; }
+  button.sec { background: #5b4130; color: #fff7ed; box-shadow: 0 3px 0 #1c140f; }
   button:disabled { opacity: .45; }
-  .peq { font-size: 12px; color: #94a3b8; }
-  .tier { font-size: 10px; color: #94a3b8; border: 1px solid #475569; border-radius: 4px; padding: 0 3px; margin-left: 3px; }
+  .peq { font-size: 12px; color: #c4ad96; }
+  .tier { font-size: 10px; color: #c4ad96; border: 1px solid #7a5c45; border-radius: 4px; padding: 0 3px; margin-left: 3px; }
 
   /* HUD */
   #hud { position: fixed; top: 0; left: 0; right: 0; padding: 8px 10px; display: none; pointer-events: none; z-index: 3;
-    background: linear-gradient(#0b1220ee, #0b122000); }
+    background: linear-gradient(#2a1a14cc, #2a1a1400); }
   .linha { display: flex; align-items: center; gap: 8px; }
-  .barra { position: relative; height: 16px; border-radius: 8px; background: #1e293b; overflow: hidden; flex: 1; }
+  .barra { position: relative; height: 16px; border-radius: 8px; background: #3d2c20; overflow: hidden; flex: 1; }
   .barra > div { height: 100%; }
   .barra > span { position: absolute; inset: 0; font-size: 11px; font-weight: 700; text-align: center; line-height: 16px; text-shadow: 0 1px 2px #000; }
   #hpBar { background: linear-gradient(90deg, #dc2626, #f87171); }
   #xpBar { background: #3b82f6; }
   #nivelHud { font-weight: 800; font-size: 14px; min-width: 52px; }
   #ouroHud { font-weight: 700; color: #fbbf24; font-size: 14px; }
-  #ilhaHud { font-size: 12px; color: #cbd5e1; margin-top: 4px; }
+  #ilhaHud { font-size: 12px; color: #e7d5c0; margin-top: 4px; }
   #eventoHud { font-size: 12px; color: #2dd4bf; font-weight: 700; }
   #alvoHud { margin: 6px auto 0; max-width: 240px; display: none; text-align: center; font-size: 12px; font-weight: 700; }
   #alvoHud .barra { height: 8px; margin-top: 2px; }
@@ -38,48 +38,50 @@
   #log div { font-size: 12px; text-shadow: 0 1px 2px #000, 0 0 3px #000; margin-top: 2px; transition: opacity 1s; }
 
   #acoes { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px; display: none; gap: 8px; justify-content: space-between;
-    align-items: flex-end; z-index: 3; background: linear-gradient(#0b122000, #0b1220dd); }
-  .bt { width: 58px; height: 58px; border-radius: 14px; padding: 0; font-size: 26px; position: relative; background: #1e293bdd;
-    color: #fff; box-shadow: 0 3px 0 #020617; }
+    align-items: flex-end; z-index: 3; background: linear-gradient(#241a1400, #241a14dd); }
+  .bt { width: 58px; height: 58px; border-radius: 16px; padding: 0; font-size: 26px; position: relative; background: #5b3a26e6;
+    color: #fff; box-shadow: 0 3px 0 #2a1a10, inset 0 2px 0 #ffffff22; border: 2px solid #8b5e3c; }
   .bt small { position: absolute; bottom: 2px; right: 5px; font-size: 11px; }
   .bt .cd { position: absolute; inset: 0; border-radius: 14px; background: #000a; display: none; align-items: center; justify-content: center; font-size: 16px; }
+  #ptsBadge { position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; border-radius: 11px; background: #ef4444; color: #fff;
+    font-size: 12px; display: none; align-items: center; justify-content: center; padding: 0 5px; box-shadow: 0 0 0 2px #241a14; }
   #btHab { width: 72px; height: 72px; background: #7c2d12dd; font-size: 32px; }
 
   /* Painéis */
-  .tela { position: fixed; inset: 0; display: none; flex-direction: column; z-index: 10; background: #0b1220; }
+  .tela { position: fixed; inset: 0; display: none; flex-direction: column; z-index: 10; background: #241a14; }
   .tela.ativa { display: flex; }
-  .topo { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid #1e293b; }
+  .topo { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid #3d2c20; }
   .topo h2 { margin: 0; font-size: 20px; }
   .corpo { flex: 1; overflow-y: auto; padding: 12px; touch-action: pan-y; }
   .abas { display: flex; gap: 6px; padding: 8px 12px 0; }
-  .abas button { flex: 1; padding: 9px 4px; font-size: 13px; background: #1e293b; color: #cbd5e1; box-shadow: none; }
+  .abas button { flex: 1; padding: 9px 4px; font-size: 13px; background: #3d2c20; color: #e7d5c0; box-shadow: none; }
   .abas button.on { background: #f59e0b; color: #1c1917; }
   .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; }
-  .slot { aspect-ratio: 1; background: #111827; border: 2px solid #1f2937; border-radius: 10px; display: flex; align-items: center;
+  .slot { aspect-ratio: 1; background: #33251b; border: 2px solid #4a3526; border-radius: 10px; display: flex; align-items: center;
     justify-content: center; font-size: 26px; position: relative; }
   .slot small { position: absolute; bottom: 1px; right: 4px; font-size: 11px; font-weight: 700; }
   .slot.sel { outline: 2px solid #f59e0b; }
-  .cartao { background: #111827; border: 1px solid #1f2937; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+  .cartao { background: #33251b; border: 1px solid #4a3526; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
   .itnome { font-weight: 800; font-size: 16px; }
-  .af { color: #93c5fd; font-size: 14px; }
+  .af { color: #a5d8ff; font-size: 14px; }
   .botoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .botoes button { flex: 1; }
-  .lin { display: flex; align-items: center; gap: 10px; padding: 8px; background: #111827; border-radius: 10px; margin-bottom: 6px; }
+  .lin { display: flex; align-items: center; gap: 10px; padding: 8px; background: #33251b; border-radius: 10px; margin-bottom: 6px; }
   .lin .ic { font-size: 24px; width: 34px; text-align: center; }
   .lin .info { flex: 1; }
   .ok { color: #4ade80; } .falta { color: #f87171; }
 
   /* Tela inicial */
   #telaInicio { align-items: center; justify-content: center; text-align: center; padding: 20px; overflow-y: auto;
-    background: radial-gradient(circle at 50% 30%, #134e4a 0%, #0b1220 70%); }
+    background: radial-gradient(circle at 50% 25%, #1f6b5f 0%, #2a1d16 75%); }
   #telaInicio h1 { font-size: 44px; margin: 0; color: #5eead4; text-shadow: 0 0 24px #2dd4bf88, 0 4px 0 #134e4a; letter-spacing: 2px; }
   .classes { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 340px; margin: 14px 0; }
-  .classe { display: flex; gap: 10px; align-items: center; text-align: left; background: #1e293b; color: #f1f5f9; box-shadow: 0 3px 0 #020617;
+  .classe { display: flex; gap: 10px; align-items: center; text-align: left; background: #3d2c20; color: #fff7ed; box-shadow: 0 3px 0 #1a110b;
     border: 2px solid transparent; }
   .classe.on { border-color: #5eead4; }
   .classe .ic { font-size: 30px; }
-  .classe span { display: block; font-size: 12px; font-weight: 400; color: #cbd5e1; }
-  input { font: inherit; font-size: 17px; padding: 11px; border-radius: 10px; border: 2px solid #334155; background: #0f172a; color: #f1f5f9;
+  .classe span { display: block; font-size: 12px; font-weight: 400; color: #e7d5c0; }
+  input { font: inherit; font-size: 17px; padding: 11px; border-radius: 10px; border: 2px solid #5b4130; background: #1c140f; color: #fff7ed;
     width: 100%; max-width: 340px; text-align: center; user-select: text; -webkit-user-select: text; }
   #aviso { position: fixed; top: 30%; left: 0; right: 0; text-align: center; font-size: 22px; font-weight: 900; z-index: 4;
     pointer-events: none; text-shadow: 0 2px 4px #000, 0 0 10px #000; opacity: 0; transition: opacity .4s; padding: 0 20px; }
@@ -104,7 +106,7 @@
 <div id="acoes">
   <div style="display:flex;gap:8px">
     <button class="bt" id="btMochila">🎒</button>
-    <button class="bt" id="btPerso">📜</button>
+    <button class="bt" id="btPerso">📜<span id="ptsBadge"></span></button>
   </div>
   <div style="display:flex;gap:8px;align-items:flex-end">
     <button class="bt" id="btCura">🧪<small id="curaQtd">0</small></button>
@@ -123,6 +125,7 @@
 <script src="js/itens.js"></script>
 <script src="js/mundo.js"></script>
 <script src="js/jogo.js"></script>
+<script src="js/visual.js"></script>
 <script src="js/interface.js"></script>
 </body>
 </html>

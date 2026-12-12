@@ -67,6 +67,23 @@ function gerarIlha(idx) {
   const colocarPredio = (tipo, x, y) => { const p = livreProximo(x, y); if (p) { ilha.predios.push({ tipo, x: p.x, y: p.y }); bloqueio[p.y * N + p.x] = 1; } };
   colocarPredio('forja', doca.x - 3, doca.y - 1);
   colocarPredio('mercador', doca.x - 1, doca.y - 3);
+  colocarPredio('fogueira', doca.x - 3, doca.y - 4);
+  // lampiões (decoração, não bloqueiam)
+  ilha.decor = [];
+  for (const [dx, dy] of [[-1, 0], [0, -1], [-2, -2], [-4, -2], [-2, -5]]) {
+    const i = doca.x + dx, j = doca.y + dy;
+    if (terra(i, j) && !bloqueio[j * N + i]) ilha.decor.push({ tipo: 'lampiao', x: i, y: j });
+  }
+  // trilhas de terra da doca até os prédios
+  ilha.trilha = new Uint8Array(N * N);
+  for (const p of ilha.predios) {
+    if (p.tipo === 'barco') continue;
+    let x = doca.x, y = doca.y;
+    while (x !== p.x || y !== p.y) {
+      ilha.trilha[y * N + x] = 1;
+      if (x !== p.x && (Math.abs(p.x - x) >= Math.abs(p.y - y) || y === p.y)) x += Math.sign(p.x - x); else y += Math.sign(p.y - y);
+    }
+  }
   // barco na água ao lado da doca
   for (const [dx, dy] of [[1, 1], [1, 0], [0, 1], [2, 1], [1, 2]]) {
     if (!terra(doca.x + dx, doca.y + dy)) { ilha.predios.push({ tipo: 'barco', x: doca.x + dx, y: doca.y + dy }); break; }
@@ -87,7 +104,7 @@ function gerarIlha(idx) {
   // recursos
   const R = def.recursos;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    if (!terra(i, j) || bloqueio[j * N + i] || distDoca(i, j) < 5 || Math.hypot(i - chefe.x, j - chefe.y) < 3) continue;
+    if (!terra(i, j) || bloqueio[j * N + i] || ilha.trilha[j * N + i] || distDoca(i, j) < 6 || Math.hypot(i - chefe.x, j - chefe.y) < 3) continue;
     const t = terreno[j * N + i];
     let rid = null;
     if (t === GRAMA && n2(i, j) > 0.6 && r() < 0.42) rid = R.arvore;
@@ -213,57 +230,86 @@ function acharCaminho(ilha, sx, sy, tx, ty) {
 // ---------------------------------------------------------------------
 //  Desenho do chão (pré-renderizado uma vez por ilha)
 // ---------------------------------------------------------------------
-function rgb(a) { return `rgb(${a[0]},${a[1]},${a[2]})`; }
+function rgb(a) { return `rgb(${a[0] | 0},${a[1] | 0},${a[2] | 0})`; }
 function prerenderChao(ilha) {
   const N = ilha.N, cor = ilha.def.cores;
   const cv = document.createElement('canvas');
-  const larg = N * TW, alt = N * TH + 40;
+  const larg = N * TW, alt = N * TH + 60;
   cv.width = larg; cv.height = alt;
   const g = cv.getContext('2d');
-  const ox = larg / 2; // deslocamento para caber o x negativo
+  const ox = larg / 2;
   const r = rngSemente(ilha.def.semente + 7);
-  const losango = (sx, sy, cor) => {
-    g.fillStyle = cor;
-    g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + TW / 2, sy + TH / 2); g.lineTo(sx, sy + TH); g.lineTo(sx - TW / 2, sy + TH / 2); g.closePath(); g.fill();
+  const losango = (sx, sy, c, esc) => {
+    const e = esc || 1;
+    g.fillStyle = c;
+    g.beginPath(); g.moveTo(sx, sy + TH / 2 * (1 - e)); g.lineTo(sx + TW / 2 * e, sy + TH / 2); g.lineTo(sx, sy + TH / 2 * (1 + e)); g.lineTo(sx - TW / 2 * e, sy + TH / 2); g.closePath(); g.fill();
   };
-  // água: mais escura longe da costa
+  // distância até a terra (água mais clara perto da praia)
   const distTerra = new Float32Array(N * N).fill(99);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (ilha.terra(i, j)) {
-    for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+    for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) {
       const a = i + dx, b = j + dy;
       if (a >= 0 && b >= 0 && a < N && b < N) distTerra[b * N + a] = Math.min(distTerra[b * N + a], Math.hypot(dx, dy));
     }
   }
-  g.fillStyle = rgb(cor.agua.map((v) => v * 0.6)); g.fillRect(0, 0, larg, alt);
+  ilha.costa = [];
+  g.fillStyle = rgb(cor.agua.map((v) => v * 0.72)); g.fillRect(0, 0, larg, alt);
   for (let s = 0; s < 2 * N; s++) for (let i = 0; i <= s; i++) {
     const j = s - i;
-    if (i >= N || j >= N) continue;
-    const p = iso(i, j), sx = p.x + ox, sy = p.y;
-    const t = ilha.terreno[j * N + i];
-    if (t === AGUA) {
-      const f = Math.max(0.6, 1.15 - distTerra[j * N + i] * 0.12);
-      losango(sx, sy, rgb(cor.agua.map((v) => Math.min(255, v * f))));
-    }
+    if (i >= N || j >= N || ilha.terreno[j * N + i] !== AGUA) continue;
+    const p = iso(i, j), d = distTerra[j * N + i];
+    const f = Math.max(0.72, 1.25 - d * 0.1);
+    losango(p.x + ox, p.y, rgb(cor.agua.map((v) => Math.min(255, v * f + (d < 1.6 ? 25 : 0)))));
+    if (d < 1.5) ilha.costa.push({ x: i, y: j, f: r() * 6 });
   }
+  // terra: lateral (barranco) + topo com variação suave de cor
   for (let s = 0; s < 2 * N; s++) for (let i = 0; i <= s; i++) {
     const j = s - i;
     if (i >= N || j >= N) continue;
     const t = ilha.terreno[j * N + i];
     if (t === AGUA) continue;
     const p = iso(i, j), sx = p.x + ox, sy = p.y;
-    losango(sx, sy + 10, cor.borda); // lateral (dá volume à ilha)
-    const base = t === AREIA ? cor.areia : cor.grama[(i + j) & 1];
+    losango(sx, sy + 12, cor.borda);
+    losango(sx, sy + 6, cor.borda);
+    let base = t === AREIA ? cor.areia : cor.grama[(i + j) & 1];
+    if (ilha.trilha && ilha.trilha[j * N + i]) base = '#c9a46b';
     losango(sx, sy, base);
-    if (t === GRAMA && r() < 0.35) { // tufos
-      g.fillStyle = 'rgba(255,255,255,0.08)';
-      const gx = sx + (r() - 0.5) * 30, gy = sy + TH / 2 + (r() - 0.5) * 10;
-      g.fillRect(gx, gy, 2, 5); g.fillRect(gx + 4, gy + 1, 2, 4);
+    // leve variação de luz para não ficar "quadriculado"
+    g.fillStyle = `rgba(255,255,230,${(r() * 0.06).toFixed(3)})`;
+    losango(sx, sy, g.fillStyle, 0.9);
+  }
+  // detalhes: flores, tufos, pedrinhas, conchas
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const t = ilha.terreno[j * N + i];
+    if (t === AGUA || (ilha.trilha && ilha.trilha[j * N + i])) continue;
+    const p = iso(i + 0.5, j + 0.5), cx = p.x + ox, cy = p.y;
+    if (t === GRAMA) {
+      for (let k = 0; k < 3; k++) {
+        if (r() < 0.45) { // tufo de grama
+          const gx = cx + (r() - 0.5) * 40, gy = cy + (r() - 0.5) * 18;
+          g.strokeStyle = 'rgba(40,80,30,0.35)'; g.lineWidth = 1.5;
+          g.beginPath(); g.moveTo(gx - 3, gy); g.lineTo(gx - 4, gy - 5); g.moveTo(gx, gy); g.lineTo(gx, gy - 7); g.moveTo(gx + 3, gy); g.lineTo(gx + 4, gy - 5); g.stroke();
+        }
+      }
+      if (r() < 0.22) { // florzinhas
+        const n = 1 + ((r() * 3) | 0);
+        for (let k = 0; k < n; k++) {
+          const fx = cx + (r() - 0.5) * 36, fy = cy + (r() - 0.5) * 14;
+          g.fillStyle = cor.flores[(r() * cor.flores.length) | 0];
+          for (let a = 0; a < 5; a++) { g.beginPath(); g.arc(fx + Math.cos(a * 1.26) * 2.2, fy + Math.sin(a * 1.26) * 1.4, 1.6, 0, Math.PI * 2); g.fill(); }
+          g.fillStyle = '#facc15'; g.beginPath(); g.arc(fx, fy, 1.1, 0, Math.PI * 2); g.fill();
+        }
+      }
+    } else if (r() < 0.12) { // conchinhas / pedrinhas na areia
+      g.fillStyle = r() < 0.5 ? '#fff7ed' : '#a8a29e';
+      g.beginPath(); g.ellipse(cx + (r() - 0.5) * 30, cy + (r() - 0.5) * 12, 2.5, 1.6, 0, 0, Math.PI * 2); g.fill();
     }
   }
-  // tábuas da doca
-  const d = iso(ilha.doca.x, ilha.doca.y);
-  losango(d.x + ox, d.y, '#8b5a2b');
-  g.strokeStyle = '#5c3a1a'; g.lineWidth = 2;
-  for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(d.x + ox - 20 + k * 6, d.y + 8 + k * 3 + 6); g.lineTo(d.x + ox + 4 + k * 6, d.y + 20 + k * 3 + 6 - 12); g.stroke(); }
+  // doca de madeira
+  const d = iso(ilha.doca.x, ilha.doca.y), dx = d.x + ox;
+  losango(dx, d.y + 4, '#6b4423');
+  losango(dx, d.y, '#a0703f');
+  g.strokeStyle = '#7a5230'; g.lineWidth = 1.5;
+  for (let k = 1; k < 5; k++) { const t = k / 5; g.beginPath(); g.moveTo(dx - TW / 2 + t * TW / 2, d.y + TH / 2 - t * TH / 2); g.lineTo(dx + t * TW / 2, d.y + TH - t * TH / 2); g.stroke(); }
   ilha.chao = { cv, ox };
 }

@@ -21,7 +21,12 @@ e viaje de barco para ilhas cada vez mais perigosas.
 - **3 ilhas:** Ilha da Alvorada (Nv 1–10), Ilha Brumosa (Nv 11–21) e Ilha Ígnea (Nv 22–32).
   Cada uma tem seus recursos, 3 monstros com drops próprios e um chefe. Vencer o chefe
   libera o barco para a próxima ilha.
-- **Profissões:** Combate, Corte, Mineração, Pesca e Forja, cada uma com seu nível.
+- **Habilidades:** Combate, Defesa, Mineração, Forja, Lenhador, Pesca e Cozinha, cada uma com seu nível.
+  Peixes são cozidos na fogueira da doca (com chance de queimar nos níveis baixos).
+- **Atributos:** cada nível em qualquer habilidade dá 1 ponto para Força, Agilidade, Destreza,
+  Inteligência, Vitalidade ou Sorte. Dá para redistribuir os pontos pagando ouro.
+- **Visual aconchegante:** ciclo de dia e noite, pôr do sol, lampiões e fogueira acesos,
+  vaga-lumes, árvores balançando, flores e personagens no estilo chibi.
 - **Forja:** cria equipamentos a partir dos materiais. Cada item tem raridade
   (Comum, Incomum, Raro, Épico) e bônus sorteados com tiers (T5 a T1). O nível do item
   limita os melhores tiers.
@@ -43,8 +48,9 @@ e viaje de barco para ilhas cada vez mais perigosas.
 | `app/src/main/assets/www/js/dados.js` | Classes, itens, bônus, monstros, recursos e ilhas (equilíbrio do jogo) |
 | `app/src/main/assets/www/js/itens.js` | Geração de itens, raridades, forja e reforja |
 | `app/src/main/assets/www/js/mundo.js` | Geração das ilhas, mapa isométrico e caminhos |
-| `app/src/main/assets/www/js/jogo.js` | Personagem, combate, coleta, eventos e desenho |
-| `app/src/main/assets/www/js/interface.js` | HUD e telas (mochila, forja, mercador, barco) |
+| `app/src/main/assets/www/js/jogo.js` | Personagem, atributos, combate, coleta e eventos |
+| `app/src/main/assets/www/js/visual.js` | Desenho, dia e noite, luzes e partículas |
+| `app/src/main/assets/www/js/interface.js` | HUD e telas (mochila, atributos, forja, fogueira, mercador, barco) |
 | `.github/workflows/gerar-apk.yml` | Gera o APK automaticamente a cada atualização |
 
 Para testar no computador, abra `app/src/main/assets/www/index.html` no navegador.

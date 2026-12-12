@@ -32,7 +32,9 @@ function atualizarHUD() {
   $('hpTxt').textContent = `${Math.max(0, Math.ceil(P.hp))} / ${ATR.vidaMax}`;
   $('xpBar').style.width = (c.xp / xpPara(c.nv)) * 100 + '%';
   $('ouroHud').textContent = fmt(P.ouro) + ' 🪙';
-  $('ilhaHud').textContent = `${ilha.def.nome} · Nv ${ilha.def.nivel}`;
+  $('ilhaHud').textContent = `${eNoite() ? '🌙' : '☀️'} ${ilha.def.nome} · Nv ${ilha.def.nivel}`;
+  $('ptsBadge').style.display = P.pontos > 0 ? 'flex' : 'none';
+  $('ptsBadge').textContent = P.pontos;
   $('eventoHud').textContent = evento ? `✨ Fenda Aurora: ${Math.ceil(evento.fim - tempoIlha)}s` : '';
   const m = P.alvo && P.alvo.m;
   if (m && !m.morto) {
@@ -40,7 +42,7 @@ function atualizarHUD() {
     $('alvoNome').textContent = `${m.d.nome} · Nv ${m.d.nv}`;
     $('alvoBar').style.width = (m.hp / m.hpMax) * 100 + '%';
   } else $('alvoHud').style.display = 'none';
-  const cura = ['peixe', 'truta', 'peixeLava', 'pocao'].reduce((s, id) => s + qtdMat(id), 0);
+  const cura = ['peixeAssado', 'trutaGrelhada', 'lavaFlambado', 'pocao'].reduce((s, id) => s + qtdMat(id), 0);
   $('curaQtd').textContent = cura;
   const cd = $('habCd');
   if (P.cdHab > 0) { cd.style.display = 'flex'; cd.textContent = Math.ceil(P.cdHab); } else cd.style.display = 'none';
@@ -161,19 +163,46 @@ function resumoAtributos() {
 //  Personagem e habilidades
 // ---------------------------------------------------------------------
 function abrirPersonagem() {
-  abrirPainel(P.nome, [['hab', 'Habilidades'], ['opc', 'Opções']], 'hab', (corpo, pa) => {
-    if (pa.aba === 'hab') {
-      corpo.appendChild(el('div', `<b>${CLASSES[P.classe].ic} ${CLASSES[P.classe].nome}</b> · Habilidade: ${CLASSES[P.classe].habilidade.ic} ${CLASSES[P.classe].habilidade.nome}<div class="peq">${CLASSES[P.classe].habilidade.desc}</div>`, 'cartao'));
-      for (const h in HABILIDADES) {
-        const d = P.hab[h], pct = (d.xp / xpPara(d.nv)) * 100;
-        const l = el('div', `<div class="ic">${HABILIDADES[h].ic}</div><div class="info"><b>${HABILIDADES[h].nome}</b> · Nv ${d.nv}
-          <div class="barra" style="height:8px;margin-top:4px"><div style="width:${pct}%;background:#3b82f6"></div></div>
-          <div class="peq">${fmt(d.xp)} / ${fmt(xpPara(d.nv))} XP</div></div>`, 'lin');
+  abrirPainel(P.nome, [['atr', 'Atributos'], ['hab', 'Habilidades'], ['opc', 'Opções']], 'atr', (corpo, pa) => {
+    if (pa.aba === 'atr') {
+      corpo.appendChild(el('div', `<b>${CLASSES[P.classe].ic} ${CLASSES[P.classe].nome}</b> · atributo principal: <b>${ATRIBUTOS[ATRIB_CLASSE[P.classe]].nome}</b>
+        <div style="margin-top:6px;font-size:16px">Pontos para distribuir: <b style="color:#fde047">${P.pontos || 0}</b></div>
+        <div class="peq">Você ganha 1 ponto a cada nível em qualquer habilidade.</div>`, 'cartao'));
+      for (const k in ATRIBUTOS) {
+        const d = ATRIBUTOS[k];
+        const l = el('div', `<div class="ic">${d.ic}</div><div class="info"><b>${d.nome}</b> <span class="peq">${d.sigla}</span>
+          <span style="float:right;font-size:18px;font-weight:800">${P.atr[k]}</span><div class="peq">${d.desc}</div></div>`, 'lin');
+        if (k === ATRIB_CLASSE[P.classe]) l.style.border = '1px solid #f59e0b55';
+        const mais = botao('+', () => { if (P.pontos > 0) { P.pontos--; P.atr[k]++; recalcular(); redesenharPainel(); } }, false, !(P.pontos > 0));
+        mais.style.padding = '8px 14px'; mais.style.fontSize = '18px';
+        l.appendChild(mais);
         corpo.appendChild(l);
       }
       corpo.appendChild(el('div', resumoAtributos(), 'cartao'));
+      const gastos = Object.values(P.atr).reduce((a, b) => a + b, 0), custo = 50 + gastos * 10;
+      if (gastos) {
+        const bs = el('div', '', 'botoes');
+        bs.appendChild(botao(`Redistribuir pontos (${custo} 🪙)`, () => {
+          if (P.ouro < custo) { log('Ouro insuficiente.', '#f87171'); return; }
+          if (!confirm(`Devolver todos os ${gastos} pontos por ${custo} de ouro?`)) return;
+          P.ouro -= custo; P.pontos += gastos; for (const k in P.atr) P.atr[k] = 0; recalcular(); redesenharPainel();
+        }, true));
+        corpo.appendChild(bs);
+      }
+    } else if (pa.aba === 'hab') {
+      corpo.appendChild(el('div', `Habilidade de classe: ${CLASSES[P.classe].habilidade.ic} <b>${CLASSES[P.classe].habilidade.nome}</b><div class="peq">${CLASSES[P.classe].habilidade.desc}</div>`, 'cartao'));
+      let total = 0;
+      for (const h in HABILIDADES) {
+        const d = P.hab[h], pct = (d.xp / xpPara(d.nv)) * 100;
+        total += d.nv;
+        const l = el('div', `<div class="ic">${HABILIDADES[h].ic}</div><div class="info"><b>${HABILIDADES[h].nome}</b> · Nv ${d.nv}
+          <div class="barra" style="height:8px;margin-top:4px"><div style="width:${pct}%;background:#3b82f6"></div></div>
+          <div class="peq">${fmt(d.xp)} / ${fmt(xpPara(d.nv))} XP · ${HABILIDADES[h].desc}</div></div>`, 'lin');
+        corpo.appendChild(l);
+      }
+      corpo.appendChild(el('div', `<b>Nível total: ${total}</b>`, 'cartao'));
       corpo.appendChild(el('div', `<b>Dicas</b><div class="peq">Toque no chão para andar, num monstro para atacar e numa árvore, rocha ou cardume para coletar.
-        Vá até a 🔨 Forja para criar e reforjar equipamentos, e ao ⛵ Barco para viajar. Derrote o chefe da ilha para liberar a próxima.
+        Peixes precisam ser cozidos na 🔥 fogueira. Na 🔨 Forja você cria e reforja equipamentos, e o ⛵ Barco leva para outras ilhas depois de vencer o chefe.
         De tempos em tempos abre uma ✨ Fenda Aurora com cristais e um Guardião que solta peças do ${CONJUNTO.nome}.</div>`, 'cartao'));
     } else {
       corpo.appendChild(el('div', '<div class="peq">O progresso é salvo automaticamente neste aparelho.</div>', 'cartao'));
@@ -193,6 +222,37 @@ function abrirPredio(tipo) {
   if (tipo === 'forja') abrirForja();
   else if (tipo === 'mercador') abrirMercador();
   else if (tipo === 'barco') abrirBarco();
+  else if (tipo === 'fogueira') abrirCozinha();
+}
+
+// ----- Cozinha (fogueira) -----
+function chanceQueimar(rec) { return Math.max(0.03, 0.3 - (P.hab.cozinha.nv - rec.nv) * 0.03); }
+function abrirCozinha() {
+  abrirPainel('🔥 Fogueira', [['coz', 'Cozinhar']], 'coz', (corpo) => {
+    corpo.appendChild(el('div', `Cozinha nível ${P.hab.cozinha.nv}. Quanto maior o nível, menor a chance de queimar.`, 'peq'));
+    for (const rec of COZINHA) {
+      const cru = MATERIAIS[rec.cru], pr = MATERIAIS[rec.pronto], tem = qtdMat(rec.cru), pode = P.hab.cozinha.nv >= rec.nv;
+      const l = el('div', `<div class="ic">${pr.ic}</div><div class="info"><b>${pr.nome}</b> <span class="peq">Nv ${rec.nv}</span>
+        <div style="font-size:13px">${cru.ic} ${cru.nome}: <span class="${tem ? 'ok' : 'falta'}">${tem}</span> · ${pr.desc}</div>
+        <div class="peq">${pode ? `Chance de queimar: ${Math.round(chanceQueimar(rec) * 100)}%` : `Requer Cozinha nível ${rec.nv}`}</div></div>`, 'lin');
+      const b1 = botao('×1', () => cozinhar(rec, 1), false, !pode || !tem);
+      const bT = botao('Tudo', () => cozinhar(rec, tem), true, !pode || !tem);
+      const box = el('div'); box.style.display = 'flex'; box.style.flexDirection = 'column'; box.style.gap = '4px';
+      box.appendChild(b1); box.appendChild(bT); l.appendChild(box);
+      corpo.appendChild(l);
+    }
+    corpo.appendChild(el('div', '<div class="peq">Pesque nos cardumes perto da costa e traga os peixes para cá. Comida cozida recupera vida (botão 🧪).</div>', 'cartao'));
+  });
+}
+function cozinhar(rec, qtd) {
+  let ok = 0, queimou = 0;
+  for (let i = 0; i < qtd; i++) {
+    if (!tirarMat(rec.cru, 1)) break;
+    if (Math.random() < chanceQueimar(rec)) { addMat('queimado', 1); queimou++; ganharXp('cozinha', Math.round(rec.xp * 0.3)); }
+    else { addMat(rec.pronto, 1); ok++; ganharXp('cozinha', rec.xp); }
+  }
+  log(`Cozinhou ${ok} ${MATERIAIS[rec.pronto].nome}${queimou ? `, queimou ${queimou}` : ''}.`, '#fdba74');
+  redesenharPainel();
 }
 
 // ----- Forja -----
@@ -283,7 +343,7 @@ function abrirMercador() {
   abrirPainel('💰 Mercador', [['comprar', 'Comprar'], ['vender', 'Vender']], 'comprar', (corpo, pa) => {
     corpo.appendChild(el('div', `Seu ouro: <b style="color:#fbbf24">${fmt(P.ouro)} 🪙</b>`, 'cartao'));
     if (pa.aba === 'comprar') {
-      const ofertas = [['pocao', 25], ['peixe', 8], ['essencia', 60]];
+      const ofertas = [['pocao', 25], ['peixeAssado', 10], ['essencia', 60]];
       for (const [id, preco] of ofertas) {
         const m = MATERIAIS[id];
         const l = el('div', `<div class="ic">${m.ic}</div><div class="info"><b>${m.nome}</b><div class="peq">${m.desc || ''} · ${preco} 🪙</div></div>`, 'lin');
@@ -369,8 +429,7 @@ function telaInicio() {
 }
 
 function iniciarJogo(p) {
-  P = p;
-  for (const h in HABILIDADES) if (!P.hab[h]) P.hab[h] = { nv: 1, xp: 0 };
+  P = migrarSave(p);
   recalcular();
   if (P.hp <= 0) P.hp = ATR.vidaMax;
   P.caminho = []; P.alvo = null;

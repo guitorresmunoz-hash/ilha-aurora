@@ -53,9 +53,13 @@ const MATERIAIS = {
   essencia:    { nome: 'Essência Arcana',      ic: '✨', valor: 10, desc: 'Usada para reforjar itens.' },
   cristal:     { nome: 'Cristal Aurora',       ic: '💎', valor: 60, desc: 'Raro. Na reforja, dobra a chance de subir a raridade e melhora os bônus.' },
 
-  peixe:       { nome: 'Peixe',                ic: '🐟', valor: 3,  cura: 30,  desc: 'Recupera 30 de vida.' },
-  truta:       { nome: 'Truta Prateada',       ic: '🐠', valor: 7,  cura: 70,  desc: 'Recupera 70 de vida.' },
-  peixeLava:   { nome: 'Peixe-Lava',           ic: '🐡', valor: 14, cura: 140, desc: 'Recupera 140 de vida.' },
+  peixe:       { nome: 'Peixe Cru',            ic: '🐟', valor: 3,  desc: 'Cozinhe na fogueira para poder comer.' },
+  truta:       { nome: 'Truta Crua',           ic: '🐠', valor: 7,  desc: 'Cozinhe na fogueira para poder comer.' },
+  peixeLava:   { nome: 'Peixe-Lava Cru',       ic: '🐡', valor: 14, desc: 'Cozinhe na fogueira para poder comer.' },
+  peixeAssado: { nome: 'Peixe Assado',         ic: '🍢', valor: 6,  cura: 35,  desc: 'Recupera 35 de vida.' },
+  trutaGrelhada: { nome: 'Truta Grelhada',     ic: '🍱', valor: 14, cura: 85,  desc: 'Recupera 85 de vida.' },
+  lavaFlambado: { nome: 'Peixe-Lava Flambado', ic: '🍲', valor: 28, cura: 170, desc: 'Recupera 170 de vida.' },
+  queimado:    { nome: 'Comida Queimada',      ic: '⚫', valor: 1,  desc: 'Passou do ponto...' },
   pocao:       { nome: 'Poção de Vida',        ic: '🧪', valor: 10, curaPct: 0.5, desc: 'Recupera 50% da vida.' },
 };
 
@@ -175,9 +179,9 @@ const MONSTROS = {
 //  Recursos coletáveis
 // ---------------------------------------------------------------------
 const RECURSOS = {
-  arvore1: { nome: 'Carvalho',          hab: 'corte',     nv: 1,  item: 'madeira',  xp: 8,   tempo: 2.2, cargas: [3, 5], forma: 'arvore', cor: '#15803d' },
-  arvore2: { nome: 'Árvore Sombria',    hab: 'corte',     nv: 10, item: 'madeiraS', xp: 24,  tempo: 2.8, cargas: [3, 5], forma: 'arvore', cor: '#1e3a5f' },
-  arvore3: { nome: 'Árvore de Brasa',   hab: 'corte',     nv: 20, item: 'madeiraB', xp: 55,  tempo: 3.2, cargas: [3, 5], forma: 'arvore', cor: '#9a3412' },
+  arvore1: { nome: 'Carvalho',          hab: 'lenhador',     nv: 1,  item: 'madeira',  xp: 8,   tempo: 2.2, cargas: [3, 5], forma: 'arvore', cor: '#15803d' },
+  arvore2: { nome: 'Árvore Sombria',    hab: 'lenhador',     nv: 10, item: 'madeiraS', xp: 24,  tempo: 2.8, cargas: [3, 5], forma: 'arvore', cor: '#1e3a5f' },
+  arvore3: { nome: 'Árvore de Brasa',   hab: 'lenhador',     nv: 20, item: 'madeiraB', xp: 55,  tempo: 3.2, cargas: [3, 5], forma: 'arvore', cor: '#9a3412' },
   rocha1:  { nome: 'Veio de Cobre',     hab: 'mineracao', nv: 1,  item: 'cobre',    xp: 10,  tempo: 2.6, cargas: [2, 4], forma: 'rocha',  cor: '#b45309' },
   rocha2:  { nome: 'Veio de Ferro',     hab: 'mineracao', nv: 10, item: 'ferro',    xp: 28,  tempo: 3.0, cargas: [2, 4], forma: 'rocha',  cor: '#94a3b8' },
   rocha3:  { nome: 'Veio de Obsidiana', hab: 'mineracao', nv: 20, item: 'obsidiana', xp: 60, tempo: 3.4, cargas: [2, 4], forma: 'rocha',  cor: '#1f2937' },
@@ -192,24 +196,44 @@ const RECURSOS = {
 // ---------------------------------------------------------------------
 const ILHAS = [
   { nome: 'Ilha da Alvorada', nivel: '1–10', tier: 1, semente: 1337,
-    cores: { grama: ['#4d7c3a', '#557f3f'], areia: '#d6c48a', agua: [30, 90, 140], borda: '#3f6b2f' },
+    cores: { grama: ['#78b85a', '#7fbf60'], areia: '#ecd9a4', agua: [70, 165, 200], borda: '#9c7448', flores: ['#fde68a', '#fbcfe8', '#ffffff', '#fca5a5'] },
     monstros: [['gosma', 7], ['caranguejo', 6], ['lobo', 5]], chefe: 'reiCarang',
     recursos: { arvore: 'arvore1', rocha: 'rocha1', pesca: 'pesca1' } },
   { nome: 'Ilha Brumosa', nivel: '11–21', tier: 2, semente: 4242,
-    cores: { grama: ['#3d5a52', '#42605a'], areia: '#a8a290', agua: [40, 70, 100], borda: '#2f4a43' },
+    cores: { grama: ['#6f9e8a', '#76a590'], areia: '#cfc6a8', agua: [70, 130, 160], borda: '#6e6352', flores: ['#c7d2fe', '#e9d5ff', '#ffffff'] },
     monstros: [['esqueleto', 6], ['aranha', 6], ['golem', 5]], chefe: 'sentinela',
     recursos: { arvore: 'arvore2', rocha: 'rocha2', pesca: 'pesca2' } },
   { nome: 'Ilha Ígnea', nivel: '22–32', tier: 3, semente: 9001,
-    cores: { grama: ['#44403c', '#4a4540'], areia: '#57534e', agua: [120, 50, 20], borda: '#292524' },
+    cores: { grama: ['#8a6f5c', '#917662'], areia: '#a8927c', agua: [190, 80, 40], borda: '#4a3628', flores: ['#fdba74', '#fca5a5'] },
     monstros: [['salamandra', 6], ['diabrete', 6], ['troll', 5]], chefe: 'wyrm',
     recursos: { arvore: 'arvore3', rocha: 'rocha3', pesca: 'pesca3' } },
 ];
 
 const HABILIDADES = {
-  combate:   { nome: 'Combate',   ic: '⚔️' },
-  corte:     { nome: 'Corte',     ic: '🪓' },
-  mineracao: { nome: 'Mineração', ic: '⛏️' },
-  pesca:     { nome: 'Pesca',     ic: '🎣' },
-  forja:     { nome: 'Forja',     ic: '🔨' },
+  combate:   { nome: 'Combate',   ic: '⚔️', desc: 'Sobe derrotando monstros. Aumenta vida e dano.' },
+  defesa:    { nome: 'Defesa',    ic: '🛡️', desc: 'Sobe recebendo golpes. Cada nível dá +0,6 de defesa.' },
+  mineracao: { nome: 'Mineração', ic: '⛏️', desc: 'Minerar veios de minério e cristais.' },
+  forja:     { nome: 'Forja',     ic: '🔨', desc: 'Criar e reforjar equipamentos. Melhora as raridades.' },
+  lenhador:  { nome: 'Lenhador',  ic: '🪓', desc: 'Cortar árvores para obter madeira.' },
+  pesca:     { nome: 'Pesca',     ic: '🎣', desc: 'Pescar nos cardumes perto da costa.' },
+  cozinha:   { nome: 'Cozinha',   ic: '🍳', desc: 'Cozinhar peixes na fogueira. Menos chance de queimar.' },
 };
+
+// Atributos: cada nível em qualquer habilidade dá 1 ponto para distribuir
+const ATRIBUTOS = {
+  forca:        { nome: 'Força',        sigla: 'FOR', ic: '💪', desc: '+1 dano para Guerreiro (+0,4 para as outras classes)' },
+  agilidade:    { nome: 'Agilidade',    sigla: 'AGI', ic: '💨', desc: '+1,5% velocidade de ataque e +0,5% de movimento' },
+  destreza:     { nome: 'Destreza',     sigla: 'DES', ic: '🎯', desc: '+1 dano para Arqueiro (+0,4 para as outras) e +1% coleta' },
+  inteligencia: { nome: 'Inteligência', sigla: 'INT', ic: '🔮', desc: '+1 dano para Mago (+0,4 para as outras) e -2% recarga da habilidade' },
+  vitalidade:   { nome: 'Vitalidade',   sigla: 'VIT', ic: '❤️', desc: '+8 vida máxima e +0,08 regeneração' },
+  sorte:        { nome: 'Sorte',        sigla: 'SOR', ic: '🍀', desc: '+0,4% crítico e +1% chance de drops e raridade' },
+};
+const ATRIB_CLASSE = { guerreiro: 'forca', mago: 'inteligencia', arqueiro: 'destreza' };
+
+// Receitas da fogueira
+const COZINHA = [
+  { cru: 'peixe',     pronto: 'peixeAssado',   nv: 1,  xp: 12 },
+  { cru: 'truta',     pronto: 'trutaGrelhada', nv: 10, xp: 30 },
+  { cru: 'peixeLava', pronto: 'lavaFlambado',  nv: 20, xp: 62 },
+];
 function xpPara(nv) { return Math.floor(20 * Math.pow(nv, 1.55)); }
