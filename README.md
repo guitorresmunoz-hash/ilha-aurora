@@ -1,0 +1,54 @@
+# Ilha Aurora
+
+RPG de ilhas para Android, em visão isométrica: escolha uma classe, cace monstros,
+colete recursos, forje equipamentos com raridades e bônus sorteados, derrote os chefes
+e viaje de barco para ilhas cada vez mais perigosas.
+
+> Versão 0.1: jogo solo, com o progresso salvo no celular. O modo online (jogadores
+> se vendo no mapa) é o próximo grande passo.
+
+## Como baixar e instalar
+
+1. Abra a página **Releases** deste repositório no celular.
+2. Toque em **IlhaAurora.apk** na versão mais recente.
+3. Abra o arquivo. Na primeira vez, permita "instalar apps desconhecidos".
+4. Novas versões instalam por cima, sem perder o personagem.
+
+## O que tem no jogo
+
+- **Classes:** Guerreiro (corpo a corpo, resistente), Mago (dano mágico à distância) e
+  Arqueiro (ataques rápidos e críticos), cada uma com uma habilidade especial.
+- **3 ilhas:** Ilha da Alvorada (Nv 1–10), Ilha Brumosa (Nv 11–21) e Ilha Ígnea (Nv 22–32).
+  Cada uma tem seus recursos, 3 monstros com drops próprios e um chefe. Vencer o chefe
+  libera o barco para a próxima ilha.
+- **Profissões:** Combate, Corte, Mineração, Pesca e Forja, cada uma com seu nível.
+- **Forja:** cria equipamentos a partir dos materiais. Cada item tem raridade
+  (Comum, Incomum, Raro, Épico) e bônus sorteados com tiers (T5 a T1). O nível do item
+  limita os melhores tiers.
+- **Reforja:** gasta Essência Arcana e ouro para sortear os bônus de novo, com chance de
+  subir a raridade. O Cristal Aurora dobra essa chance e favorece tiers melhores.
+- **Fenda Aurora (evento):** de tempos em tempos se abre em uma ilha, com cristais raros e o
+  Guardião da Aurora, que solta peças do **Conjunto da Aurora** (bônus por 2, 4 e 7 peças).
+
+## Como jogar
+
+- Toque no chão para andar, num monstro para atacar e numa árvore, rocha ou cardume para coletar.
+- 🎒 mochila e equipamento · 📜 habilidades e atributos · 🧪 comer/poção · botão grande: habilidade da classe.
+- A 🔨 Forja, o 💰 Mercador e o ⛵ Barco ficam perto da doca de cada ilha.
+
+## Organização do projeto
+
+| Caminho | O que é |
+|---|---|
+| `app/src/main/assets/www/js/dados.js` | Classes, itens, bônus, monstros, recursos e ilhas (equilíbrio do jogo) |
+| `app/src/main/assets/www/js/itens.js` | Geração de itens, raridades, forja e reforja |
+| `app/src/main/assets/www/js/mundo.js` | Geração das ilhas, mapa isométrico e caminhos |
+| `app/src/main/assets/www/js/jogo.js` | Personagem, combate, coleta, eventos e desenho |
+| `app/src/main/assets/www/js/interface.js` | HUD e telas (mochila, forja, mercador, barco) |
+| `.github/workflows/gerar-apk.yml` | Gera o APK automaticamente a cada atualização |
+
+Para testar no computador, abra `app/src/main/assets/www/index.html` no navegador.
+
+> A chave de assinatura (`app/aurora.keystore`) fica no repositório para que todas as
+> versões instalem por cima das anteriores. Troque-a por uma chave privada antes de
+> publicar na Play Store.

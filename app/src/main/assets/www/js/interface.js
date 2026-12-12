@@ -1,0 +1,419 @@
+'use strict';
+// =====================================================================
+//  Interface: HUD, mensagens, painéis (mochila, forja, mercador, barco)
+// =====================================================================
+
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => Math.floor(n).toLocaleString('pt-BR');
+
+// ----- mensagens -----
+function log(txt, cor) {
+  const el = document.createElement('div');
+  el.textContent = txt; el.style.color = cor || '#e2e8f0';
+  const box = $('log');
+  box.appendChild(el);
+  while (box.children.length > 5) box.removeChild(box.firstChild);
+  setTimeout(() => { el.style.opacity = '0'; }, 6000);
+  setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 7200);
+}
+let avisoTimer = null;
+function aviso(txt, cor) {
+  const a = $('aviso');
+  a.textContent = txt; a.style.color = cor || '#fff'; a.style.opacity = '1';
+  clearTimeout(avisoTimer);
+  avisoTimer = setTimeout(() => { a.style.opacity = '0'; }, 2200);
+}
+
+// ----- HUD -----
+function atualizarHUD() {
+  const c = P.hab.combate;
+  $('nivelHud').textContent = 'Nv ' + c.nv;
+  $('hpBar').style.width = Math.max(0, (P.hp / ATR.vidaMax) * 100) + '%';
+  $('hpTxt').textContent = `${Math.max(0, Math.ceil(P.hp))} / ${ATR.vidaMax}`;
+  $('xpBar').style.width = (c.xp / xpPara(c.nv)) * 100 + '%';
+  $('ouroHud').textContent = fmt(P.ouro) + ' 🪙';
+  $('ilhaHud').textContent = `${ilha.def.nome} · Nv ${ilha.def.nivel}`;
+  $('eventoHud').textContent = evento ? `✨ Fenda Aurora: ${Math.ceil(evento.fim - tempoIlha)}s` : '';
+  const m = P.alvo && P.alvo.m;
+  if (m && !m.morto) {
+    $('alvoHud').style.display = 'block';
+    $('alvoNome').textContent = `${m.d.nome} · Nv ${m.d.nv}`;
+    $('alvoBar').style.width = (m.hp / m.hpMax) * 100 + '%';
+  } else $('alvoHud').style.display = 'none';
+  const cura = ['peixe', 'truta', 'peixeLava', 'pocao'].reduce((s, id) => s + qtdMat(id), 0);
+  $('curaQtd').textContent = cura;
+  const cd = $('habCd');
+  if (P.cdHab > 0) { cd.style.display = 'flex'; cd.textContent = Math.ceil(P.cdHab); } else cd.style.display = 'none';
+}
+
+// ----- painel genérico -----
+let painelAtual = null;
+function abrirPainel(titulo, abas, abaInicial, render) {
+  painelAtual = { titulo, abas, aba: abaInicial, render };
+  $('painelTitulo').textContent = titulo;
+  $('painel').classList.add('ativa');
+  rodando = false;
+  salvar();
+  redesenharPainel();
+}
+function redesenharPainel() {
+  const pa = painelAtual;
+  const ab = $('painelAbas');
+  ab.innerHTML = '';
+  ab.style.display = pa.abas.length > 1 ? 'flex' : 'none';
+  for (const [id, nome] of pa.abas) {
+    const b = document.createElement('button');
+    b.textContent = nome; if (id === pa.aba) b.className = 'on';
+    b.onclick = () => { pa.aba = id; pa.sel = null; redesenharPainel(); };
+    ab.appendChild(b);
+  }
+  const corpo = $('painelCorpo');
+  const rolagem = corpo.scrollTop;
+  corpo.innerHTML = '';
+  pa.render(corpo, pa);
+  corpo.scrollTop = rolagem;
+}
+function fecharPainel() {
+  $('painel').classList.remove('ativa');
+  painelAtual = null;
+  rodando = true;
+  recalcular();
+  salvar();
+}
+$('btFechar').onclick = fecharPainel;
+
+function el(tag, html, cls) { const e = document.createElement(tag); if (html !== undefined) e.innerHTML = html; if (cls) e.className = cls; return e; }
+function botao(txt, fn, sec, desab) { const b = el('button', txt); if (sec) b.className = 'sec'; b.onclick = fn; if (desab) b.disabled = true; return b; }
+
+// ---------------------------------------------------------------------
+//  Mochila e equipamento
+// ---------------------------------------------------------------------
+function abrirMochila() {
+  abrirPainel('Mochila', [['itens', 'Itens'], ['equip', 'Equipado']], 'itens', renderMochila);
+}
+function renderMochila(corpo, pa) {
+  if (pa.aba === 'itens') {
+    corpo.appendChild(el('div', `${P.inv.length} / ${MAX_INV} espaços`, 'peq'));
+    const g = el('div', '', 'grade'); g.style.marginTop = '8px';
+    P.inv.forEach((e, i) => {
+      const s = el('div', '', 'slot' + (pa.sel === i ? ' sel' : ''));
+      if (e.mat) { s.innerHTML = `${MATERIAIS[e.mat].ic}<small>${e.qtd}</small>`; }
+      else { s.innerHTML = iconeItem(e.item); s.style.borderColor = corItem(e.item); }
+      s.onclick = () => { pa.sel = i; redesenharPainel(); };
+      g.appendChild(s);
+    });
+    corpo.appendChild(g);
+    if (pa.sel != null && P.inv[pa.sel]) corpo.appendChild(cartaoInv(pa.sel, pa));
+  } else {
+    for (const slot of SLOTS) {
+      const it = P.equip[slot];
+      const l = el('div', '', 'lin');
+      l.innerHTML = `<div class="ic">${it ? iconeItem(it) : '·'}</div><div class="info"><div class="peq">${NOME_SLOT[slot]}</div>${it ? `<b style="color:${corItem(it)}">${nomeItem(it)}</b>` : '<span class="peq">vazio</span>'}</div>`;
+      if (it) l.onclick = () => { pa.selEq = pa.selEq === slot ? null : slot; redesenharPainel(); };
+      corpo.appendChild(l);
+      if (it && pa.selEq === slot) {
+        const c = el('div', htmlItem(it), 'cartao');
+        const bs = el('div', '', 'botoes');
+        bs.appendChild(botao('Desequipar', () => {
+          if (espacoLivre() <= 0) { log('Mochila cheia!', '#f87171'); return; }
+          P.inv.push({ item: it }); delete P.equip[slot]; recalcular(); pa.selEq = null; redesenharPainel();
+        }, true));
+        c.appendChild(bs); corpo.appendChild(c);
+      }
+    }
+    corpo.appendChild(el('div', resumoAtributos(), 'cartao'));
+  }
+}
+function cartaoInv(i, pa) {
+  const e = P.inv[i];
+  const c = el('div', '', 'cartao'); c.style.marginTop = '10px';
+  const bs = el('div', '', 'botoes');
+  if (e.mat) {
+    const m = MATERIAIS[e.mat];
+    c.innerHTML = `<div class="itnome">${m.ic} ${m.nome} ×${e.qtd}</div>${m.desc ? `<div class="peq">${m.desc}</div>` : ''}<div class="peq">Valor: ${m.valor} 🪙 cada</div>`;
+    if (m.cura || m.curaPct) bs.appendChild(botao('Comer / usar', () => { comer(e.mat); if (!P.inv[i]) pa.sel = null; redesenharPainel(); }));
+    bs.appendChild(botao('Jogar fora', () => { P.inv.splice(i, 1); pa.sel = null; redesenharPainel(); }, true));
+  } else {
+    const it = e.item, b = baseItem(it.tipo, it.tier), atual = P.equip[b.slot];
+    c.innerHTML = htmlItem(it, atual ? `<span style="color:${corItem(atual)}">${nomeItem(atual)}</span>` : 'nada');
+    const pode = P.hab.combate.nv >= b.nivelReq && (b.slot !== 'arma' || it.tipo === CLASSES[P.classe].arma);
+    bs.appendChild(botao(pode ? 'Equipar' : (b.slot === 'arma' && it.tipo !== CLASSES[P.classe].arma ? 'Outra classe' : `Requer Nv ${b.nivelReq}`), () => {
+      P.inv.splice(i, 1);
+      if (atual) P.inv.push({ item: atual });
+      P.equip[b.slot] = it; recalcular(); pa.sel = null; redesenharPainel();
+    }, false, !pode));
+    bs.appendChild(botao('Jogar fora', () => { P.inv.splice(i, 1); pa.sel = null; redesenharPainel(); }, true));
+  }
+  c.appendChild(bs);
+  return c;
+}
+function resumoAtributos() {
+  const a = ATR;
+  return `<b>Atributos</b>
+  <div>⚔️ Dano: ${a.dano.toFixed(1).replace('.', ',')} · ⏱️ ${(1 / a.intervalo).toFixed(2).replace('.', ',')} ataques/s</div>
+  <div>❤️ Vida: ${a.vidaMax} · 🛡️ Defesa: ${a.defesa}</div>
+  <div>🎯 Crítico: ${a.crit}% · 🌿 Regeneração: ${a.regen.toFixed(1).replace('.', ',')}/s</div>
+  <div>👢 Velocidade: ${Math.round((a.velMov / 3.3 - 1) * 100)}% · ⛏️ Coleta: +${Math.round((a.coleta - 1) * 100)}% · 📈 XP: +${a.xpPct}%</div>
+  ${a.pecasConj ? `<div style="color:#4ade80">${CONJUNTO.nome}: ${a.pecasConj}/7 peças</div>` : ''}`;
+}
+
+// ---------------------------------------------------------------------
+//  Personagem e habilidades
+// ---------------------------------------------------------------------
+function abrirPersonagem() {
+  abrirPainel(P.nome, [['hab', 'Habilidades'], ['opc', 'Opções']], 'hab', (corpo, pa) => {
+    if (pa.aba === 'hab') {
+      corpo.appendChild(el('div', `<b>${CLASSES[P.classe].ic} ${CLASSES[P.classe].nome}</b> · Habilidade: ${CLASSES[P.classe].habilidade.ic} ${CLASSES[P.classe].habilidade.nome}<div class="peq">${CLASSES[P.classe].habilidade.desc}</div>`, 'cartao'));
+      for (const h in HABILIDADES) {
+        const d = P.hab[h], pct = (d.xp / xpPara(d.nv)) * 100;
+        const l = el('div', `<div class="ic">${HABILIDADES[h].ic}</div><div class="info"><b>${HABILIDADES[h].nome}</b> · Nv ${d.nv}
+          <div class="barra" style="height:8px;margin-top:4px"><div style="width:${pct}%;background:#3b82f6"></div></div>
+          <div class="peq">${fmt(d.xp)} / ${fmt(xpPara(d.nv))} XP</div></div>`, 'lin');
+        corpo.appendChild(l);
+      }
+      corpo.appendChild(el('div', resumoAtributos(), 'cartao'));
+      corpo.appendChild(el('div', `<b>Dicas</b><div class="peq">Toque no chão para andar, num monstro para atacar e numa árvore, rocha ou cardume para coletar.
+        Vá até a 🔨 Forja para criar e reforjar equipamentos, e ao ⛵ Barco para viajar. Derrote o chefe da ilha para liberar a próxima.
+        De tempos em tempos abre uma ✨ Fenda Aurora com cristais e um Guardião que solta peças do ${CONJUNTO.nome}.</div>`, 'cartao'));
+    } else {
+      corpo.appendChild(el('div', '<div class="peq">O progresso é salvo automaticamente neste aparelho.</div>', 'cartao'));
+      const bs = el('div', '', 'botoes');
+      bs.appendChild(botao('Apagar personagem e recomeçar', () => {
+        if (confirm('Apagar este personagem? Isso não pode ser desfeito.')) { localStorage.removeItem(CHAVE_SAVE); location.reload(); }
+      }, true));
+      corpo.appendChild(bs);
+    }
+  });
+}
+
+// ---------------------------------------------------------------------
+//  Prédios
+// ---------------------------------------------------------------------
+function abrirPredio(tipo) {
+  if (tipo === 'forja') abrirForja();
+  else if (tipo === 'mercador') abrirMercador();
+  else if (tipo === 'barco') abrirBarco();
+}
+
+// ----- Forja -----
+function abrirForja() {
+  abrirPainel('🔨 Forja', [['criar', 'Criar'], ['reforjar', 'Reforjar']], 'criar', renderForja);
+}
+function renderForja(corpo, pa) {
+  const nvF = P.hab.forja.nv;
+  if (pa.aba === 'criar') {
+    const ch = chancesCriar(nvForjaAtual());
+    corpo.appendChild(el('div', `Forja nível ${nvF}. Chance ao criar: <span style="color:#60a5fa">Incomum ${(ch.incomum * 100).toFixed(0)}%</span> · <span style="color:#facc15">Raro ${(ch.raro * 100).toFixed(1)}%</span> · <span style="color:#c084fc">Épico ${(ch.epico * 100).toFixed(1)}%</span>`, 'peq'));
+    const tiers = [1, 2, 3].filter((t) => t <= P.ilhasLib);
+    for (const t of tiers) {
+      corpo.appendChild(el('h3', `Tier ${t} ${NOME_TIER[t]}`, ''));
+      const tipos = [CLASSES[P.classe].arma, 'elmo', 'peito', 'luvas', 'botas', 'anel', 'amuleto'];
+      for (const tipo of tipos) {
+        const b = baseItem(tipo, t);
+        const temTudo = Object.entries(b.receita).every(([m, q]) => qtdMat(m) >= q);
+        const rec = Object.entries(b.receita).map(([m, q]) => `<span class="${qtdMat(m) >= q ? 'ok' : 'falta'}">${MATERIAIS[m].ic} ${qtdMat(m)}/${q}</span>`).join(' ');
+        const l = el('div', `<div class="ic">${IC_SLOT[tipo]}</div><div class="info"><b>${b.nome}</b> <span class="peq">Nv ${b.nivelReq}</span><div style="font-size:13px">${rec}</div></div>`, 'lin');
+        l.appendChild(botao('Criar', () => criar(tipo, t), false, !temTudo));
+        corpo.appendChild(l);
+      }
+    }
+    corpo.appendChild(el('div', '<div class="peq">Materiais vêm das árvores, rochas e dos monstros de cada ilha. Cada monstro solta um material específico.</div>', 'cartao'));
+  } else {
+    const lista = [];
+    P.inv.forEach((e, i) => { if (e.item && !e.item.conjunto) lista.push({ it: e.item, onde: 'mochila', i }); });
+    for (const s of SLOTS) if (P.equip[s] && !P.equip[s].conjunto) lista.push({ it: P.equip[s], onde: 'equipado', s });
+    corpo.appendChild(el('div', `Reforjar sorteia todos os bônus de novo e pode <b>subir a raridade</b>. Você tem ${MATERIAIS.essencia.ic} ${qtdMat('essencia')} essências e ${MATERIAIS.cristal.ic} ${qtdMat('cristal')} cristais.`, 'peq'));
+    if (!lista.length) corpo.appendChild(el('div', 'Nenhum equipamento para reforjar.', 'cartao'));
+    for (const x of lista) {
+      const it = x.it;
+      const l = el('div', `<div class="ic">${iconeItem(it)}</div><div class="info"><b style="color:${corItem(it)}">${nomeItem(it)}</b><div class="peq">${RARIDADES[it.raridade].nome} · iLvl ${it.ilvl}${x.onde === 'equipado' ? ' · equipado' : ''}</div></div>`, 'lin');
+      l.onclick = () => { pa.selR = pa.selR === it.id ? null : it.id; redesenharPainel(); };
+      corpo.appendChild(l);
+      if (pa.selR === it.id) corpo.appendChild(cartaoReforja(it, pa));
+    }
+  }
+}
+function nvForjaAtual() { return P.hab.forja.nv; }
+function criar(tipo, tier) {
+  const b = baseItem(tipo, tier);
+  if (!Object.entries(b.receita).every(([m, q]) => qtdMat(m) >= q)) return;
+  if (espacoLivre() <= 0 && !Object.entries(b.receita).some(([m, q]) => qtdMat(m) === q)) { log('Mochila cheia!', '#f87171'); return; }
+  for (const [m, q] of Object.entries(b.receita)) tirarMat(m, q);
+  const ch = chancesCriar(nvForjaAtual()), r = Math.random();
+  const rar = r < ch.epico ? 3 : r < ch.epico + ch.raro ? 2 : r < ch.epico + ch.raro + ch.incomum ? 1 : 0;
+  const ilvl = tier * 10 - 9 + Math.min(9, Math.floor(nvForjaAtual() / 3) + rndInt(0, 3));
+  const it = novoItem(tipo, tier, rar, ilvl);
+  addItem(it);
+  ganharXp('forja', 20 * tier * tier + 10);
+  aviso(`${iconeItem(it)} ${nomeItem(it)} (${RARIDADES[rar].nome})`, corItem(it));
+  log(`Você criou: ${nomeItem(it)} (${RARIDADES[rar].nome}).`, corItem(it));
+  redesenharPainel();
+}
+function cartaoReforja(it, pa) {
+  const c = el('div', htmlItem(it), 'cartao');
+  if (it.raridade >= 3 && it.afixos.length === 0) return c;
+  const custo = CUSTO_REFORJA[Math.min(3, it.raridade)];
+  const usar = !!pa.cristal && qtdMat('cristal') > 0;
+  const chance = chanceSubir(it, nvForjaAtual(), usar);
+  const info = el('div', `<div style="margin-top:8px">Custo: ${MATERIAIS.essencia.ic} <span class="${qtdMat('essencia') >= custo.essencia ? 'ok' : 'falta'}">${custo.essencia}</span> + <span class="${P.ouro >= custo.ouro ? 'ok' : 'falta'}">${custo.ouro} 🪙</span></div>
+    <div>${it.raridade < 3 ? `Chance de subir para <b style="color:${RARIDADES[it.raridade + 1].cor}">${RARIDADES[it.raridade + 1].nome}</b>: ${(chance * 100).toFixed(0)}%` : 'Raridade máxima: só sorteia os bônus de novo.'}</div>`);
+  c.appendChild(info);
+  const lbl = el('label', `<input type="checkbox" ${usar ? 'checked' : ''} ${qtdMat('cristal') ? '' : 'disabled'} style="width:auto;margin-right:6px"> Usar 1 ${MATERIAIS.cristal.ic} Cristal Aurora (dobra a chance e melhora os tiers)`);
+  lbl.style.display = 'block'; lbl.style.marginTop = '6px'; lbl.style.fontSize = '13px';
+  lbl.querySelector('input').onchange = (e) => { pa.cristal = e.target.checked; redesenharPainel(); };
+  c.appendChild(lbl);
+  const bs = el('div', '', 'botoes');
+  const pode = qtdMat('essencia') >= custo.essencia && P.ouro >= custo.ouro;
+  bs.appendChild(botao('🔨 Reforjar', () => {
+    tirarMat('essencia', custo.essencia); P.ouro -= custo.ouro;
+    if (usar) tirarMat('cristal', 1);
+    const subiu = reforjar(it, nvForjaAtual(), usar);
+    ganharXp('forja', 15 * it.tier + 10 * it.raridade);
+    if (subiu) { aviso(`⬆️ ${RARIDADES[it.raridade].nome}!`, corItem(it)); log(`Reforja: ${nomeItem(it)} subiu para ${RARIDADES[it.raridade].nome}!`, corItem(it)); }
+    else log('Reforja: bônus sorteados de novo.', '#cbd5e1');
+    if (qtdMat('cristal') <= 0) pa.cristal = false;
+    recalcular(); redesenharPainel();
+  }, false, !pode));
+  c.appendChild(bs);
+  return c;
+}
+
+// ----- Mercador -----
+function abrirMercador() {
+  abrirPainel('💰 Mercador', [['comprar', 'Comprar'], ['vender', 'Vender']], 'comprar', (corpo, pa) => {
+    corpo.appendChild(el('div', `Seu ouro: <b style="color:#fbbf24">${fmt(P.ouro)} 🪙</b>`, 'cartao'));
+    if (pa.aba === 'comprar') {
+      const ofertas = [['pocao', 25], ['peixe', 8], ['essencia', 60]];
+      for (const [id, preco] of ofertas) {
+        const m = MATERIAIS[id];
+        const l = el('div', `<div class="ic">${m.ic}</div><div class="info"><b>${m.nome}</b><div class="peq">${m.desc || ''} · ${preco} 🪙</div></div>`, 'lin');
+        for (const q of [1, 5]) l.appendChild(botao(`×${q}`, () => {
+          if (P.ouro < preco * q) { log('Ouro insuficiente.', '#f87171'); return; }
+          if (addMat(id, q)) { P.ouro -= preco * q; redesenharPainel(); }
+        }, q === 5, P.ouro < preco * q));
+        corpo.appendChild(l);
+      }
+    } else {
+      const comuns = P.inv.filter((e) => e.item && e.item.raridade === 0);
+      if (comuns.length) corpo.appendChild(botao(`Vender todos os comuns (${comuns.length})`, () => {
+        for (const e of comuns) { P.ouro += valorItem(e.item); P.inv.splice(P.inv.indexOf(e), 1); }
+        redesenharPainel();
+      }, true));
+      P.inv.forEach((e, i) => {
+        const nome = e.mat ? `${MATERIAIS[e.mat].nome} ×${e.qtd}` : nomeItem(e.item);
+        const ic = e.mat ? MATERIAIS[e.mat].ic : iconeItem(e.item);
+        const valor = e.mat ? MATERIAIS[e.mat].valor : valorItem(e.item);
+        const l = el('div', `<div class="ic">${ic}</div><div class="info"><b style="color:${e.item ? corItem(e.item) : '#f1f5f9'}">${nome}</b><div class="peq">${valor} 🪙${e.mat ? ' cada' : ''}</div></div>`, 'lin');
+        l.appendChild(botao('Vender', () => {
+          if (e.mat) { P.ouro += valor; tirarMat(e.mat, 1); } else { P.ouro += valor; P.inv.splice(i, 1); }
+          redesenharPainel();
+        }, true));
+        corpo.appendChild(l);
+      });
+    }
+  });
+}
+
+// ----- Barco -----
+function abrirBarco() {
+  abrirPainel('⛵ Barco', [['ilhas', 'Ilhas']], 'ilhas', (corpo) => {
+    ILHAS.forEach((d, i) => {
+      const lib = i < P.ilhasLib, aqui = i === ilha.idx;
+      const l = el('div', `<div class="ic">${lib ? '🏝️' : '🔒'}</div><div class="info"><b>${d.nome}</b><div class="peq">Níveis ${d.nivel} · Chefe: ${MONSTROS[d.chefe].nome}${lib ? '' : ' · derrote o chefe da ilha anterior'}</div></div>`, 'lin');
+      l.appendChild(botao(aqui ? 'Aqui' : 'Viajar', () => { fecharPainel(); entrarIlha(i, true); salvar(); }, false, !lib || aqui));
+      corpo.appendChild(l);
+    });
+  });
+}
+
+// ---------------------------------------------------------------------
+//  Tela inicial / criação de personagem
+// ---------------------------------------------------------------------
+function telaInicio() {
+  const t = $('telaInicio');
+  const save = carregarSave();
+  let classe = 'guerreiro';
+  t.innerHTML = '';
+  t.appendChild(el('h1', 'ILHA AURORA'));
+  t.appendChild(el('p', 'Explore ilhas, cace monstros, colete recursos e forje equipamentos lendários.', 'peq'));
+  if (save) {
+    const c = el('div', `<b>${save.nome}</b> · ${CLASSES[save.classe].ic} ${CLASSES[save.classe].nome} · Nv ${save.hab.combate.nv}<div class="peq">${ILHAS[save.ilha].nome}</div>`, 'cartao');
+    c.style.maxWidth = '340px'; c.style.width = '100%'; c.style.marginTop = '16px';
+    t.appendChild(c);
+    const b = botao('Continuar', () => iniciarJogo(save)); b.style.width = '100%'; b.style.maxWidth = '340px';
+    t.appendChild(b);
+    t.appendChild(el('p', 'ou crie um novo personagem (substitui o atual):', 'peq'));
+  }
+  const nome = el('input'); nome.placeholder = 'Nome do personagem'; nome.maxLength = 14;
+  t.appendChild(nome);
+  const box = el('div', '', 'classes');
+  const desenharClasses = () => {
+    box.innerHTML = '';
+    for (const k in CLASSES) {
+      const c = CLASSES[k];
+      const b = el('button', `<div class="ic">${c.ic}</div><div><b>${c.nome}</b><span>${c.desc}</span><span>Habilidade: ${c.habilidade.ic} ${c.habilidade.nome}</span></div>`, 'classe' + (k === classe ? ' on' : ''));
+      b.onclick = () => { classe = k; desenharClasses(); };
+      box.appendChild(b);
+    }
+  };
+  desenharClasses();
+  t.appendChild(box);
+  const criarB = botao(save ? 'Criar novo personagem' : 'Começar aventura', () => {
+    const n = nome.value.trim();
+    if (!n) { nome.focus(); nome.style.borderColor = '#f87171'; return; }
+    if (save && !confirm('Isso vai substituir seu personagem atual. Continuar?')) return;
+    iniciarJogo(novoPersonagem(n, classe));
+  }, !!save);
+  criarB.style.width = '100%'; criarB.style.maxWidth = '340px';
+  t.appendChild(criarB);
+}
+
+function iniciarJogo(p) {
+  P = p;
+  for (const h in HABILIDADES) if (!P.hab[h]) P.hab[h] = { nv: 1, xp: 0 };
+  recalcular();
+  if (P.hp <= 0) P.hp = ATR.vidaMax;
+  P.caminho = []; P.alvo = null;
+  $('telaInicio').classList.remove('ativa');
+  for (const id of ['hud', 'log']) $(id).style.display = 'block';
+  $('acoes').style.display = 'flex';
+  $('habIc').textContent = CLASSES[P.classe].habilidade.ic;
+  entrarIlha(P.ilha || 0, P.x === 0 && P.y === 0);
+  if (P.hab.combate.nv === 1 && P.hab.combate.xp === 0) {
+    log('Bem-vindo à Ilha Aurora! Toque num monstro para atacar.', '#5eead4');
+    log('Toque em árvores, rochas e cardumes para coletar.', '#5eead4');
+  }
+  salvar();
+  rodando = true;
+}
+
+$('btMochila').onclick = abrirMochila;
+$('btPerso').onclick = abrirPersonagem;
+$('btCura').onclick = usarCura;
+$('btHab').onclick = usarHabilidade;
+
+// Android: botão voltar e app em segundo plano
+window.voltarAndroid = function () {
+  if (painelAtual) { fecharPainel(); return true; }
+  return false;
+};
+window.pausarAndroid = function () { salvar(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) salvar(); });
+setInterval(() => { if (rodando) salvar(); }, 15000);
+
+// ---------------------------------------------------------------------
+//  Laço principal
+// ---------------------------------------------------------------------
+let ultimo = performance.now();
+function laco(agora) {
+  const dt = Math.min(0.05, (agora - ultimo) / 1000);
+  ultimo = agora;
+  if (P && ilha) {
+    if (rodando) atualizar(dt);
+    desenhar(agora);
+    atualizarHUD();
+  }
+  requestAnimationFrame(laco);
+}
+telaInicio();
+requestAnimationFrame(laco);
