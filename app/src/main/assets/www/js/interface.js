@@ -375,25 +375,72 @@ function abrirMercador() {
         }, q === 5, P.ouro < preco * q));
         corpo.appendChild(l);
       }
-    } else {
-      const comuns = P.inv.filter((e) => e.item && e.item.raridade === 0);
-      if (comuns.length) corpo.appendChild(botao(`Vender todos os comuns (${comuns.length})`, () => {
-        for (const e of comuns) { P.ouro += valorItem(e.item); P.inv.splice(P.inv.indexOf(e), 1); }
-        redesenharPainel();
-      }, true));
-      P.inv.forEach((e, i) => {
-        const nome = e.mat ? `${MATERIAIS[e.mat].nome} ×${e.qtd}` : nomeItem(e.item);
-        const ic = e.mat ? MATERIAIS[e.mat].ic : iconeItem(e.item);
-        const valor = e.mat ? MATERIAIS[e.mat].valor : valorItem(e.item);
-        const l = el('div', `<div class="ic">${ic}</div><div class="info"><b style="color:${e.item ? corItem(e.item) : '#f1f5f9'}">${nome}</b><div class="peq">${valor} 🪙${e.mat ? ' cada' : ''}</div></div>`, 'lin');
-        l.appendChild(botao('Vender', () => {
-          if (e.mat) { P.ouro += valor; tirarMat(e.mat, 1); } else { P.ouro += valor; P.inv.splice(i, 1); }
-          redesenharPainel();
-        }, true));
-        corpo.appendChild(l);
-      });
-    }
+    } else renderVenda(corpo, pa);
   });
+}
+
+// ----- venda: uma unidade, várias ou tudo de uma vez -----
+function valorEntrada(e) { return e.mat ? (MATERIAIS[e.mat].valor || 0) * e.qtd : valorItem(e.item); }
+function venderEntrada(e, qtd) {
+  const i = P.inv.indexOf(e);
+  if (i < 0) return 0;
+  let ganho;
+  if (e.mat) {
+    qtd = Math.min(qtd || e.qtd, e.qtd);
+    ganho = (MATERIAIS[e.mat].valor || 0) * qtd;
+    tirarMat(e.mat, qtd);
+  } else { ganho = valorItem(e.item); P.inv.splice(i, 1); }
+  P.ouro += ganho;
+  return ganho;
+}
+function venderVarias(lista, aviso2) {
+  const caros = lista.filter((e) => e.item && e.item.raridade >= 3).length;
+  const total = lista.reduce((t, e) => t + valorEntrada(e), 0);
+  if (caros && !confirm(`Isso inclui ${caros} item(ns) Épico/Conjunto. Vender mesmo assim por ${fmt(total)} 🪙?`)) return;
+  let ganho = 0;
+  for (const e of lista) ganho += venderEntrada(e);
+  if (ganho) { log(`Você vendeu ${lista.length} ${aviso2 || 'pilha(s)'} por ${fmt(ganho)} 🪙.`, '#fbbf24'); salvar(); }
+}
+function renderVenda(corpo, pa) {
+  if (!pa.marcados) pa.marcados = new Set();
+  for (const e of [...pa.marcados]) if (!P.inv.includes(e)) pa.marcados.delete(e);
+  const marc = [...pa.marcados];
+  // atalhos
+  const bs = el('div', '', 'botoes'); bs.style.marginTop = '0'; bs.style.marginBottom = '10px';
+  const comuns = P.inv.filter((e) => e.item && e.item.raridade === 0);
+  if (comuns.length) bs.appendChild(botao(`Vender equipamentos comuns (${comuns.length})`, () => { venderVarias(comuns, 'item(ns)'); redesenharPainel(); }, true));
+  if (marc.length) {
+    const tot = marc.reduce((t, e) => t + valorEntrada(e), 0);
+    bs.appendChild(botao(`Vender marcados (${marc.length}) · ${fmt(tot)} 🪙`, () => { venderVarias(marc); pa.marcados.clear(); redesenharPainel(); }));
+    bs.appendChild(botao('Desmarcar', () => { pa.marcados.clear(); redesenharPainel(); }, true));
+  }
+  if (bs.children.length) corpo.appendChild(bs);
+  if (!P.inv.length) { corpo.appendChild(el('div', 'Sua mochila está vazia.', 'peq')); return; }
+  corpo.appendChild(el('div', 'Toque no nome para marcar várias pilhas e vender tudo de uma vez.', 'peq'));
+  for (const e of P.inv) {
+    const m = e.mat && MATERIAIS[e.mat];
+    const nome = e.mat ? `${m.nome} ×${e.qtd}` : nomeItem(e.item);
+    const ic = e.mat ? m.ic : iconeItem(e.item);
+    const un = e.mat ? (m.valor || 0) : valorItem(e.item);
+    const on = pa.marcados.has(e);
+    const l = el('div', `<div class="ic">${on ? '✅' : ic}</div><div class="info"><b style="color:${e.item ? corItem(e.item) : '#fff7ed'}">${nome}</b>
+      <div class="peq">${e.mat ? `${un} 🪙 cada · tudo: <b style="color:#fbbf24">${fmt(un * e.qtd)} 🪙</b>` : `${fmt(un)} 🪙`}</div></div>`, 'lin');
+    if (on) l.style.outline = '2px solid #f59e0b';
+    l.querySelector('.info').onclick = () => { if (on) pa.marcados.delete(e); else pa.marcados.add(e); redesenharPainel(); };
+    l.querySelector('.ic').onclick = l.querySelector('.info').onclick;
+    const bt = (txt, fn, sec) => { const b = botao(txt, fn, sec); b.style.padding = '8px 10px'; b.style.fontSize = '13px'; return b; };
+    if (e.mat) {
+      if (e.qtd > 1) l.appendChild(bt('×1', () => { venderEntrada(e, 1); redesenharPainel(); }, true));
+      if (e.qtd > 10) l.appendChild(bt('×10', () => { venderEntrada(e, 10); redesenharPainel(); }, true));
+      l.appendChild(bt('Tudo', () => { const g = venderEntrada(e); log(`Vendeu ${m.nome} por ${fmt(g)} 🪙.`, '#fbbf24'); salvar(); redesenharPainel(); }));
+    } else {
+      l.appendChild(bt('Vender', () => {
+        if (e.item.raridade >= 3 && !confirm(`Vender ${nomeItem(e.item)} por ${fmt(un)} 🪙?`)) return;
+        venderEntrada(e); redesenharPainel();
+      }, true));
+    }
+    corpo.appendChild(l);
+  }
 }
 
 // ----- Barco -----
