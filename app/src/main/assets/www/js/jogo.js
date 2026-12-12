@@ -325,6 +325,7 @@ function morrer() {
   aviso('Você caiu!', '#f87171');
   P.x = ilha.doca.x + 0.5; P.y = ilha.doca.y + 0.5;
   P.hp = ATR.vidaMax; P.caminho = []; P.alvo = null; P.coleta = null;
+  desligarAuto('🤖 Auto desligado porque você caiu.');
   for (const m of ilha.mobs) if (m.estado === 'caçando') m.estado = 'voltando';
   salvar();
 }
@@ -355,13 +356,83 @@ function pertoDe(ox, oy) { return Math.abs(Math.floor(P.x) - ox) <= 1 && Math.ab
 
 function ordemMob(m) {
   P.alvo = { m }; P.coleta = null; P.repath = 0;
+  P.ultimaOrdem = { tipo: 'caca', mid: m.mid };
+  if (P.auto && !m.chefe) P.auto = { tipo: 'caca', mid: m.mid };
 }
 function ordemRecurso(o) {
   const d = RECURSOS[o.rid];
   if (o.cargas <= 0) { log(`${d.nome} esgotado. Volta em alguns segundos.`, '#94a3b8'); return; }
   if (P.hab[d.hab].nv < d.nv) { log(`Precisa de ${HABILIDADES[d.hab].nome} nível ${d.nv}.`, '#f87171'); return; }
   P.alvo = { o }; P.coleta = null;
+  P.ultimaOrdem = { tipo: 'coleta', rid: o.rid };
+  if (P.auto) P.auto = { tipo: 'coleta', rid: o.rid };
   if (!pertoDe(o.x, o.y)) irAoLado(o.x, o.y); else P.caminho = [];
+}
+
+// ---------------------------------------------------------------------
+//  Auto play: coleta e caça automáticas
+// ---------------------------------------------------------------------
+function alternarAuto() {
+  if (!rodando || P.hp <= 0) return;
+  if (P.auto) { desligarAuto('Auto desligado.'); return; }
+  let modo = null;
+  if (P.alvo && P.alvo.o) modo = { tipo: 'coleta', rid: P.alvo.o.rid };
+  else if (P.alvo && P.alvo.m && !P.alvo.m.chefe) modo = { tipo: 'caca', mid: P.alvo.m.mid };
+  else if (P.ultimaOrdem) modo = P.ultimaOrdem;
+  if (!modo || (modo.tipo === 'caca' && !MONSTROS[modo.mid]) || (modo.tipo === 'coleta' && !ilha.recursos.some((o) => o.rid === modo.rid))) {
+    log('Toque primeiro num recurso ou monstro, depois em AUTO.', '#fde68a'); return;
+  }
+  P.auto = Object.assign({}, modo);
+  P.autoEspera = 0;
+  log(`🤖 Auto ligado: ${textoAuto()}`, '#86efac');
+}
+function desligarAuto(msg) {
+  if (!P.auto) return;
+  P.auto = null;
+  if (msg) log(msg, '#fde68a');
+}
+function textoAuto() {
+  if (!P.auto) return '';
+  return P.auto.tipo === 'coleta' ? `coletando ${RECURSOS[P.auto.rid].nome}` : `caçando ${MONSTROS[P.auto.mid].nome}`;
+}
+function atualizarAuto(dt) {
+  const a = P.auto;
+  if (!a) return;
+  // comer quando a vida estiver baixa
+  P.autoCura = Math.max(0, (P.autoCura || 0) - dt);
+  if (P.hp < ATR.vidaMax * 0.45 && P.autoCura <= 0) {
+    P.autoCura = 1.2;
+    const temComida = ['pocao', 'lavaFlambado', 'trutaGrelhada', 'peixeAssado'].some((id) => qtdMat(id) > 0);
+    if (temComida) usarCura();
+    else if (a.tipo === 'caca' && P.hp < ATR.vidaMax * 0.3) { desligarAuto('🤖 Auto parou: vida baixa e sem comida!'); aviso('Sem comida! Auto parou', '#f87171'); return; }
+  }
+  if (a.tipo === 'caca') {
+    const m = P.alvo && P.alvo.m;
+    if (m && !m.morto && P.cdHab <= 0 && Math.hypot(m.x - P.x, m.y - P.y) <= CLASSES[P.classe].alcance + 0.5) usarHabilidade();
+  }
+  if (P.alvo || P.caminho.length) return;
+  P.autoEspera -= dt;
+  if (P.autoEspera > 0) return;
+  P.autoEspera = 0.5;
+  if (a.tipo === 'coleta') {
+    const d = RECURSOS[a.rid];
+    if (P.hab[d.hab].nv < d.nv) { desligarAuto(`🤖 Auto parou: precisa de ${HABILIDADES[d.hab].nome} nível ${d.nv}.`); return; }
+    if (espacoLivre() <= 0 && qtdMat(d.item) === 0) { desligarAuto('🤖 Auto parou: mochila cheia.'); return; }
+    const lista = ilha.recursos.filter((o) => o.rid === a.rid && o.cargas > 0)
+      .sort((x, y) => Math.hypot(x.x - P.x, x.y - P.y) - Math.hypot(y.x - P.x, y.y - P.y));
+    for (const o of lista.slice(0, 6)) {
+      ordemRecurso(o);
+      if (P.alvo && (P.caminho.length || pertoDe(o.x, o.y))) return;
+    }
+    P.alvo = null; P.autoMsg = 'esperando recursos voltarem...';
+  } else {
+    const vivos = (f) => ilha.mobs.filter((m) => !m.morto && !m.remover && f(m))
+      .sort((x, y) => Math.hypot(x.x - P.x, x.y - P.y) - Math.hypot(y.x - P.x, y.y - P.y));
+    let alvo = vivos((m) => m.mid === a.mid && Math.hypot(m.x - P.x, m.y - P.y) < 18)[0];
+    if (!alvo) alvo = vivos((m) => !m.chefe && m.d.nv <= P.hab.combate.nv + 2 && Math.hypot(m.x - P.x, m.y - P.y) < 9)[0];
+    if (alvo) { const mid = a.mid; ordemMob(alvo); P.auto.mid = mid; P.autoMsg = ''; }
+    else P.autoMsg = 'procurando monstros...';
+  }
 }
 function ordemPredio(p) {
   P.alvo = { p }; P.coleta = null;
@@ -378,6 +449,7 @@ function atualizar(dt) {
   P.semDano = (P.semDano || 0) + dt;
   P.hp = Math.min(ATR.vidaMax, P.hp + ATR.regen * (P.semDano > 6 ? 4 : 1) * dt);
 
+  atualizarAuto(dt);
   // ----- jogador: alvo -----
   const a = P.alvo;
   if (a && a.m) {
@@ -407,7 +479,7 @@ function atualizar(dt) {
           ganharXp(d.hab, d.xp);
           if (d.forma !== 'pesca') o.cargas--;
           if (o.cargas <= 0) { o.volta = d.evento ? 1e9 : 30; P.alvo = null; P.coleta = null; }
-        } else { P.alvo = null; P.coleta = null; }
+        } else { P.alvo = null; P.coleta = null; desligarAuto('🤖 Auto parou: mochila cheia.'); }
       }
     }
   } else if (a && a.p && !P.caminho.length && pertoDe(a.p.x, a.p.y)) {
@@ -555,6 +627,7 @@ function tocar(sx, sy) {
   const t = deIso(w.x, w.y), i = Math.floor(t.x), j = Math.floor(t.y);
   if (andavel(ilha, i, j)) {
     P.alvo = null; P.coleta = null;
+    desligarAuto('Auto desligado.');
     if (irPara(i, j)) marcaToque = { x: i + 0.5, y: j + 0.5, t: 0.6 };
   }
 }

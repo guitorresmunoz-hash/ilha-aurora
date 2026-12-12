@@ -45,6 +45,10 @@
   .bt .cd { position: absolute; inset: 0; border-radius: 14px; background: #000a; display: none; align-items: center; justify-content: center; font-size: 16px; }
   #ptsBadge { position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; border-radius: 11px; background: #ef4444; color: #fff;
     font-size: 12px; display: none; align-items: center; justify-content: center; padding: 0 5px; box-shadow: 0 0 0 2px #241a14; }
+  #btAuto b { font-size: 13px; letter-spacing: .5px; }
+  #btAuto.on { background: #15803d; border-color: #86efac; box-shadow: 0 0 14px #4ade80aa, 0 3px 0 #14532d; animation: pulsar 1.4s infinite; }
+  @keyframes pulsar { 50% { box-shadow: 0 0 22px #4ade80, 0 3px 0 #14532d; } }
+  #autoHud { font-size: 12px; font-weight: 700; color: #86efac; margin-top: 3px; text-shadow: 0 1px 2px #000; }
   #btHab { width: 72px; height: 72px; background: #7c2d12dd; font-size: 32px; }
 
   /* Painéis */
@@ -98,6 +102,7 @@
   </div>
   <div class="barra" style="height:5px;margin-top:5px"><div id="xpBar"></div></div>
   <div class="linha" style="justify-content:space-between"><div id="ilhaHud"></div><div id="eventoHud"></div></div>
+  <div id="autoHud"></div>
   <div id="alvoHud"><div id="alvoNome"></div><div class="barra"><div id="alvoBar"></div></div></div>
 </div>
 <div id="log"></div>
@@ -106,6 +111,7 @@
 <div id="acoes">
   <div style="display:flex;gap:8px">
     <button class="bt" id="btMochila">🎒</button>
+    <button class="bt" id="btAuto"><b>AUTO</b></button>
     <button class="bt" id="btPerso">📜<span id="ptsBadge"></span></button>
   </div>
   <div style="display:flex;gap:8px;align-items:flex-end">

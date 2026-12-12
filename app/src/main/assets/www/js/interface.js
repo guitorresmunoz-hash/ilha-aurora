@@ -33,6 +33,8 @@ function atualizarHUD() {
   $('xpBar').style.width = (c.xp / xpPara(c.nv)) * 100 + '%';
   $('ouroHud').textContent = fmt(P.ouro) + ' 🪙';
   $('ilhaHud').textContent = `${eNoite() ? '🌙' : '☀️'} ${ilha.def.nome} · Nv ${ilha.def.nivel}`;
+  $('btAuto').classList.toggle('on', !!P.auto);
+  $('autoHud').textContent = P.auto ? `🤖 Auto: ${textoAuto()}${P.autoMsg && !P.alvo ? ' · ' + P.autoMsg : ''}` : '';
   $('ptsBadge').style.display = P.pontos > 0 ? 'flex' : 'none';
   $('ptsBadge').textContent = P.pontos;
   $('eventoHud').textContent = evento ? `✨ Fenda Aurora: ${Math.ceil(evento.fim - tempoIlha)}s` : '';
@@ -430,6 +432,7 @@ function telaInicio() {
 
 function iniciarJogo(p) {
   P = migrarSave(p);
+  P.auto = null;
   recalcular();
   if (P.hp <= 0) P.hp = ATR.vidaMax;
   P.caminho = []; P.alvo = null;
@@ -450,6 +453,7 @@ $('btMochila').onclick = abrirMochila;
 $('btPerso').onclick = abrirPersonagem;
 $('btCura').onclick = usarCura;
 $('btHab').onclick = usarHabilidade;
+$('btAuto').onclick = alternarAuto;
 
 // Android: botão voltar e app em segundo plano
 window.voltarAndroid = function () {
