@@ -8,27 +8,37 @@ const rndInt = (a, b) => Math.floor(rnd(a, b + 1));
 const escolher = (arr) => arr[(Math.random() * arr.length) | 0];
 let proxIdItem = Date.now() % 1e7;
 
-// Sorteia o tier de um afixo: tiers melhores são mais raros e exigem nível de item maior
-function sortearTierAfixo(ilvl, sorte) {
+// Atributos do personagem que influenciam os sorteios (Inteligência e Sorte)
+function atrSorteio() {
+  return (typeof P !== 'undefined' && P && P.atr) ? { int: P.atr.inteligencia || 0, sor: P.atr.sorte || 0 } : { int: 0, sor: 0 };
+}
+
+// Sorteia o tier de um afixo: tiers melhores são mais raros e exigem nível de item maior.
+// A Sorte e o Cristal Aurora deixam os tiers altos mais prováveis.
+function sortearTierAfixo(ilvl, cristal) {
   const disponiveis = [];
   for (let t = 0; t < 5; t++) if (ilvl >= ILVL_TIER[t]) disponiveis.push(t); // 0 = T5 ... 4 = T1
-  // peso: tiers mais altos pesam menos; "sorte" (cristal) favorece os altos
-  const pesos = disponiveis.map((t) => Math.pow(sorte ? 0.75 : 0.5, t) * 10);
+  const fator = Math.min(0.92, 0.5 + Math.min(0.3, atrSorteio().sor * 0.01) + (cristal ? 0.25 : 0));
+  const pesos = disponiveis.map((t) => Math.pow(fator, t) * 10);
   let s = pesos.reduce((a, b) => a + b, 0) * Math.random();
   for (let i = 0; i < disponiveis.length; i++) { s -= pesos[i]; if (s <= 0) return disponiveis[i]; }
   return disponiveis[0];
 }
 
-function sortearAfixos(item, sorte) {
-  const r = RARIDADES[item.raridade];
-  const qtd = rndInt(r.afixos[0], r.afixos[1]);
+function sortearAfixos(item, cristal) {
+  const r = RARIDADES[item.raridade], A = atrSorteio();
+  let qtd = rndInt(r.afixos[0], r.afixos[1]);
+  // Inteligência: chance de vir um status a mais (até o máximo da raridade)
+  if (qtd < r.afixos[1] && Math.random() < Math.min(0.6, A.int * 0.02)) qtd++;
   const chaves = Object.keys(AFIXOS);
   const lista = [];
   while (lista.length < qtd && chaves.length) {
     const k = chaves.splice((Math.random() * chaves.length) | 0, 1)[0];
-    const t = sortearTierAfixo(item.ilvl, sorte);
+    const t = sortearTierAfixo(item.ilvl, cristal);
     const [a, b] = AFIXOS[k].v[t];
-    const v = AFIXOS[k].dec ? Math.round(rnd(a, b) * 10) / 10 : rndInt(a, b);
+    // Sorte: valores puxam para o máximo do tier
+    const q = Math.pow(Math.random(), 1 / (1 + A.sor * 0.03));
+    const v = AFIXOS[k].dec ? Math.round((a + (b - a) * q) * 10) / 10 : Math.min(b, a + Math.floor((b - a + 1) * q));
     lista.push({ k, t: 5 - t, v }); // t guardado como T1..T5
   }
   item.afixos = lista;
@@ -102,8 +112,8 @@ function htmlItem(item, comparar) {
 //  Forja
 // ---------------------------------------------------------------------
 // Chance de criar com cada raridade, conforme o nível de Forja
-function chancesCriar(nvForja) {
-  const bonus = nvForja * 0.006;
+function chancesCriar(nvForja, destreza) {
+  const bonus = nvForja * 0.006 + (destreza || 0) * 0.004;
   return { incomum: 0.28 + bonus * 1.5, raro: 0.06 + bonus, epico: 0.01 + bonus * 0.4 };
 }
 
@@ -118,7 +128,7 @@ const CHANCE_SUBIR = [0.30, 0.18, 0.08, 0];
 function chanceSubir(item, nvForja, usarCristal) {
   let c = CHANCE_SUBIR[item.raridade];
   if (!c) return 0;
-  c += nvForja * 0.004;
+  c += nvForja * 0.004 + atrSorteio().int * 0.003;
   if (usarCristal) c *= 2;
   return Math.min(0.95, c);
 }

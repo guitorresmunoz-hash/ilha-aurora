@@ -78,12 +78,13 @@ function atributos() {
     dano: (armaDano + s.dano + nv * 0.6 + danoAtr) * (1 + s.danoPct / 100),
     defesa: Math.round(s.defesa + P.hab.defesa.nv * 0.6),
     crit: Math.round(((cls.critBase || 5) + s.crit + A.sorte * 0.4) * 10) / 10,
-    intervalo: cls.intervalo / (1 + (s.velAtq + A.agilidade * 1.5) / 100),
+    intervalo: cls.intervalo / (1 + (s.velAtq + A.agilidade * 1) / 100),
     regen: 0.4 + s.regen + A.vitalidade * 0.08,
-    velMov: 3.3 * (1 + (s.velMov + A.agilidade * 0.5) / 100),
-    coleta: 1 + (s.coleta + A.destreza) / 100,
+    velMov: 3.3 * (1 + (s.velMov + A.agilidade * 0.3) / 100),
+    coleta: 1 + (s.coleta + A.agilidade * 1.5) / 100,
+    forjaVel: 1 + A.destreza * 0.03,
     xpPct: s.xpPct,
-    cdHab: 1 / (1 + A.inteligencia * 0.02),
+    cdHab: 1,
     sorte: A.sorte * 0.01,
     pecasConj,
   };
@@ -160,6 +161,7 @@ function entrarIlha(idx, naDoca) {
   P.caminho = []; P.alvo = null; P.coleta = null;
   projeteis = []; textos = [];
   const c = iso(P.x, P.y); cam.x = c.x; cam.y = c.y;
+  if (rede.modo === 'host') enviarMundo();
   aviso(`${ILHAS[idx].nome}`, '#5eead4');
   log(`Você chegou à ${ILHAS[idx].nome} (níveis ${ILHAS[idx].nivel}).`, '#5eead4');
 }
@@ -169,6 +171,7 @@ function criarMob(spawn, def) {
   const m = {
     mid: spawn.mid, d, spawn, x: spawn.x, y: spawn.y, hp: d.vida, hpMax: d.vida, cdAtq: 1, estado: 'parado',
     destino: null, espera: rnd(1, 4), flash: 0, fase: Math.random() * 6, morto: false, volta: 0, chefe: !!d.chefe,
+    uid: (ilha.proxUid = (ilha.proxUid || 0) + 1),
   };
   ilha.mobs.push(m);
   return m;
@@ -182,7 +185,16 @@ function defGuardiao() {
   });
 }
 
-function iniciarEvento() {
+function iniciarEvento(dados) {
+  if (dados) { // evento vindo do anfitrião
+    if (evento) encerrarEvento(true);
+    evento = { x: dados.x, y: dados.y, fim: tempoIlha + dados.dur, cristais: [], mob: null };
+    for (const [i, j] of dados.c) evento.cristais.push(addRecurso(ilha, 'cristal', i, j));
+    evento.mob = ilha.mobs.find((m) => m.mid === 'guardiao' && !m.morto) || null;
+    aviso('✨ Uma Fenda Aurora se abriu! ✨', '#2dd4bf');
+    log('EVENTO: uma Fenda Aurora se abriu na ilha! Cristais raros e o Guardião da Aurora apareceram.', '#2dd4bf');
+    return;
+  }
   // local: tile andável a meia distância da doca
   let local = null;
   for (let k = 0; k < 3000 && !local; k++) {
@@ -203,6 +215,7 @@ function iniciarEvento() {
     }
   }
   evento.mob = criarMob({ mid: 'guardiao', x: evento.x, y: evento.y, evento: true }, defGuardiao());
+  if (rede.modo === 'host') redeEnviar(dadosEvento());
   aviso('✨ Uma Fenda Aurora se abriu! ✨', '#2dd4bf');
   log('EVENTO: uma Fenda Aurora se abriu na ilha! Cristais raros e o Guardião da Aurora apareceram.', '#2dd4bf');
 }
@@ -211,12 +224,16 @@ function removerRecurso(o) {
   if (i >= 0) ilha.recursos.splice(i, 1);
   if (o.forma !== 'pesca') ilha.bloqueio[o.y * ilha.N + o.x] = 0;
 }
-function encerrarEvento() {
+function dadosEvento() {
+  return { t: 'evento', x: evento.x, y: evento.y, dur: Math.max(5, evento.fim - tempoIlha), c: evento.cristais.map((o) => [o.x, o.y]) };
+}
+function encerrarEvento(silencioso) {
+  if (rede.modo === 'host') redeEnviar({ t: 'fimEvento' });
   for (const o of evento.cristais) removerRecurso(o);
   if (evento.mob && !evento.mob.morto) evento.mob.remover = true;
   if (P.coleta && evento.cristais.includes(P.coleta.o)) P.coleta = null;
   if (P.alvo && P.alvo.o && evento.cristais.includes(P.alvo.o)) P.alvo = null;
-  log('A Fenda Aurora se fechou.', '#2dd4bf');
+  if (!silencioso) log('A Fenda Aurora se fechou.', '#2dd4bf');
   evento = null;
   proxEvento = tempoIlha + 300;
 }
@@ -232,14 +249,35 @@ function danoCausado(base, def) {
 function ferirMob(m, base) {
   if (m.morto) return;
   const { d, crit } = danoCausado(base, m.d.def);
-  m.hp -= d; m.flash = 0.12;
-  if (m.estado !== 'voltando') m.estado = 'caçando';
   texto(m.x, m.y, crit ? d + '!' : d, crit ? '#fde047' : '#fff', m.chefe ? 2 : 1);
+  if (rede.modo === 'cliente') { // quem decide é o anfitrião
+    m.hp = Math.max(0, m.hp - d); m.flash = 0.12;
+    redeEnviar({ t: 'dano', u: m.uid, d });
+    return;
+  }
+  aplicarDano(m, d, meuId());
+}
+// aplica dano num monstro (no solo ou no anfitrião); "quem" é o id do jogador
+function aplicarDano(m, d, quem) {
+  if (m.morto) return;
+  m.hp -= d; m.flash = 0.12;
+  if (m.estado !== 'voltando') {
+    if (m.estado !== 'caçando') m.alvoId = quem;
+    m.estado = 'caçando';
+  }
+  (m.contrib || (m.contrib = new Set())).add(quem);
   if (m.hp <= 0) matarMob(m);
 }
 function matarMob(m) {
   m.morto = true; m.volta = m.chefe ? 180 : 25;
   if (P.alvo && P.alvo.m === m) P.alvo = null;
+  const ids = m.contrib ? [...m.contrib] : [meuId()];
+  m.contrib = null;
+  if (rede.modo === 'host') redeEnviar({ t: 'morte', u: m.uid, ids });
+  if (ids.includes(meuId())) recompensas(m);
+}
+// XP, ouro e drops de quem ajudou a derrotar o monstro
+function recompensas(m) {
   const d = m.d;
   ganharXp('combate', d.xp);
   const ouro = rndInt(d.ouro[0], d.ouro[1]);
@@ -298,6 +336,7 @@ function usarHabilidade() {
   const centro = hb.emVolta ? { x: P.x, y: P.y } : { x: alvo.x, y: alvo.y };
   atacar(alvo, hb.mult, hb.raio, centro);
   ilha.efeitos.push({ tipo: P.classe, x: centro.x, y: centro.y, t: 0.5, r: hb.raio });
+  if (rede.modo) redeEnviar({ t: 'efeito', tipo: P.classe, x: centro.x, y: centro.y, r: hb.raio, i: ilha.idx });
   if (alvo && !P.alvo) P.alvo = { m: alvo };
 }
 
@@ -326,7 +365,7 @@ function morrer() {
   P.x = ilha.doca.x + 0.5; P.y = ilha.doca.y + 0.5;
   P.hp = ATR.vidaMax; P.caminho = []; P.alvo = null; P.coleta = null;
   desligarAuto('🤖 Auto desligado porque você caiu.');
-  for (const m of ilha.mobs) if (m.estado === 'caçando') m.estado = 'voltando';
+  for (const m of ilha.mobs) if (m.estado === 'caçando' && m.alvoId === meuId()) m.estado = 'voltando';
   salvar();
 }
 
@@ -499,7 +538,11 @@ function atualizar(dt) {
   } else P.anda = 0;
 
   // ----- monstros -----
-  for (const m of ilha.mobs) atualizarMob(m, dt);
+  if (rede.modo === 'cliente') for (const m of ilha.mobs) animarMobRede(m, dt);
+  else {
+    const alvos = alvosMobs();
+    for (const m of ilha.mobs) atualizarMob(m, dt, alvos);
+  }
   ilha.mobs = ilha.mobs.filter((m) => !m.remover);
 
   // ----- recursos que voltam -----
@@ -517,8 +560,10 @@ function atualizar(dt) {
   projeteis = projeteis.filter((p) => !p.fim);
 
   // ----- evento -----
-  if (!evento && tempoIlha >= proxEvento) iniciarEvento();
-  if (evento && (tempoIlha >= evento.fim || (evento.mob.morto && evento.cristais.every((o) => o.cargas <= 0)))) encerrarEvento();
+  if (rede.modo !== 'cliente') {
+    if (!evento && tempoIlha >= proxEvento) iniciarEvento();
+    if (evento && (tempoIlha >= evento.fim || ((!evento.mob || evento.mob.morto) && evento.cristais.every((o) => o.cargas <= 0)))) encerrarEvento();
+  }
 
   for (const t of textos) { t.t -= dt; t.dy -= 26 * dt; }
   textos = textos.filter((t) => t.t > 0);
@@ -545,7 +590,25 @@ function moverMob(m, tx, ty, vel, dt) {
   return false;
 }
 
-function atualizarMob(m, dt) {
+// jogadores que os monstros podem perseguir (você + companheiros na mesma ilha)
+function alvosMobs() {
+  const l = [];
+  if (P.hp > 0) l.push({ id: meuId(), x: P.x, y: P.y, local: true });
+  if (rede.modo === 'host') for (const id in rede.jogadores) {
+    const r = rede.jogadores[id];
+    if (r.i === ilha.idx && r.h > 0 && r.x != null) l.push({ id: +id, x: r.x, y: r.y });
+  }
+  return l;
+}
+function levarDano(bruto) {
+  if (P.hp <= 0) return;
+  const d = Math.max(1, Math.round(bruto * rnd(0.85, 1.15) * (100 / (100 + ATR.defesa * 2))));
+  P.hp -= d; P.semDano = 0; P.tremor = 0.15;
+  texto(P.x, P.y, '-' + d, '#f87171');
+  ganharXp('defesa', Math.max(1, Math.round(d * 0.5)));
+  if (P.hp <= 0) morrer();
+}
+function atualizarMob(m, dt, alvos) {
   if (m.morto) {
     if (m.spawn.evento) { m.remover = true; return; }
     m.volta -= dt;
@@ -555,22 +618,22 @@ function atualizarMob(m, dt) {
   m.flash = Math.max(0, m.flash - dt);
   m.fase += dt * 6;
   m.cdAtq = Math.max(0, m.cdAtq - dt);
-  const dP = Math.hypot(P.x - m.x, P.y - m.y), dS = Math.hypot(m.spawn.x - m.x, m.spawn.y - m.y);
+  let j = m.estado === 'caçando' ? alvos.find((a) => a.id === m.alvoId) : null;
+  if (!j) { let md = 1e9; for (const a of alvos) { const d = Math.hypot(a.x - m.x, a.y - m.y); if (d < md) { md = d; j = a; } } }
+  const dP = j ? Math.hypot(j.x - m.x, j.y - m.y) : 1e9, dS = Math.hypot(m.spawn.x - m.x, m.spawn.y - m.y);
   const vel = m.d.vel;
   if (m.estado === 'parado' || m.estado === 'andando') {
-    if (m.d.agressivo && dP < (m.chefe ? 5 : 4) && P.hp > 0) m.estado = 'caçando';
+    if (m.d.agressivo && j && dP < (m.chefe ? 5 : 4)) { m.estado = 'caçando'; m.alvoId = j.id; }
     else if (m.estado === 'parado') { m.espera -= dt; if (m.espera <= 0) { m.estado = 'andando'; m.destino = { x: m.spawn.x + rnd(-2.5, 2.5), y: m.spawn.y + rnd(-2.5, 2.5) }; } }
     else if (moverMob(m, m.destino.x, m.destino.y, vel * 0.4, dt)) { m.estado = 'parado'; m.espera = rnd(2, 5); }
   } else if (m.estado === 'caçando') {
-    if (dS > (m.chefe ? 7 : 9) || P.hp <= 0) { m.estado = 'voltando'; return; }
-    if (dP > 0.9) moverMob(m, P.x, P.y, vel, dt);
+    if (dS > (m.chefe ? 7 : 9) || !j) { m.estado = 'voltando'; return; }
+    m.alvoId = j.id;
+    if (dP > 0.9) moverMob(m, j.x, j.y, vel, dt);
     if (dP < 1.2 && m.cdAtq <= 0) {
       m.cdAtq = m.chefe ? 2.0 : 1.6; m.animAtq = 0.2;
-      const d = Math.max(1, Math.round(m.d.dano * rnd(0.85, 1.15) * (100 / (100 + ATR.defesa * 2))));
-      P.hp -= d; P.semDano = 0; P.tremor = 0.15;
-      texto(P.x, P.y, '-' + d, '#f87171');
-      ganharXp('defesa', Math.max(1, Math.round(d * 0.5)));
-      if (P.hp <= 0) morrer();
+      if (j.local) levarDano(m.d.dano);
+      else redeEnviar({ t: 'acerto', para: j.id, d: m.d.dano });
     }
   } else if (m.estado === 'voltando') {
     m.hp = Math.min(m.hpMax, m.hp + m.hpMax * 0.2 * dt);

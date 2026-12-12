@@ -222,11 +222,11 @@ const HABILIDADES = {
 // Atributos: cada nível em qualquer habilidade dá 1 ponto para distribuir
 const ATRIBUTOS = {
   forca:        { nome: 'Força',        sigla: 'FOR', ic: '💪', desc: '+1 dano para Guerreiro (+0,4 para as outras classes)' },
-  agilidade:    { nome: 'Agilidade',    sigla: 'AGI', ic: '💨', desc: '+1,5% velocidade de ataque e +0,5% de movimento' },
-  destreza:     { nome: 'Destreza',     sigla: 'DES', ic: '🎯', desc: '+1 dano para Arqueiro (+0,4 para as outras) e +1% coleta' },
-  inteligencia: { nome: 'Inteligência', sigla: 'INT', ic: '🔮', desc: '+1 dano para Mago (+0,4 para as outras) e -2% recarga da habilidade' },
+  agilidade:    { nome: 'Agilidade',    sigla: 'AGI', ic: '💨', desc: '+1,5% velocidade de coleta, +1% velocidade de ataque e +0,3% de movimento' },
+  destreza:     { nome: 'Destreza',     sigla: 'DES', ic: '🎯', desc: '+1 dano para Arqueiro (+0,4 para as outras), forja 3% mais rápida e +0,4% chance de raridade ao criar' },
+  inteligencia: { nome: 'Inteligência', sigla: 'INT', ic: '🔮', desc: '+1 dano para Mago (+0,4 para as outras), +2% chance de status extra nos itens e +0,3% de subir raridade na reforja' },
   vitalidade:   { nome: 'Vitalidade',   sigla: 'VIT', ic: '❤️', desc: '+8 vida máxima e +0,08 regeneração' },
-  sorte:        { nome: 'Sorte',        sigla: 'SOR', ic: '🍀', desc: '+0,4% crítico e +1% chance de drops e raridade' },
+  sorte:        { nome: 'Sorte',        sigla: 'SOR', ic: '🍀', desc: '+0,4% crítico, +1% chance de drops e status com tiers e valores melhores' },
 };
 const ATRIB_CLASSE = { guerreiro: 'forca', mago: 'inteligencia', arqueiro: 'destreza' };
 

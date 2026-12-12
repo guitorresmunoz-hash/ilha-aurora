@@ -174,6 +174,10 @@ function desenhar(tr) {
   for (const d of ilha.decor || []) if (dentro(d.x + 0.5, d.y + 0.5)) lista.push({ z: d.x + d.y + 1, f: () => desenharLampiao(d, tr) });
   for (const m of ilha.mobs) if (!m.morto && dentro(m.x, m.y)) lista.push({ z: m.x + m.y, f: () => desenharMob(m, tr) });
   lista.push({ z: P.x + P.y, f: () => desenharJogador(tr) });
+  for (const id in rede.jogadores) {
+    const r = rede.jogadores[id];
+    if (r.i === ilha.idx && r.x != null && dentro(r.x, r.y)) lista.push({ z: r.x + r.y, f: () => desenharJogador(tr, r) });
+  }
   lista.sort((a, b) => a.z - b.z);
   for (const it of lista) it.f();
 
@@ -226,6 +230,7 @@ function desenhar(tr) {
     for (const o of ilha.recursos) if (o.forma === 'cristal' && o.cargas > 0) { const p = iso(o.x + 0.5, o.y + 0.5); luz(p.x, p.y - 14, 70, '94,234,212', 0.6); }
     if (evento) { const p = iso(evento.x, evento.y); luz(p.x, p.y, 160, '94,234,212', 0.45); }
     const pj = iso(P.x, P.y); luz(pj.x, pj.y - 16, 110, '255,225,180', 0.16);
+    for (const id in rede.jogadores) { const r = rede.jogadores[id]; if (r.i === ilha.idx && r.x != null) { const q = iso(r.x, r.y); luz(q.x, q.y - 16, 90, '255,225,180', 0.12); } }
     for (const p of projeteis) { const s = iso(p.x, p.y); luz(s.x, s.y - 18, 40, p.tipo === 'magia' ? '196,181,253' : '255,240,200', 0.6); }
     for (const p of particulas) if (p.tipo === 'vagalume') {
       const pis = 0.5 + 0.5 * Math.sin(p.f * 3);
@@ -567,37 +572,39 @@ function desenharMob(m, tr) {
   }
 }
 
-function desenharJogador(tr) {
-  const p = iso(P.x, P.y), cls = CLASSES[P.classe];
-  const andando = P.caminho && P.caminho.length;
+function desenharJogador(tr, r) {
+  const j = r || P;
+  const p = iso(j.x, j.y), cls = CLASSES[j.classe];
+  const andando = r ? r.andando : (P.caminho && P.caminho.length);
   const t = tr / 1000;
-  const pulo = andando ? Math.abs(Math.sin(P.anda || 0)) * 3 : 0;
+  const pulo = andando ? Math.abs(Math.sin(j.anda || 0)) * 3 : 0;
   const resp = andando ? 0 : Math.sin(t * 2.2) * 0.7;
   const pisca = (t % 3.8) < 0.12;
-  const tremor = P.tremor ? (Math.random() - 0.5) * 3 : 0;
-  const atq = P.animAtq ? 1 : 0;
+  const tremor = j.tremor ? (Math.random() - 0.5) * 3 : 0;
+  const atq = j.animAtq ? 1 : 0;
   sombra(p.x, p.y, 11);
-  ctx.save(); ctx.translate(p.x + tremor, p.y - pulo); ctx.scale(P.dir || 1, 1);
-  const pe = andando ? Math.sin(P.anda || 0) * 3 : 0;
+  ctx.save(); ctx.translate(p.x + tremor, p.y - pulo); ctx.scale(j.dir || 1, 1);
+  const pe = andando ? Math.sin(j.anda || 0) * 3 : 0;
   // pernas
   ctx.fillStyle = '#4b3628';
   ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-5 + pe * 0.4, -9, 4.5, 9, 2) : ctx.rect(-5, -9, 4.5, 9); ctx.fill(); contornar(1.2);
   ctx.beginPath(); ctx.roundRect ? ctx.roundRect(1 - pe * 0.4, -9, 4.5, 9, 2) : ctx.rect(1, -9, 4.5, 9); ctx.fill(); contornar(1.2);
   // corpo
-  const corCorpo = P.equip.peito ? sombraCor(cls.cor, 0.9) : cls.cor;
+  const peitoCor = r ? r.pc : (P.equip.peito ? corItem(P.equip.peito) : null);
+  const corCorpo = peitoCor ? sombraCor(cls.cor, 0.9) : cls.cor;
   ctx.fillStyle = corCorpo;
   ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-7, -21 - resp, 14, 13 + resp, 5) : ctx.rect(-7, -21, 14, 13); ctx.fill(); contornar(1.8);
-  if (P.equip.peito) { ctx.fillStyle = corItem(P.equip.peito); ctx.fillRect(-6, -14 - resp, 12, 2.5); }
+  if (peitoCor) { ctx.fillStyle = peitoCor; ctx.fillRect(-6, -14 - resp, 12, 2.5); }
   ctx.fillStyle = '#7c4a2a'; ctx.fillRect(-7, -11, 14, 2.5); // cinto
   // cabeça grande (chibi)
   const hy = -31 - resp;
   ctx.fillStyle = '#ffe0bd'; ctx.beginPath(); ctx.arc(1, hy, 10, 0, Math.PI * 2); ctx.fill(); contornar(2);
   // cabelo / chapéu por classe
-  if (P.classe === 'mago') {
+  if (j.classe === 'mago') {
     ctx.fillStyle = '#6d28d9';
     ctx.beginPath(); ctx.moveTo(-12, hy - 4); ctx.quadraticCurveTo(0, hy - 10, 13, hy - 4); ctx.lineTo(4, hy - 9); ctx.quadraticCurveTo(2, hy - 26, -6 + Math.sin(t * 2) * 1.5, hy - 28); ctx.quadraticCurveTo(-4, hy - 16, -6, hy - 8); ctx.closePath(); ctx.fill(); contornar(1.8);
     ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(-1, hy - 15, 2, 0, Math.PI * 2); ctx.fill();
-  } else if (P.classe === 'guerreiro') {
+  } else if (j.classe === 'guerreiro') {
     ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.arc(1, hy - 1, 10.5, Math.PI * 1.02, Math.PI * 1.98); ctx.closePath(); ctx.fill(); contornar(1.8);
     ctx.fillStyle = '#94a3b8'; ctx.fillRect(-9, hy - 3, 20, 3);
     ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.moveTo(-2, hy - 11); ctx.quadraticCurveTo(-12, hy - 20 + Math.sin(t * 3) * 1.5, -14, hy - 8); ctx.quadraticCurveTo(-8, hy - 12, -2, hy - 9); ctx.fill(); contornar(1.2);
@@ -610,10 +617,10 @@ function desenharJogador(tr) {
   ctx.fillStyle = 'rgba(244,114,182,.45)'; ctx.beginPath(); ctx.arc(1.5, hy + 5, 2, 0, Math.PI * 2); ctx.arc(11, hy + 5, 1.6, 0, Math.PI * 2); ctx.fill();
   // arma
   ctx.save(); ctx.translate(8, -16 - resp); ctx.rotate(atq ? -1.0 : 0.25 + Math.sin(t * 2.2) * 0.05);
-  if (P.classe === 'guerreiro') {
+  if (j.classe === 'guerreiro') {
     ctx.fillStyle = '#e2e8f0'; ctx.beginPath(); ctx.moveTo(-2, 0); ctx.lineTo(-2, -18); ctx.lineTo(0, -22); ctx.lineTo(2, -18); ctx.lineTo(2, 0); ctx.closePath(); ctx.fill(); contornar(1.2);
     ctx.fillStyle = '#a16207'; ctx.fillRect(-5, -1, 10, 3); ctx.fillRect(-1.2, 2, 2.4, 5);
-  } else if (P.classe === 'mago') {
+  } else if (j.classe === 'mago') {
     ctx.fillStyle = '#92400e'; ctx.fillRect(-1.3, -20, 2.6, 30);
     ctx.fillStyle = '#c4b5fd'; ctx.beginPath(); ctx.arc(0, -22, 4.5, 0, Math.PI * 2); ctx.fill(); contornar(1.2);
     ctx.fillStyle = `rgba(237,233,254,${0.6 + Math.sin(t * 4) * 0.3})`; ctx.beginPath(); ctx.arc(-1, -23, 1.8, 0, Math.PI * 2); ctx.fill();
@@ -623,15 +630,32 @@ function desenharJogador(tr) {
   }
   ctx.restore();
   ctx.restore();
-  if (P.animAtq) P.animAtq = Math.max(0, P.animAtq - 1 / 60);
+  if (!r && P.animAtq) P.animAtq = Math.max(0, P.animAtq - 1 / 60);
   // nome
   ctx.font = '800 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-  ctx.strokeStyle = 'rgba(40,25,20,.85)'; ctx.lineWidth = 3; ctx.strokeText(P.nome, p.x, p.y - 50 - pulo);
-  ctx.fillStyle = '#fff7ed'; ctx.fillText(P.nome, p.x, p.y - 50 - pulo);
+  ctx.strokeStyle = 'rgba(40,25,20,.85)'; ctx.lineWidth = 3; ctx.strokeText(j.nome, p.x, p.y - 50 - pulo);
+  ctx.fillStyle = '#fff7ed'; ctx.fillText(j.nome, p.x, p.y - 50 - pulo);
+  if (r) { // barra de vida dos companheiros
+    const w = 30, f = Math.max(0, Math.min(1, r.h / (r.hm || 1)));
+    ctx.fillStyle = 'rgba(30,20,15,.8)'; ctx.fillRect(p.x - w / 2 - 1, p.y - 47 - pulo, w + 2, 5);
+    ctx.fillStyle = '#4ade80'; ctx.fillRect(p.x - w / 2, p.y - 46 - pulo, w * f, 3);
+  }
+  if (j.fala && j.falaT > 0) balao(p.x, p.y - 64 - pulo, j.fala, Math.min(1, j.falaT));
   // barra de coleta acima do jogador quando pescando
-  if (P.coleta && P.coleta.o.forma === 'pesca') {
+  if (!r && P.coleta && P.coleta.o.forma === 'pesca') {
     ctx.strokeStyle = '#fef3c7'; ctx.lineWidth = 1;
     const o = iso(P.coleta.o.x + 0.5, P.coleta.o.y + 0.5);
-    ctx.beginPath(); ctx.moveTo(p.x + 10 * (P.dir || 1), p.y - 30); ctx.quadraticCurveTo((p.x + o.x) / 2, p.y - 40, o.x, o.y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(p.x + 10 * (j.dir || 1), p.y - 30); ctx.quadraticCurveTo((p.x + o.x) / 2, p.y - 40, o.x, o.y); ctx.stroke();
   }
+}
+
+function balao(x, y, txt, alfa) {
+  ctx.save(); ctx.globalAlpha = alfa;
+  ctx.font = '700 11px system-ui, sans-serif'; ctx.textAlign = 'center';
+  const w = Math.min(170, ctx.measureText(txt).width + 14);
+  ctx.fillStyle = '#fff7ed'; ctx.strokeStyle = '#5b3a26'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - w / 2, y - 16, w, 20, 8) : ctx.rect(x - w / 2, y - 16, w, 20);
+  ctx.moveTo(x - 4, y + 4); ctx.lineTo(x, y + 9); ctx.lineTo(x + 4, y + 4); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#3b2416'; ctx.fillText(txt.length > 28 ? txt.slice(0, 27) + '…' : txt, x, y - 2);
+  ctx.restore();
 }

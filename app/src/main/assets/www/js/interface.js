@@ -37,6 +37,10 @@ function atualizarHUD() {
   $('autoHud').textContent = P.auto ? `🤖 Auto: ${textoAuto()}${P.autoMsg && !P.alvo ? ' · ' + P.autoMsg : ''}` : '';
   $('ptsBadge').style.display = P.pontos > 0 ? 'flex' : 'none';
   $('ptsBadge').textContent = P.pontos;
+  const nr = rede.modo && rede.status === 'ok' ? qtdJogadores() : 0;
+  $('redeBadge').style.display = nr ? 'flex' : 'none';
+  $('redeBadge').textContent = nr;
+  $('btChat').style.display = nr ? 'block' : 'none';
   $('eventoHud').textContent = evento ? `✨ Fenda Aurora: ${Math.ceil(evento.fim - tempoIlha)}s` : '';
   const m = P.alvo && P.alvo.m;
   if (m && !m.morto) {
@@ -56,7 +60,7 @@ function abrirPainel(titulo, abas, abaInicial, render) {
   painelAtual = { titulo, abas, aba: abaInicial, render };
   $('painelTitulo').textContent = titulo;
   $('painel').classList.add('ativa');
-  rodando = false;
+  if (!rede.modo) rodando = false; // em grupo o mundo não pode parar
   salvar();
   redesenharPainel();
 }
@@ -264,8 +268,8 @@ function abrirForja() {
 function renderForja(corpo, pa) {
   const nvF = P.hab.forja.nv;
   if (pa.aba === 'criar') {
-    const ch = chancesCriar(nvForjaAtual());
-    corpo.appendChild(el('div', `Forja nível ${nvF}. Chance ao criar: <span style="color:#60a5fa">Incomum ${(ch.incomum * 100).toFixed(0)}%</span> · <span style="color:#facc15">Raro ${(ch.raro * 100).toFixed(1)}%</span> · <span style="color:#c084fc">Épico ${(ch.epico * 100).toFixed(1)}%</span>`, 'peq'));
+    const ch = chancesCriar(nvForjaAtual(), P.atr.destreza);
+    corpo.appendChild(el('div', `Forja nível ${nvF} · Destreza ${P.atr.destreza} (forja ${Math.round((ATR.forjaVel - 1) * 100)}% mais rápida). Chance ao criar: <span style="color:#60a5fa">Incomum ${(ch.incomum * 100).toFixed(0)}%</span> · <span style="color:#facc15">Raro ${(ch.raro * 100).toFixed(1)}%</span> · <span style="color:#c084fc">Épico ${(ch.epico * 100).toFixed(1)}%</span>`, 'peq'));
     const tiers = [1, 2, 3].filter((t) => t <= P.ilhasLib);
     for (const t of tiers) {
       corpo.appendChild(el('h3', `Tier ${t} ${NOME_TIER[t]}`, ''));
@@ -275,7 +279,7 @@ function renderForja(corpo, pa) {
         const temTudo = Object.entries(b.receita).every(([m, q]) => qtdMat(m) >= q);
         const rec = Object.entries(b.receita).map(([m, q]) => `<span class="${qtdMat(m) >= q ? 'ok' : 'falta'}">${MATERIAIS[m].ic} ${qtdMat(m)}/${q}</span>`).join(' ');
         const l = el('div', `<div class="ic">${IC_SLOT[tipo]}</div><div class="info"><b>${b.nome}</b> <span class="peq">Nv ${b.nivelReq}</span><div style="font-size:13px">${rec}</div></div>`, 'lin');
-        l.appendChild(botao('Criar', () => criar(tipo, t), false, !temTudo));
+        l.appendChild(botao('Criar', () => criar(tipo, t), false, !temTudo || !!forjando));
         corpo.appendChild(l);
       }
     }
@@ -300,8 +304,24 @@ function criar(tipo, tier) {
   const b = baseItem(tipo, tier);
   if (!Object.entries(b.receita).every(([m, q]) => qtdMat(m) >= q)) return;
   if (espacoLivre() <= 0 && !Object.entries(b.receita).some(([m, q]) => qtdMat(m) === q)) { log('Mochila cheia!', '#f87171'); return; }
+  if (forjando) return;
   for (const [m, q] of Object.entries(b.receita)) tirarMat(m, q);
-  const ch = chancesCriar(nvForjaAtual()), r = Math.random();
+  // tempo de forja: a Destreza deixa mais rápido
+  const dur = (1.2 + tier * 0.9) / ATR.forjaVel;
+  forjando = { nome: b.nome };
+  const barra = $('forjaBar');
+  barra.style.display = 'block';
+  barra.querySelector('span').textContent = `🔨 Forjando ${b.nome}...`;
+  const fill = barra.querySelector('div');
+  fill.style.transition = 'none'; fill.style.width = '0%';
+  void fill.offsetWidth;
+  fill.style.transition = `width ${dur}s linear`; fill.style.width = '100%';
+  redesenharPainel();
+  setTimeout(() => { forjando = null; barra.style.display = 'none'; terminarCriacao(tipo, tier); }, dur * 1000);
+}
+let forjando = null;
+function terminarCriacao(tipo, tier) {
+  const ch = chancesCriar(nvForjaAtual(), P.atr.destreza), r = Math.random();
   const rar = r < ch.epico ? 3 : r < ch.epico + ch.raro ? 2 : r < ch.epico + ch.raro + ch.incomum ? 1 : 0;
   const ilvl = tier * 10 - 9 + Math.min(9, Math.floor(nvForjaAtual() / 3) + rndInt(0, 3));
   const it = novoItem(tipo, tier, rar, ilvl);
@@ -309,7 +329,7 @@ function criar(tipo, tier) {
   ganharXp('forja', 20 * tier * tier + 10);
   aviso(`${iconeItem(it)} ${nomeItem(it)} (${RARIDADES[rar].nome})`, corItem(it));
   log(`Você criou: ${nomeItem(it)} (${RARIDADES[rar].nome}).`, corItem(it));
-  redesenharPainel();
+  if (painelAtual) redesenharPainel();
 }
 function cartaoReforja(it, pa) {
   const c = el('div', htmlItem(it), 'cartao');
@@ -379,10 +399,12 @@ function abrirMercador() {
 // ----- Barco -----
 function abrirBarco() {
   abrirPainel('⛵ Barco', [['ilhas', 'Ilhas']], 'ilhas', (corpo) => {
+    const cli = rede.modo === 'cliente';
+    if (cli) corpo.appendChild(el('div', '🌐 Você está num grupo: só o anfitrião escolhe a ilha, e todos viajam juntos.', 'cartao'));
     ILHAS.forEach((d, i) => {
       const lib = i < P.ilhasLib, aqui = i === ilha.idx;
       const l = el('div', `<div class="ic">${lib ? '🏝️' : '🔒'}</div><div class="info"><b>${d.nome}</b><div class="peq">Níveis ${d.nivel} · Chefe: ${MONSTROS[d.chefe].nome}${lib ? '' : ' · derrote o chefe da ilha anterior'}</div></div>`, 'lin');
-      l.appendChild(botao(aqui ? 'Aqui' : 'Viajar', () => { fecharPainel(); entrarIlha(i, true); salvar(); }, false, !lib || aqui));
+      l.appendChild(botao(aqui ? 'Aqui' : 'Viajar', () => { fecharPainel(); entrarIlha(i, true); salvar(); }, false, !lib || aqui || cli));
       corpo.appendChild(l);
     });
   });
@@ -439,6 +461,7 @@ function iniciarJogo(p) {
   $('telaInicio').classList.remove('ativa');
   for (const id of ['hud', 'log']) $(id).style.display = 'block';
   $('acoes').style.display = 'flex';
+  $('lado').style.display = 'flex';
   $('habIc').textContent = CLASSES[P.classe].habilidade.ic;
   entrarIlha(P.ilha || 0, P.x === 0 && P.y === 0);
   if (P.hab.combate.nv === 1 && P.hab.combate.xp === 0) {
@@ -454,9 +477,18 @@ $('btPerso').onclick = abrirPersonagem;
 $('btCura').onclick = usarCura;
 $('btHab').onclick = usarHabilidade;
 $('btAuto').onclick = alternarAuto;
+$('btRede').onclick = abrirRede;
+$('btChat').onclick = abrirChat;
+$('chatFechar').onclick = fecharChat;
+$('chatEnviar').onclick = () => { enviarChat($('chatTxt').value); fecharChat(); };
+$('chatTxt').addEventListener('keydown', (e) => { if (e.key === 'Enter') { enviarChat($('chatTxt').value); fecharChat(); } });
+for (const f of ['👋 Oi!', 'Me ajuda aqui!', 'Vamos no chefe?', 'Valeu! 😄', 'Tô sem comida 🐟', 'Bora!']) {
+  $('chatRapido').appendChild(botao(f, () => { enviarChat(f); fecharChat(); }, true));
+}
 
 // Android: botão voltar e app em segundo plano
 window.voltarAndroid = function () {
+  if ($('chatBar').style.display === 'flex') { fecharChat(); return true; }
   if (painelAtual) { fecharPainel(); return true; }
   return false;
 };
@@ -473,6 +505,7 @@ function laco(agora) {
   ultimo = agora;
   if (P && ilha) {
     if (rodando) atualizar(dt);
+    atualizarRede(dt);
     desenhar(agora);
     atualizarHUD();
   }

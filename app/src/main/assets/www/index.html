@@ -49,6 +49,21 @@
   #btAuto.on { background: #15803d; border-color: #86efac; box-shadow: 0 0 14px #4ade80aa, 0 3px 0 #14532d; animation: pulsar 1.4s infinite; }
   @keyframes pulsar { 50% { box-shadow: 0 0 22px #4ade80, 0 3px 0 #14532d; } }
   #autoHud { font-size: 12px; font-weight: 700; color: #86efac; margin-top: 3px; text-shadow: 0 1px 2px #000; }
+  #forjaBar { position: fixed; left: 16px; right: 16px; bottom: 24px; height: 30px; border-radius: 15px; background: #1c140f; border: 2px solid #8b5e3c;
+    z-index: 12; display: none; overflow: hidden; }
+  #forjaBar div { height: 100%; width: 0; background: linear-gradient(90deg, #f59e0b, #fde047); }
+  #forjaBar span { position: absolute; inset: 0; text-align: center; line-height: 26px; font-weight: 800; font-size: 13px; color: #fff; text-shadow: 0 1px 2px #000; }
+  #lado { position: fixed; right: 10px; bottom: 100px; display: none; flex-direction: column; gap: 8px; z-index: 3; }
+  #lado .bt { width: 46px; height: 46px; font-size: 21px; border-radius: 14px; }
+  #redeBadge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; border-radius: 10px; background: #16a34a; color: #fff;
+    font-size: 11px; display: none; align-items: center; justify-content: center; padding: 0 4px; box-shadow: 0 0 0 2px #241a14; }
+  #btChat { display: none; }
+  #chatBar { position: fixed; left: 8px; right: 8px; top: 96px; z-index: 6; display: none; flex-direction: column; gap: 6px; padding: 8px;
+    background: #2a1d16f2; border: 2px solid #8b5e3c; border-radius: 14px; }
+  #chatBar .l { display: flex; gap: 6px; }
+  #chatBar input { max-width: none; text-align: left; font-size: 15px; padding: 9px; flex: 1; }
+  #chatBar button { padding: 8px 10px; font-size: 13px; }
+  #chatRapido { flex-wrap: wrap; }
   #btHab { width: 72px; height: 72px; background: #7c2d12dd; font-size: 32px; }
 
   /* Painéis */
@@ -107,6 +122,7 @@
 </div>
 <div id="log"></div>
 <div id="aviso"></div>
+<div id="forjaBar"><div></div><span></span></div>
 
 <div id="acoes">
   <div style="display:flex;gap:8px">
@@ -120,6 +136,15 @@
   </div>
 </div>
 
+<div id="lado">
+  <button class="bt" id="btRede">🌐<span id="redeBadge"></span></button>
+  <button class="bt" id="btChat">💬</button>
+</div>
+<div id="chatBar">
+  <div class="l"><input id="chatTxt" maxlength="80" placeholder="Mensagem para o grupo"><button id="chatEnviar">Enviar</button><button class="sec" id="chatFechar">✕</button></div>
+  <div class="l" id="chatRapido"></div>
+</div>
+
 <div class="tela ativa" id="telaInicio"></div>
 <div class="tela" id="painel">
   <div class="topo"><h2 id="painelTitulo"></h2><button class="sec" id="btFechar">✕</button></div>
@@ -130,6 +155,7 @@
 <script src="js/dados.js"></script>
 <script src="js/itens.js"></script>
 <script src="js/mundo.js"></script>
+<script src="js/rede.js"></script>
 <script src="js/jogo.js"></script>
 <script src="js/visual.js"></script>
 <script src="js/interface.js"></script>
