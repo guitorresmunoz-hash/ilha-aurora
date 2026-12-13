@@ -17,7 +17,10 @@ e viaje de barco para ilhas cada vez mais perigosas.
 ## O que tem no jogo
 
 - **Classes:** Guerreiro (corpo a corpo, resistente), Mago (dano mágico à distância) e
-  Arqueiro (ataques rápidos e críticos), cada uma com uma habilidade especial.
+  Arqueiro (ataques rápidos e críticos), cada uma com 4 habilidades liberadas nos níveis 1, 10, 20 e 30 de Combate:
+  - Guerreiro: Redemoinho, Investida (atordoa), Grito de Guerra (+dano e defesa) e Golpe Sísmico (onda em linha).
+  - Mago: Meteoro, Raio em Cadeia, Escudo Arcano (absorve dano) e Nevasca (área que deixa lento).
+  - Arqueiro: Chuva de Flechas, Tiro Perfurante, Disparo Triplo e Armadilha de Gelo (congela).
 - **3 ilhas:** Ilha da Alvorada (Nv 1–10), Ilha Brumosa (Nv 11–21) e Ilha Ígnea (Nv 22–32).
   Cada uma tem seus recursos, 3 monstros com drops próprios e um chefe. Vencer o chefe
   libera o barco para a próxima ilha.
@@ -69,6 +72,7 @@ e viaje de barco para ilhas cada vez mais perigosas.
 | `app/src/main/assets/www/js/mundo.js` | Geração das ilhas, mapa isométrico e caminhos |
 | `app/src/main/assets/www/js/jogo.js` | Personagem, atributos, combate, coleta e eventos |
 | `app/src/main/assets/www/js/abismo.js` | Abismo da Aurora: andares, escala dos monstros e portal |
+| `app/src/main/assets/www/js/habilidades.js` | As 4 habilidades de cada classe, barra de atalhos, escudo, buffs e zonas |
 | `app/src/main/assets/www/js/som.js` | Efeitos sonoros e música ambiente (Web Audio) |
 | `app/src/main/assets/www/js/missoes.js` | NPCs, missões de cada ilha, diário e caçadas repetíveis |
 | `app/src/main/assets/www/js/visual.js` | Desenho, dia e noite, luzes e partículas |
