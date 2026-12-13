@@ -635,8 +635,15 @@ function desenharMob(m, tr) {
   const p = iso(m.x, m.y), esc = m.d.escala || 1, cor = m.flash > 0 ? '#ffffff' : m.d.cor;
   const bob = Math.sin(m.fase) * 1.5, atq = m.animAtq ? 4 : 0;
   const pisca = ((tr / 1000 + m.fase * 0.1) % 3.5) < 0.12;
+  if (m.chefe || ilha.def.abismo) {
+    const pu = 0.6 + Math.sin(tr / 250) * 0.25, c = m.d.evento ? '94,234,212' : ilha.def.abismo && !m.chefe ? '167,139,250' : '239,68,68';
+    const g = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, 26 * esc);
+    g.addColorStop(0, `rgba(${c},${(0.45 * pu).toFixed(3)})`); g.addColorStop(1, `rgba(${c},0)`);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(p.x, p.y, 26 * esc, 13 * esc, 0, 0, Math.PI * 2); ctx.fill();
+  }
   sombra(p.x, p.y, 12 * esc);
-  ctx.save(); ctx.translate(p.x, p.y); ctx.scale(esc * (m.dir || 1), esc);
+  const sq = m.flash > 0 ? 1 + m.flash * 1.2 : 1;
+  ctx.save(); ctx.translate(p.x, p.y); ctx.scale(esc * (m.dir || 1) * sq, esc / sq);
   ctx.fillStyle = cor;
   switch (m.d.forma) {
     case 'gosma': {
@@ -717,6 +724,12 @@ function desenharMob(m, tr) {
   }
 }
 
+// resumo do equipamento para desenhar o boneco (também vai pela rede)
+const COR_TIER = { 1: '#c2763a', 2: '#a8b3c4', 3: '#3b3550' };
+function visualEquip() {
+  const q = (s) => P.equip[s] ? { t: P.equip[s].tier, r: P.equip[s].raridade, c: corItem(P.equip[s]) } : null;
+  return { e: q('elmo'), a: q('arma'), p: q('peito'), l: q('luvas'), b: q('botas'), cj: ATR ? ATR.pecasConj : 0 };
+}
 function desenharJogador(tr, r) {
   const j = r || P;
   const p = iso(j.x, j.y), cls = CLASSES[j.classe];
@@ -727,13 +740,32 @@ function desenharJogador(tr, r) {
   const pisca = (t % 3.8) < 0.12;
   const tremor = j.tremor ? (Math.random() - 0.5) * 3 : 0;
   const atq = j.animAtq ? 1 : 0;
+  const eq = r ? (r.eq || {}) : visualEquip();
+  // aura do Conjunto da Aurora
+  if (eq.cj >= 2) {
+    const pu = 0.5 + Math.sin(t * 3) * 0.2;
+    ctx.strokeStyle = `rgba(94,234,212,${(0.35 + 0.1 * eq.cj / 7) * pu * 2})`; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(p.x, p.y, 16 + eq.cj, 8 + eq.cj / 2, 0, 0, Math.PI * 2); ctx.stroke();
+    if (Math.random() < 0.08 * eq.cj / 2) particulas.push({ tipo: 'brilho', x: p.x + (Math.random() - 0.5) * 24, y: p.y - Math.random() * 30, vx: 0, vy: -30, t: 0.8, t0: 0.8 });
+  }
   sombra(p.x, p.y, 11);
   ctx.save(); ctx.translate(p.x + tremor, p.y - pulo); ctx.scale(j.dir || 1, 1);
   const pe = andando ? Math.sin(j.anda || 0) * 3 : 0;
+  // capa para peitorais Raros ou melhores
+  if (eq.p && eq.p.r >= 2) {
+    const bal = Math.sin(t * 3) * 2 + (andando ? -3 : 0);
+    ctx.fillStyle = sombraCor(eq.p.c, 0.75);
+    ctx.beginPath(); ctx.moveTo(-6, -20 - resp); ctx.lineTo(6, -20 - resp); ctx.quadraticCurveTo(10 + bal, -8, 8 + bal, -2); ctx.lineTo(-9 + bal, -2); ctx.quadraticCurveTo(-11 + bal, -8, -6, -20 - resp); ctx.fill(); contornar(1.5);
+  }
   // pernas
   ctx.fillStyle = '#4b3628';
   ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-5 + pe * 0.4, -9, 4.5, 9, 2) : ctx.rect(-5, -9, 4.5, 9); ctx.fill(); contornar(1.2);
   ctx.beginPath(); ctx.roundRect ? ctx.roundRect(1 - pe * 0.4, -9, 4.5, 9, 2) : ctx.rect(1, -9, 4.5, 9); ctx.fill(); contornar(1.2);
+  if (eq.b) { // botas
+    ctx.fillStyle = COR_TIER[eq.b.t] || '#7c4a2a';
+    ctx.fillRect(-5.5 + pe * 0.4, -4, 5.5, 4); ctx.fillRect(0.5 - pe * 0.4, -4, 5.5, 4);
+    ctx.fillStyle = eq.b.c; ctx.fillRect(-5.5 + pe * 0.4, -4.5, 5.5, 1.2); ctx.fillRect(0.5 - pe * 0.4, -4.5, 5.5, 1.2);
+  }
   // corpo
   const peitoCor = r ? r.pc : (P.equip.peito ? corItem(P.equip.peito) : null);
   const corCorpo = peitoCor ? sombraCor(cls.cor, 0.9) : cls.cor;
@@ -757,22 +789,33 @@ function desenharJogador(tr, r) {
     ctx.fillStyle = '#166534'; ctx.beginPath(); ctx.arc(1, hy - 1, 11, Math.PI * 0.95, Math.PI * 2.02); ctx.lineTo(-9, hy + 7); ctx.closePath(); ctx.fill(); contornar(1.8);
     ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.moveTo(-6, hy - 9); ctx.quadraticCurveTo(-16, hy - 18, -12, hy - 24); ctx.quadraticCurveTo(-9, hy - 14, -6, hy - 9); ctx.fill();
   }
+  // elmo: faixa de metal com uma gema da cor da raridade
+  if (eq.e) {
+    ctx.fillStyle = COR_TIER[eq.e.t] || '#94a3b8';
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-9, hy - 6, 20, 4, 2) : ctx.rect(-9, hy - 6, 20, 4); ctx.fill(); contornar(1);
+    ctx.fillStyle = eq.e.c; ctx.beginPath(); ctx.moveTo(4, hy - 8); ctx.lineTo(6.5, hy - 4); ctx.lineTo(4, hy - 1); ctx.lineTo(1.5, hy - 4); ctx.closePath(); ctx.fill(); contornar(0.8);
+  }
   // rosto
   olhosFofos(3, hy + 1, 6, 1.9, pisca);
   ctx.fillStyle = 'rgba(244,114,182,.45)'; ctx.beginPath(); ctx.arc(1.5, hy + 5, 2, 0, Math.PI * 2); ctx.arc(11, hy + 5, 1.6, 0, Math.PI * 2); ctx.fill();
   // arma
   ctx.save(); ctx.translate(8, -16 - resp); ctx.rotate(atq ? -1.0 : 0.25 + Math.sin(t * 2.2) * 0.05);
+  // brilho na arma rara ou melhor
+  if (eq.a && eq.a.r >= 2) { ctx.shadowColor = eq.a.c; ctx.shadowBlur = 8 + Math.sin(t * 4) * 3; }
+  if (eq.l) { ctx.fillStyle = COR_TIER[eq.l.t] || '#7c4a2a'; ctx.beginPath(); ctx.arc(0, 2, 3.2, 0, Math.PI * 2); ctx.fill(); contornar(1); }
+  const lamina = eq.a ? ({ 1: '#f0c9a0', 2: '#e2e8f0', 3: '#6d5a8a' })[eq.a.t] || '#e2e8f0' : '#e2e8f0';
   if (j.classe === 'guerreiro') {
-    ctx.fillStyle = '#e2e8f0'; ctx.beginPath(); ctx.moveTo(-2, 0); ctx.lineTo(-2, -18); ctx.lineTo(0, -22); ctx.lineTo(2, -18); ctx.lineTo(2, 0); ctx.closePath(); ctx.fill(); contornar(1.2);
+    ctx.fillStyle = lamina; ctx.beginPath(); ctx.moveTo(-2, 0); ctx.lineTo(-2, -18); ctx.lineTo(0, -22); ctx.lineTo(2, -18); ctx.lineTo(2, 0); ctx.closePath(); ctx.fill(); contornar(1.2);
     ctx.fillStyle = '#a16207'; ctx.fillRect(-5, -1, 10, 3); ctx.fillRect(-1.2, 2, 2.4, 5);
   } else if (j.classe === 'mago') {
     ctx.fillStyle = '#92400e'; ctx.fillRect(-1.3, -20, 2.6, 30);
-    ctx.fillStyle = '#c4b5fd'; ctx.beginPath(); ctx.arc(0, -22, 4.5, 0, Math.PI * 2); ctx.fill(); contornar(1.2);
+    ctx.fillStyle = eq.a && eq.a.r >= 1 ? eq.a.c : '#c4b5fd'; ctx.beginPath(); ctx.arc(0, -22, 4.5, 0, Math.PI * 2); ctx.fill(); contornar(1.2);
     ctx.fillStyle = `rgba(237,233,254,${0.6 + Math.sin(t * 4) * 0.3})`; ctx.beginPath(); ctx.arc(-1, -23, 1.8, 0, Math.PI * 2); ctx.fill();
   } else {
-    ctx.strokeStyle = '#92400e'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(-5, -4, 12, -1.2, 1.2); ctx.stroke();
+    ctx.strokeStyle = eq.a ? ({ 1: '#92400e', 2: '#334155', 3: '#7c2d12' })[eq.a.t] : '#92400e'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(-5, -4, 12, -1.2, 1.2); ctx.stroke();
     ctx.strokeStyle = '#fef3c7'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-1, -15); ctx.lineTo(-1, 7); ctx.stroke();
   }
+  ctx.shadowBlur = 0;
   ctx.restore();
   ctx.restore();
   if (!r && P.animAtq) P.animAtq = Math.max(0, P.animAtq - 1 / 60);

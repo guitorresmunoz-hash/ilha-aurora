@@ -104,7 +104,7 @@ function receber(bruto) {
       const novo = !r;
       if (novo) { r = rede.jogadores[de] = { anda: 0, animAtq: 0, falaT: 0 }; }
       if (r.x == null || r.i !== o.i || Math.hypot(o.x - r.x, o.y - r.y) > 4) { r.x = o.x; r.y = o.y; }
-      Object.assign(r, { n: o.n, c: o.c, v: o.v, tx: o.x, ty: o.y, dir: o.d, andando: !!o.a, h: o.h, hm: o.hm, i: o.i, pc: o.pc, nome: o.n, classe: o.c });
+      Object.assign(r, { n: o.n, c: o.c, v: o.v, tx: o.x, ty: o.y, dir: o.d, andando: !!o.a, h: o.h, hm: o.hm, i: o.i, pc: o.pc, eq: o.eq, nome: o.n, classe: o.c });
       if (o.k) r.animAtq = 0.2;
       if (novo) { log(`🌐 ${o.n} (${CLASSES[o.c] ? CLASSES[o.c].nome : ''} Nv ${o.v}) entrou no grupo!`, '#86efac'); atualizarPainelRede(); }
       break;
@@ -166,7 +166,7 @@ function enviarEstado() {
     x: Math.round(P.x * 100) / 100, y: Math.round(P.y * 100) / 100, d: P.dir || 1,
     a: P.caminho && P.caminho.length ? 1 : 0, k: P.animAtq > 0.1 ? 1 : 0,
     h: Math.max(0, Math.ceil(P.hp)), hm: ATR.vidaMax, i: ilha.idx,
-    pc: P.equip.peito ? corItem(P.equip.peito) : null,
+    pc: P.equip.peito ? corItem(P.equip.peito) : null, eq: visualEquip(),
   });
 }
 function enviarMundo() {
