@@ -6,6 +6,68 @@
 const CICLO = 420; // duração de um dia completo, em segundos
 let particulas = [], nuvens = [], acumFolha = 0, acumPoeira = 0, acumFaisca = 0;
 let escuridao = 0;
+let abalo = 0; // tremor de tela (golpes fortes, chefes)
+
+// ---------------------------------------------------------------------
+//  Efeitos de combate
+// ---------------------------------------------------------------------
+function tremerTela(f) { abalo = Math.min(10, Math.max(abalo, f)); }
+// faíscas quando um golpe acerta
+function efeitoAcerto(x, y, crit, cor) {
+  const p = iso(x, y), n = crit ? 12 : 6;
+  for (let k = 0; k < n; k++) {
+    const a = Math.random() * Math.PI * 2, v = (crit ? 90 : 60) + Math.random() * 60;
+    particulas.push({ tipo: 'golpe', x: p.x, y: p.y - 16, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7 - 20, t: 0.3, t0: 0.3, cor: cor || (crit ? '253,224,71' : '255,255,255') });
+  }
+  particulas.push({ tipo: 'anel', x: p.x, y: p.y - 16, vx: 0, vy: 0, t: 0.25, t0: 0.25, r: crit ? 22 : 14, cor: crit ? '253,224,71' : '255,255,255' });
+  if (crit) tremerTela(3);
+}
+// monstro some numa nuvem de fumaça
+function efeitoMorte(m) {
+  const p = iso(m.x, m.y), esc = m.d.escala || 1;
+  for (let k = 0; k < 10 * esc; k++) {
+    const a = Math.random() * Math.PI * 2, v = 20 + Math.random() * 40;
+    particulas.push({ tipo: 'fumaca', x: p.x + Math.cos(a) * 6 * esc, y: p.y - 12 * esc + Math.sin(a) * 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.5 - 15, t: 0.7, t0: 0.7, r: (6 + Math.random() * 6) * esc });
+  }
+  if (m.chefe) {
+    tremerTela(8);
+    for (let k = 0; k < 40; k++) {
+      const a = Math.random() * Math.PI * 2, v = 60 + Math.random() * 120;
+      particulas.push({ tipo: 'brilho', x: p.x, y: p.y - 20, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 60, t: 1.4, t0: 1.4 });
+    }
+  }
+}
+// lascas ao coletar (madeira, pedra, água)
+function efeitoColeta(o) {
+  const p = iso(o.x + 0.5, o.y + 0.5), f = o.forma;
+  const cor = f === 'arvore' ? ['#a16207', '#ca8a04', '#78350f'] : f === 'pesca' ? ['#bae6fd', '#ffffff', '#7dd3fc'] : f === 'cristal' ? ['#5eead4', '#ccfbf1'] : ['#9ca3af', '#d1d5db', '#6b7280'];
+  for (let k = 0; k < 6; k++) {
+    particulas.push({ tipo: 'lasca', x: p.x + (Math.random() - 0.5) * 10, y: p.y - (f === 'arvore' ? 14 : f === 'pesca' ? 0 : 8), vx: (Math.random() - 0.5) * 80, vy: -60 - Math.random() * 50, g: 260, t: 0.6, t0: 0.6, cor: escolher(cor) });
+  }
+}
+// efeito especial de cada habilidade de classe
+function efeitoHabilidade(tipo, x, y, raio) {
+  const p = iso(x, y), r = raio * TW / 2;
+  if (tipo === 'guerreiro') {
+    for (let k = 0; k < 3; k++) particulas.push({ tipo: 'corte', x: p.x, y: p.y - 12, vx: 0, vy: 0, t: 0.45, t0: 0.45, r: r * (0.6 + k * 0.2), a: k * 2.1 });
+    tremerTela(4);
+  } else if (tipo === 'mago') {
+    particulas.push({ tipo: 'meteoro', x: p.x - 60, y: p.y - 200, vx: 60 / 0.3, vy: 200 / 0.3, t: 0.3, t0: 0.3 });
+    setTimeout(() => {
+      tremerTela(7);
+      for (let k = 0; k < 24; k++) {
+        const a = Math.random() * Math.PI * 2, v = 40 + Math.random() * r;
+        particulas.push({ tipo: 'fogo', x: p.x, y: p.y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.5 - 30, t: 0.6, t0: 0.6, r: 4 + Math.random() * 5 });
+      }
+    }, 300);
+  } else {
+    for (let k = 0; k < 14; k++) {
+      const a = Math.random() * Math.PI * 2, d = Math.random() * r;
+      const tx = p.x + Math.cos(a) * d, ty = p.y + Math.sin(a) * d * 0.5, atraso = Math.random() * 0.25;
+      particulas.push({ tipo: 'chuva', x: tx + 20, y: ty - 140, vx: -20 / 0.3, vy: 140 / 0.3, t: 0.3 + atraso, t0: 0.3, atraso });
+    }
+  }
+}
 
 // Cor do "filtro" do céu ao longo do dia: [fração do dia, r, g, b, intensidade]
 const CEU = [
@@ -81,10 +143,11 @@ function atualizarVisual(dt) {
     p.t -= dt;
     if (p.tipo === 'folha') { p.f += dt * 3; p.x += (p.vx + Math.sin(p.f) * 14) * dt; p.y += p.vy * dt; }
     else if (p.tipo === 'vagalume') { p.f += dt; p.vx += (Math.random() - 0.5) * 40 * dt; p.vy += (Math.random() - 0.5) * 40 * dt; p.vx *= 0.97; p.vy *= 0.97; p.x += p.vx * dt; p.y += p.vy * dt; }
-    else { p.x += p.vx * dt; p.y += p.vy * dt; if (p.tipo === 'brilho') p.vy += 40 * dt; }
+    else if (p.atraso > 0) p.atraso -= dt;
+    else { p.x += p.vx * dt; p.y += p.vy * dt; if (p.tipo === 'brilho') p.vy += 40 * dt; if (p.g) p.vy += p.g * dt; if (p.tipo === 'golpe' || p.tipo === 'fumaca') { p.vx *= 0.9; p.vy *= 0.9; } }
   }
   particulas = particulas.filter((p) => p.t > 0 && (p.tipo !== 'vagalume' || escuridao > 0.3 || p.t > 7));
-  if (particulas.length > 220) particulas.splice(0, particulas.length - 220);
+  if (particulas.length > 320) particulas.splice(0, particulas.length - 320);
 
   // sombras de nuvens
   if (!nuvens.length) for (let k = 0; k < 4; k++) nuvens.push({ x: cx + (Math.random() - 0.5) * vw * 2, y: cy + (Math.random() - 0.5) * vh * 1.5, r: 120 + Math.random() * 120 });
@@ -94,6 +157,7 @@ function atualizarVisual(dt) {
     if (Math.abs(n.y - cy) > vh * 1.5) n.y = cy + (Math.random() - 0.5) * vh;
   }
   if (P.tremor) P.tremor = Math.max(0, P.tremor - dt);
+  abalo = Math.max(0, abalo - dt * 30);
 }
 
 // ---------------------------------------------------------------------
@@ -107,7 +171,8 @@ function desenhar(tr) {
   const ag = ilha.def.cores.agua;
   ctx.fillStyle = `rgb(${ag[0] * 0.72 | 0},${ag[1] * 0.72 | 0},${ag[2] * 0.72 | 0})`;
   ctx.fillRect(0, 0, W, H);
-  const mundo = () => ctx.setTransform(DPR * Z, 0, 0, DPR * Z, DPR * (W / 2 - cam.x * Z), DPR * (H / 2 - cam.y * Z));
+  const ax = abalo ? (Math.random() - 0.5) * abalo : 0, ay = abalo ? (Math.random() - 0.5) * abalo : 0;
+  const mundo = () => ctx.setTransform(DPR * Z, 0, 0, DPR * Z, DPR * (W / 2 - cam.x * Z + ax), DPR * (H / 2 - cam.y * Z + ay));
   mundo();
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(ilha.chao.cv, -ilha.chao.ox, 0);
@@ -186,6 +251,11 @@ function desenhar(tr) {
   // projéteis
   for (const p of projeteis) {
     const s = iso(p.x, p.y);
+    if (p.rastro) for (let k = 0; k < p.rastro.length; k++) {
+      const q = iso(p.rastro[k][0], p.rastro[k][1]), f = (k + 1) / p.rastro.length;
+      if (p.tipo === 'magia') { ctx.fillStyle = `rgba(196,181,253,${(0.35 * f).toFixed(3)})`; ctx.beginPath(); ctx.arc(q.x, q.y - 18, 2 + 5 * f, 0, Math.PI * 2); ctx.fill(); }
+      else { ctx.fillStyle = `rgba(255,255,255,${(0.3 * f).toFixed(3)})`; ctx.fillRect(q.x - 1, q.y - 17, 2, 2); }
+    }
     if (p.tipo === 'magia') {
       ctx.fillStyle = 'rgba(196,181,253,.45)'; ctx.beginPath(); ctx.arc(s.x, s.y - 18, 10, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#f5f3ff'; ctx.beginPath(); ctx.arc(s.x, s.y - 18, 5, 0, Math.PI * 2); ctx.fill();
@@ -251,14 +321,15 @@ function desenhar(tr) {
     } else if (p.tipo === 'brilho') {
       ctx.fillStyle = `rgba(253,224,71,${(p.t / p.t0).toFixed(3)})`;
       ctx.beginPath(); ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2); ctx.fill();
-    }
+    } else desenharParticulaCombate(p);
   }
   // textos flutuantes
   ctx.textAlign = 'center'; ctx.lineJoin = 'round';
   for (const t of textos) {
     const p = iso(t.x, t.y);
     ctx.globalAlpha = Math.min(1, t.t * 2);
-    ctx.font = `800 ${Math.round(14 * t.esc)}px system-ui, sans-serif`;
+    const pop = 1 + Math.max(0, t.t - 0.8) * 2.5;
+    ctx.font = `900 ${Math.round(14 * t.esc * pop)}px system-ui, sans-serif`;
     ctx.strokeStyle = 'rgba(40,25,20,.9)'; ctx.lineWidth = 3.5; ctx.strokeText(t.txt, p.x, p.y - 36 + t.dy);
     ctx.fillStyle = t.cor; ctx.fillText(t.txt, p.x, p.y - 36 + t.dy);
   }
@@ -387,6 +458,37 @@ function desenharEnfeite(e, tr) {
   } else if (e.tipo === 'concha') {
     ctx.fillStyle = e.v > 0.5 ? '#fecdd3' : '#fff7ed';
     ctx.beginPath(); ctx.moveTo(p.x - 4, p.y); ctx.quadraticCurveTo(p.x, p.y - 7, p.x + 4, p.y); ctx.closePath(); ctx.fill(); contornar(1);
+  }
+}
+function desenharParticulaCombate(p) {
+  const f = Math.max(0, Math.min(1, p.t / p.t0));
+  if (p.tipo === 'golpe') {
+    ctx.strokeStyle = `rgba(${p.cor},${f.toFixed(3)})`; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.04, p.y - p.vy * 0.04); ctx.stroke();
+  } else if (p.tipo === 'anel') {
+    ctx.strokeStyle = `rgba(${p.cor},${(f * 0.9).toFixed(3)})`; ctx.lineWidth = 3 * f;
+    ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r * (1.4 - f), p.r * (1.4 - f) * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
+  } else if (p.tipo === 'fumaca') {
+    ctx.fillStyle = `rgba(226,220,214,${(f * 0.7).toFixed(3)})`;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1.6 - f * 0.6), 0, Math.PI * 2); ctx.fill();
+  } else if (p.tipo === 'lasca') {
+    ctx.globalAlpha = f; ctx.fillStyle = p.cor; ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); ctx.globalAlpha = 1;
+  } else if (p.tipo === 'corte') {
+    const a = p.a + (1 - f) * 5;
+    ctx.strokeStyle = `rgba(241,245,249,${f.toFixed(3)})`; ctx.lineWidth = 4 * f + 1; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r, p.r * 0.5, 0, a, a + 2.2); ctx.stroke(); ctx.lineCap = 'butt';
+  } else if (p.tipo === 'meteoro') {
+    ctx.fillStyle = 'rgba(251,146,60,.5)'; ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(251,146,60,.6)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - 30, p.y - 90); ctx.stroke();
+  } else if (p.tipo === 'fogo') {
+    ctx.fillStyle = `rgba(${f > 0.5 ? '253,186,116' : '239,68,68'},${f.toFixed(3)})`;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (0.5 + f * 0.5), 0, Math.PI * 2); ctx.fill();
+  } else if (p.tipo === 'chuva') {
+    if (p.atraso > 0) return;
+    ctx.strokeStyle = 'rgba(254,243,199,.9)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + 5, p.y - 16); ctx.stroke();
+    if (p.t < 0.05) particulas.push({ tipo: 'anel', x: p.x, y: p.y, vx: 0, vy: 0, t: 0.2, t0: 0.2, r: 8, cor: '134,239,172' });
   }
 }
 function sombraCor(hex, f) {
