@@ -32,7 +32,7 @@ let cam = { x: 0, y: 0 };
 function novoPersonagem(nome, classe) {
   const p = {
     nome, classe, ouro: 20, ilha: 0, ilhasLib: 1,
-    hab: {}, inv: [], equip: {}, hp: 0, x: 0, y: 0, atr: {}, pontos: 3, missoes: {},
+    hab: {}, inv: [], equip: {}, hp: 0, x: 0, y: 0, atr: {}, pontos: 3, missoes: {}, abismo: 0,
   };
   for (const h in HABILIDADES) p.hab[h] = { nv: 1, xp: 0 };
   for (const a in ATRIBUTOS) p.atr[a] = 0;
@@ -53,6 +53,7 @@ function migrarSave(p) {
   }
   for (const a in ATRIBUTOS) if (p.atr[a] == null) p.atr[a] = 0;
   if (!p.missoes) p.missoes = {};
+  if (p.abismo == null) p.abismo = 0;
   return p;
 }
 
@@ -163,12 +164,13 @@ function entrarIlha(idx, naDoca) {
   projeteis = []; textos = [];
   const c = iso(P.x, P.y); cam.x = c.x; cam.y = c.y;
   if (rede.modo === 'host') enviarMundo();
-  aviso(`${ILHAS[idx].nome}`, '#5eead4');
-  log(`Você chegou à ${ILHAS[idx].nome} (níveis ${ILHAS[idx].nivel}).`, '#5eead4');
+  aviso(`${ilha.def.nome}`, ilha.def.abismo ? '#c4b5fd' : '#5eead4');
+  if (ilha.def.abismo) log(`Você entrou no andar ${ilha.def.abismo} do Abismo da Aurora (nível ${ilha.def.nivel}). Vença o chefe para abrir o próximo.`, '#c4b5fd');
+  else log(`Você chegou à ${ilha.def.nome} (níveis ${ilha.def.nivel}).`, '#5eead4');
 }
 
 function criarMob(spawn, def) {
-  const d = def || MONSTROS[spawn.mid];
+  const d = def || spawn.def || MONSTROS[spawn.mid];
   const m = {
     mid: spawn.mid, d, spawn, x: spawn.x, y: spawn.y, hp: d.vida, hpMax: d.vida, cdAtq: 1, estado: 'parado',
     destino: null, espera: rnd(1, 4), flash: 0, fase: Math.random() * 6, morto: false, volta: 0, chefe: !!d.chefe,
@@ -304,10 +306,12 @@ function recompensas(m) {
       P.ilhasLib++;
       log(`O barco agora leva à ${ILHAS[ilha.idx + 1].nome}!`, '#5eead4');
     }
+    chefeAbismo(m);
   } else {
     if (Math.random() < 0.6 + ATR.sorte) { const q = Math.random() < 0.25 ? 2 : 1; if (addMat(d.drop, q)) texto(m.x, m.y - 1, `+${q} ${MATERIAIS[d.drop].ic}`, '#a7f3d0'); }
-    if (Math.random() < 0.12 + ATR.sorte * 0.5) { addMat('essencia', 1); log('+1 Essência Arcana', '#c4b5fd'); }
-    if (Math.random() < 0.05 + ATR.sorte * 0.3) { const it = itemAleatorio(tier, P.classe); if (addItem(it)) log(`Drop: ${nomeItem(it)} (${RARIDADES[it.raridade].nome})`, corItem(it)); }
+    const bonusAb = ilha.def.abismo ? 1.5 : 1;
+    if (Math.random() < (0.12 + ATR.sorte * 0.5) * bonusAb) { addMat('essencia', 1); log('+1 Essência Arcana', '#c4b5fd'); }
+    if (Math.random() < (0.05 + ATR.sorte * 0.3) * bonusAb) { const it = itemAleatorio(tier, P.classe); if (addItem(it)) log(`Drop: ${nomeItem(it)} (${RARIDADES[it.raridade].nome})`, corItem(it)); }
   }
   salvar();
 }

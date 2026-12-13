@@ -448,7 +448,9 @@ function renderVenda(corpo, pa) {
 
 // ----- Barco -----
 function abrirBarco() {
-  abrirPainel('⛵ Barco', [['ilhas', 'Ilhas']], 'ilhas', (corpo) => {
+  const ab = !!ilha.def.abismo;
+  abrirPainel(ab ? '🌀 Portal' : '⛵ Barco', [['ilhas', 'Ilhas'], ['abismo', 'Abismo']], ab ? 'abismo' : 'ilhas', (corpo, pa) => {
+    if (pa.aba === 'abismo') { linhasAbismo(corpo); return; }
     const cli = rede.modo === 'cliente';
     if (cli) corpo.appendChild(el('div', '🌐 Você está num grupo: só o anfitrião escolhe a ilha, e todos viajam juntos.', 'cartao'));
     ILHAS.forEach((d, i) => {
@@ -471,7 +473,7 @@ function telaInicio() {
   t.appendChild(el('h1', 'ILHA AURORA'));
   t.appendChild(el('p', 'Explore ilhas, cace monstros, colete recursos e forje equipamentos lendários.', 'peq'));
   if (save) {
-    const c = el('div', `<b>${save.nome}</b> · ${CLASSES[save.classe].ic} ${CLASSES[save.classe].nome} · Nv ${save.hab.combate.nv}<div class="peq">${ILHAS[save.ilha].nome}</div>`, 'cartao');
+    const c = el('div', `<b>${save.nome}</b> · ${CLASSES[save.classe].ic} ${CLASSES[save.classe].nome} · Nv ${save.hab.combate.nv}<div class="peq">${defIlha(save.ilha).nome}</div>`, 'cartao');
     c.style.maxWidth = '340px'; c.style.width = '100%'; c.style.marginTop = '16px';
     t.appendChild(c);
     const b = botao('Continuar', () => iniciarJogo(save)); b.style.width = '100%'; b.style.maxWidth = '340px';

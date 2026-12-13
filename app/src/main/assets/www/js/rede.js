@@ -277,7 +277,7 @@ function renderRede(corpo) {
     corpo.appendChild(linhaJogador(CLASSES[P.classe].ic, P.nome + ' (você)', `${CLASSES[P.classe].nome} · Nv ${P.hab.combate.nv}`));
     for (const id in rede.jogadores) {
       const r = rede.jogadores[id];
-      const onde = r.i === ilha.idx ? 'nesta ilha' : ILHAS[r.i] ? ILHAS[r.i].nome : '';
+      const onde = r.i === ilha.idx ? 'nesta ilha' : defIlha(r.i) ? defIlha(r.i).nome : '';
       const coroa = rede.modo === 'cliente' && +id === rede.hostId ? ' 👑' : '';
       corpo.appendChild(linhaJogador(CLASSES[r.c] ? CLASSES[r.c].ic : '🙂', r.n + coroa, `${CLASSES[r.c] ? CLASSES[r.c].nome : ''} · Nv ${r.v} · ${onde}`));
     }
