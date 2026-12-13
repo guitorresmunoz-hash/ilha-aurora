@@ -131,6 +131,7 @@ function receber(bruto) {
       const m = ilha.mobs.find((q) => q.uid === o.u);
       if (!m || m.morto) break;
       m.morto = true; m.hp = 0; m.volta = m.chefe ? 180 : 25;
+      efeitoMorte(m);
       if (P.alvo && P.alvo.m === m) P.alvo = null;
       if (o.ids && o.ids.includes(rede.id)) recompensas(m);
       break;
@@ -145,7 +146,7 @@ function receber(bruto) {
       if (rede.modo === 'cliente' && evento) encerrarEvento();
       break;
     case 'efeito':
-      if (o.i === ilha.idx) ilha.efeitos.push({ tipo: o.tipo, x: o.x, y: o.y, t: 0.5, r: o.r });
+      if (o.i === ilha.idx) { ilha.efeitos.push({ tipo: o.tipo, x: o.x, y: o.y, t: 0.5, r: o.r }); efeitoHabilidade(o.tipo, o.x, o.y, o.r); }
       break;
     case 'chat': {
       const r = rede.jogadores[de];

@@ -257,7 +257,8 @@ function ferirMob(m, base) {
   if (m.morto) return;
   const { d, crit } = danoCausado(base, m.d.def);
   tocarSom(crit ? 'critico' : 'acerto');
-  texto(m.x, m.y, crit ? d + '!' : d, crit ? '#fde047' : '#fff', m.chefe ? 2 : 1);
+  efeitoAcerto(m.x, m.y, crit);
+  texto(m.x, m.y, crit ? d + '!' : d, crit ? '#fde047' : '#fff', (m.chefe ? 1.6 : 1) * (crit ? 1.35 : 1));
   if (rede.modo === 'cliente') { // quem decide é o anfitrião
     m.hp = Math.max(0, m.hp - d); m.flash = 0.12;
     redeEnviar({ t: 'dano', u: m.uid, d });
@@ -279,6 +280,7 @@ function aplicarDano(m, d, quem) {
 function matarMob(m) {
   m.morto = true; m.volta = m.chefe ? 180 : 25;
   tocarSom('morteMob');
+  efeitoMorte(m);
   if (P.alvo && P.alvo.m === m) P.alvo = null;
   const ids = m.contrib ? [...m.contrib] : [meuId()];
   m.contrib = null;
@@ -350,6 +352,7 @@ function usarHabilidade() {
   const centro = hb.emVolta ? { x: P.x, y: P.y } : { x: alvo.x, y: alvo.y };
   atacar(alvo, hb.mult, hb.raio, centro);
   tocarSom('habilidade');
+  efeitoHabilidade(P.classe, centro.x, centro.y, hb.raio);
   ilha.efeitos.push({ tipo: P.classe, x: centro.x, y: centro.y, t: 0.5, r: hb.raio });
   if (rede.modo) redeEnviar({ t: 'efeito', tipo: P.classe, x: centro.x, y: centro.y, r: hb.raio, i: ilha.idx });
   if (alvo && !P.alvo) P.alvo = { m: alvo };
@@ -533,6 +536,7 @@ function atualizar(dt) {
           texto(o.x + 0.5, o.y + 0.5, `+1 ${MATERIAIS[d.item].ic}`, '#a7f3d0');
           ganharXp(d.hab, d.xp);
           progressoMissao('coletar', d.item);
+          efeitoColeta(o);
           tocarSom(d.forma === 'arvore' ? 'madeira' : d.forma === 'pesca' ? 'agua' : 'pedra'); tocarSom('coleta');
           if (d.forma !== 'pesca') o.cargas--;
           if (o.cargas <= 0) { o.volta = d.evento ? 1e9 : 30; P.alvo = null; P.coleta = null; }
@@ -573,7 +577,7 @@ function atualizar(dt) {
   for (const p of projeteis) {
     const m = p.alvo, dx = m.x - p.x, dy = m.y - p.y, d = Math.hypot(dx, dy), s = p.vel * dt;
     if (m.morto || d <= s) { if (!m.morto) ferirMob(m, p.dano); p.fim = true; }
-    else { p.x += (dx / d) * s; p.y += (dy / d) * s; }
+    else { (p.rastro || (p.rastro = [])).push([p.x, p.y]); if (p.rastro.length > 6) p.rastro.shift(); p.x += (dx / d) * s; p.y += (dy / d) * s; }
   }
   projeteis = projeteis.filter((p) => !p.fim);
 
@@ -623,6 +627,8 @@ function levarDano(bruto) {
   const d = Math.max(1, Math.round(bruto * rnd(0.85, 1.15) * (100 / (100 + ATR.defesa * 2))));
   P.hp -= d; P.semDano = 0; P.tremor = 0.15;
   tocarSom('dor');
+  tremerTela(2.5);
+  efeitoAcerto(P.x, P.y, false, '248,113,113');
   texto(P.x, P.y, '-' + d, '#f87171');
   ganharXp('defesa', Math.max(1, Math.round(d * 0.5)));
   if (P.hp <= 0) morrer();
