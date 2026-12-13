@@ -380,6 +380,7 @@ function janela(x, y, acesa, tr) {
 function desenharPredio(pr, tr) {
   const p = iso(pr.x + 0.5, pr.y + 0.5);
   const noite = escuridao > 0.35;
+  if (pr.tipo === 'npc') { desenharNpc(pr, tr); return; }
   if (pr.tipo === 'barco') {
     const b = Math.sin(tr / 700) * 2, rr = Math.sin(tr / 900) * 0.04;
     ctx.save(); ctx.translate(p.x, p.y + b); ctx.rotate(rr);

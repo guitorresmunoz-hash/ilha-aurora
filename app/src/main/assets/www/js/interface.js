@@ -41,6 +41,7 @@ function atualizarHUD() {
   $('redeBadge').style.display = nr ? 'flex' : 'none';
   $('redeBadge').textContent = nr;
   $('btChat').style.display = nr ? 'block' : 'none';
+  $('missaoHud').textContent = textoMissaoHud();
   $('eventoHud').textContent = evento ? `✨ Fenda Aurora: ${Math.ceil(evento.fim - tempoIlha)}s` : '';
   const m = P.alvo && P.alvo.m;
   if (m && !m.morto) {
@@ -229,6 +230,7 @@ function abrirPredio(tipo) {
   else if (tipo === 'mercador') abrirMercador();
   else if (tipo === 'barco') abrirBarco();
   else if (tipo === 'fogueira') abrirCozinha();
+  else if (tipo === 'npc') abrirNpc();
 }
 
 // ----- Cozinha (fogueira) -----
@@ -255,7 +257,7 @@ function cozinhar(rec, qtd) {
   for (let i = 0; i < qtd; i++) {
     if (!tirarMat(rec.cru, 1)) break;
     if (Math.random() < chanceQueimar(rec)) { addMat('queimado', 1); queimou++; ganharXp('cozinha', Math.round(rec.xp * 0.3)); }
-    else { addMat(rec.pronto, 1); ok++; ganharXp('cozinha', rec.xp); }
+    else { addMat(rec.pronto, 1); ok++; ganharXp('cozinha', rec.xp); progressoMissao('cozinhar'); }
   }
   log(`Cozinhou ${ok} ${MATERIAIS[rec.pronto].nome}${queimou ? `, queimou ${queimou}` : ''}.`, '#fdba74');
   redesenharPainel();
@@ -327,6 +329,7 @@ function terminarCriacao(tipo, tier) {
   const it = novoItem(tipo, tier, rar, ilvl);
   addItem(it);
   ganharXp('forja', 20 * tier * tier + 10);
+  progressoMissao('forjar');
   aviso(`${iconeItem(it)} ${nomeItem(it)} (${RARIDADES[rar].nome})`, corItem(it));
   log(`Você criou: ${nomeItem(it)} (${RARIDADES[rar].nome}).`, corItem(it));
   if (painelAtual) redesenharPainel();

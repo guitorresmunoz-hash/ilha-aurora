@@ -32,7 +32,7 @@ let cam = { x: 0, y: 0 };
 function novoPersonagem(nome, classe) {
   const p = {
     nome, classe, ouro: 20, ilha: 0, ilhasLib: 1,
-    hab: {}, inv: [], equip: {}, hp: 0, x: 0, y: 0, atr: {}, pontos: 3,
+    hab: {}, inv: [], equip: {}, hp: 0, x: 0, y: 0, atr: {}, pontos: 3, missoes: {},
   };
   for (const h in HABILIDADES) p.hab[h] = { nv: 1, xp: 0 };
   for (const a in ATRIBUTOS) p.atr[a] = 0;
@@ -52,6 +52,7 @@ function migrarSave(p) {
     p.pontos = 3 + niveis;
   }
   for (const a in ATRIBUTOS) if (p.atr[a] == null) p.atr[a] = 0;
+  if (!p.missoes) p.missoes = {};
   return p;
 }
 
@@ -280,6 +281,7 @@ function matarMob(m) {
 function recompensas(m) {
   const d = m.d;
   ganharXp('combate', d.xp);
+  progressoMissao('matar', m.mid);
   const ouro = rndInt(d.ouro[0], d.ouro[1]);
   P.ouro += ouro;
   texto(m.x, m.y - 0.5, `+${ouro} 🪙`, '#fbbf24');
@@ -516,6 +518,7 @@ function atualizar(dt) {
         if (addMat(d.item, 1)) {
           texto(o.x + 0.5, o.y + 0.5, `+1 ${MATERIAIS[d.item].ic}`, '#a7f3d0');
           ganharXp(d.hab, d.xp);
+          progressoMissao('coletar', d.item);
           if (d.forma !== 'pesca') o.cargas--;
           if (o.cargas <= 0) { o.volta = d.evento ? 1e9 : 30; P.alvo = null; P.coleta = null; }
         } else { P.alvo = null; P.coleta = null; desligarAuto('🤖 Auto parou: mochila cheia.'); }
