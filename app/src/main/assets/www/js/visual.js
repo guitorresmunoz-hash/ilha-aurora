@@ -46,8 +46,41 @@ function efeitoColeta(o) {
   }
 }
 // efeito especial de cada habilidade de classe
-function efeitoHabilidade(tipo, x, y, raio) {
-  const p = iso(x, y), r = raio * TW / 2;
+function efeitoHabilidade(tipo, x, y, raio, extra) {
+  const p = iso(x, y), r = raio * TW / 2, ex = extra || {};
+  const o = ex.ox != null ? iso(ex.ox, ex.oy) : p;
+  const anel = (q, rr, cor, t) => particulas.push({ tipo: 'anel', x: q.x, y: q.y, vx: 0, vy: 0, t: t || 0.35, t0: t || 0.35, r: rr, cor });
+  const linha = (cor, larg, t) => particulas.push({ tipo: 'linha', x: o.x, y: o.y - 14, x2: p.x, y2: p.y - 14, vx: 0, vy: 0, t: t || 0.35, t0: t || 0.35, cor, larg });
+  if (tipo === 'investida') {
+    for (let k = 0; k <= 8; k++) particulas.push({ tipo: 'fumaca', x: o.x + (p.x - o.x) * k / 8, y: o.y + (p.y - o.y) * k / 8, vx: 0, vy: -10, t: 0.5, t0: 0.5, r: 5 });
+    anel({ x: p.x, y: p.y - 10 }, 26, '253,224,71'); tremerTela(5); return;
+  }
+  if (tipo === 'grito') {
+    for (let k = 0; k < 3; k++) particulas.push({ tipo: 'anel', x: p.x, y: p.y - 10, vx: 0, vy: 0, t: 0.4 + k * 0.15, t0: 0.4 + k * 0.15, r: 30 + k * 18, cor: '248,113,113' });
+    tremerTela(3); return;
+  }
+  if (tipo === 'sismico') {
+    for (let k = 1; k <= 10; k++) {
+      const q = { x: o.x + (p.x - o.x) * k / 10, y: o.y + (p.y - o.y) * k / 10 };
+      for (let n = 0; n < 3; n++) particulas.push({ tipo: 'lasca', x: q.x + (Math.random() - 0.5) * 10, y: q.y, vx: (Math.random() - 0.5) * 60, vy: -90 - Math.random() * 60, g: 300, t: 0.6, t0: 0.6, cor: escolher(['#78716c', '#a8a29e', '#57534e']), atraso: k * 0.03 });
+      particulas.push({ tipo: 'fumaca', x: q.x, y: q.y, vx: 0, vy: -8, t: 0.6, t0: 0.6, r: 7, atraso: k * 0.03 });
+    }
+    tremerTela(7); return;
+  }
+  if (tipo === 'raio') {
+    const pts = [[o.x, o.y - 18]].concat((ex.pts || [[x, y]]).map(([a, b]) => { const q = iso(a, b); return [q.x, q.y - 16]; }));
+    particulas.push({ tipo: 'relampago', x: 0, y: 0, vx: 0, vy: 0, t: 0.35, t0: 0.35, pts });
+    for (const [a, b] of pts.slice(1)) anel({ x: a, y: b }, 14, '191,219,254', 0.3);
+    return;
+  }
+  if (tipo === 'escudo') { anel({ x: p.x, y: p.y - 16 }, 30, '196,181,253', 0.5); return; }
+  if (tipo === 'nevasca') { anel(p, r, '191,219,254', 0.5); return; }
+  if (tipo === 'perfurante') { linha('254,243,199', 4, 0.3); linha('134,239,172', 9, 0.25); return; }
+  if (tipo === 'gelo') {
+    anel(p, r, '147,197,253', 0.5);
+    for (let k = 0; k < 18; k++) { const a = Math.random() * Math.PI * 2, v = 50 + Math.random() * 80; particulas.push({ tipo: 'lasca', x: p.x, y: p.y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.5 - 70, g: 220, t: 0.7, t0: 0.7, cor: escolher(['#bfdbfe', '#e0f2fe', '#93c5fd']) }); }
+    tremerTela(3); return;
+  }
   if (tipo === 'guerreiro') {
     for (let k = 0; k < 3; k++) particulas.push({ tipo: 'corte', x: p.x, y: p.y - 12, vx: 0, vy: 0, t: 0.45, t0: 0.45, r: r * (0.6 + k * 0.2), a: k * 2.1 });
     tremerTela(4);
@@ -60,7 +93,7 @@ function efeitoHabilidade(tipo, x, y, raio) {
         particulas.push({ tipo: 'fogo', x: p.x, y: p.y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.5 - 30, t: 0.6, t0: 0.6, r: 4 + Math.random() * 5 });
       }
     }, 300);
-  } else {
+  } else if (tipo === 'arqueiro') {
     for (let k = 0; k < 14; k++) {
       const a = Math.random() * Math.PI * 2, d = Math.random() * r;
       const tx = p.x + Math.cos(a) * d, ty = p.y + Math.sin(a) * d * 0.5, atraso = Math.random() * 0.25;
@@ -158,6 +191,13 @@ function atualizarVisual(dt) {
   }
   if (P.tremor) P.tremor = Math.max(0, P.tremor - dt);
   abalo = Math.max(0, abalo - dt * 30);
+  for (const z of ilha.zonas || []) {
+    const c = iso(z.x, z.y), rr = z.r * TW / 2;
+    for (let k = 0; k < 3; k++) {
+      const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * rr;
+      particulas.push({ tipo: 'neve', x: c.x + Math.cos(a) * d + 15, y: c.y + Math.sin(a) * d * 0.5 - 60, vx: -25, vy: 100, t: 0.6, t0: 0.6 });
+    }
+  }
 }
 
 // ---------------------------------------------------------------------
@@ -216,6 +256,12 @@ function desenhar(tr) {
     const p = iso(marcaToque.x, marcaToque.y), k = 1.4 - marcaToque.t;
     ctx.strokeStyle = `rgba(255,255,255,${marcaToque.t})`; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.ellipse(p.x, p.y, 15 * k, 7.5 * k, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  // zonas (nevasca) no chão
+  for (const z of ilha.zonas || []) {
+    const c = iso(z.x, z.y), rr = z.r * TW / 2, a = Math.min(1, z.t) * (0.35 + Math.sin(tr / 150) * 0.05);
+    ctx.fillStyle = `rgba(191,219,254,${a.toFixed(3)})`; ctx.beginPath(); ctx.ellipse(c.x, c.y, rr, rr / 2, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = `rgba(255,255,255,${(a * 1.5).toFixed(3)})`; ctx.lineWidth = 2; ctx.stroke();
   }
   // efeitos de habilidade no chão
   for (const e of ilha.efeitos) {
@@ -462,6 +508,24 @@ function desenharEnfeite(e, tr) {
 }
 function desenharParticulaCombate(p) {
   const f = Math.max(0, Math.min(1, p.t / p.t0));
+  if (p.atraso > 0) return;
+  if (p.tipo === 'linha') {
+    ctx.strokeStyle = `rgba(${p.cor},${(f * 0.8).toFixed(3)})`; ctx.lineWidth = p.larg * f; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x2, p.y2); ctx.stroke(); ctx.lineCap = 'butt'; return;
+  }
+  if (p.tipo === 'relampago') {
+    for (const [cor, w] of [['147,197,253', 6], ['255,255,255', 2]]) {
+      ctx.strokeStyle = `rgba(${cor},${f.toFixed(3)})`; ctx.lineWidth = w; ctx.beginPath();
+      for (let k = 0; k < p.pts.length - 1; k++) {
+        const [a, b] = p.pts[k], [c, d] = p.pts[k + 1];
+        if (k === 0) ctx.moveTo(a, b);
+        for (let s = 1; s <= 4; s++) ctx.lineTo(a + (c - a) * s / 4 + (s < 4 ? (Math.random() - 0.5) * 12 : 0), b + (d - b) * s / 4 + (s < 4 ? (Math.random() - 0.5) * 12 : 0));
+      }
+      ctx.stroke();
+    }
+    return;
+  }
+  if (p.tipo === 'neve') { ctx.fillStyle = `rgba(255,255,255,${f.toFixed(3)})`; ctx.beginPath(); ctx.arc(p.x, p.y, 2, 0, Math.PI * 2); ctx.fill(); return; }
   if (p.tipo === 'golpe') {
     ctx.strokeStyle = `rgba(${p.cor},${f.toFixed(3)})`; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.04, p.y - p.vy * 0.04); ctx.stroke();
@@ -632,7 +696,7 @@ function olhosFofos(x, y, sep, r, piscando, cor) {
 }
 
 function desenharMob(m, tr) {
-  const p = iso(m.x, m.y), esc = m.d.escala || 1, cor = m.flash > 0 ? '#ffffff' : m.d.cor;
+  const p = iso(m.x, m.y), esc = m.d.escala || 1, cor = m.flash > 0 ? '#ffffff' : m.congelado > 0 ? '#bfdbfe' : m.lento > 0 ? sombraCor(m.d.cor, 0.8) : m.d.cor;
   const bob = Math.sin(m.fase) * 1.5, atq = m.animAtq ? 4 : 0;
   const pisca = ((tr / 1000 + m.fase * 0.1) % 3.5) < 0.12;
   if (m.chefe || ilha.def.abismo) {
@@ -718,6 +782,7 @@ function desenharMob(m, tr) {
     ctx.fillStyle = '#f87171'; ctx.fillRect(p.x - w / 2, topo - 6, w * Math.max(0, m.hp / m.hpMax), 4);
   }
   if (m.chefe) rotulo(`${m.d.nome} · Nv ${m.d.nv}`, p.x, topo - 11);
+  if (m.atordoado > 0 && !(m.congelado > 0)) { ctx.font = '12px system-ui'; ctx.textAlign = 'center'; for (let k = 0; k < 3; k++) { const a = tr / 200 + k * 2.1; ctx.fillText('⭐', p.x + Math.cos(a) * 12, topo - 2 + Math.sin(a) * 4); } }
   if (P.alvo && P.alvo.m === m) {
     ctx.strokeStyle = `rgba(253,224,71,${0.7 + Math.sin(tr / 150) * 0.3})`; ctx.lineWidth = 2.5;
     ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.ellipse(p.x, p.y, 16 * esc, 8 * esc, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
@@ -827,6 +892,15 @@ function desenharJogador(tr, r) {
     const w = 30, f = Math.max(0, Math.min(1, r.h / (r.hm || 1)));
     ctx.fillStyle = 'rgba(30,20,15,.8)'; ctx.fillRect(p.x - w / 2 - 1, p.y - 47 - pulo, w + 2, 5);
     ctx.fillStyle = '#4ade80'; ctx.fillRect(p.x - w / 2, p.y - 46 - pulo, w * f, 3);
+  }
+  if (!r && P.escudo > 0) {
+    ctx.strokeStyle = `rgba(196,181,253,${0.6 + Math.sin(t * 5) * 0.2})`; ctx.fillStyle = 'rgba(167,139,250,0.15)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(p.x, p.y - 20, 20, 26, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  if (!r && P.buffGrito > 0) {
+    ctx.strokeStyle = `rgba(248,113,113,${0.5 + Math.sin(t * 8) * 0.25})`; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(p.x, p.y, 18, 9, 0, 0, Math.PI * 2); ctx.stroke();
+    if (Math.random() < 0.3) particulas.push({ tipo: 'fogo', x: p.x + (Math.random() - 0.5) * 20, y: p.y - Math.random() * 10, vx: 0, vy: -40, t: 0.4, t0: 0.4, r: 3 });
   }
   if (j.fala && j.falaT > 0) balao(p.x, p.y - 64 - pulo, j.fala, Math.min(1, j.falaT));
   // barra de coleta acima do jogador quando pescando

@@ -65,6 +65,11 @@
   #chatBar input { max-width: none; text-align: left; font-size: 15px; padding: 9px; flex: 1; }
   #chatBar button { padding: 8px 10px; font-size: 13px; }
   #chatRapido { flex-wrap: wrap; }
+  #barraHab { position: fixed; right: 88px; bottom: 82px; display: none; gap: 7px; z-index: 3; }
+  .btHabMini { width: 48px !important; height: 48px !important; font-size: 22px !important; border-radius: 14px !important; }
+  .bt.bloq > span { filter: grayscale(1); opacity: .45; }
+  .bt .nvReq { display: none; position: absolute; bottom: 1px; right: 4px; font-size: 10px; font-style: normal; color: #fde68a; }
+  .bt.bloq .nvReq { display: block; }
   #btHab { width: 72px; height: 72px; background: #7c2d12dd; font-size: 32px; }
 
   /* Painéis */
@@ -191,6 +196,7 @@
   </div>
 </div>
 
+<div id="barraHab"></div>
 <div id="lado">
   <button class="bt" id="btSom">🔊</button>
   <button class="bt" id="btRede">🌐<span id="redeBadge"></span></button>
@@ -215,6 +221,7 @@
 <script src="js/rede.js"></script>
 <script src="js/jogo.js"></script>
 <script src="js/missoes.js"></script>
+<script src="js/habilidades.js"></script>
 <script src="js/visual.js"></script>
 <script src="js/som.js"></script>
 <script src="js/interface.js"></script>

@@ -51,8 +51,7 @@ function atualizarHUD() {
   } else $('alvoHud').style.display = 'none';
   const cura = ['peixeAssado', 'trutaGrelhada', 'lavaFlambado', 'pocao'].reduce((s, id) => s + qtdMat(id), 0);
   $('curaQtd').textContent = cura;
-  const cd = $('habCd');
-  if (P.cdHab > 0) { cd.style.display = 'flex'; cd.textContent = Math.ceil(P.cdHab); } else cd.style.display = 'none';
+  atualizarBarraHab();
 }
 
 // ----- painel genérico -----
@@ -197,7 +196,7 @@ function abrirPersonagem() {
         corpo.appendChild(bs);
       }
     } else if (pa.aba === 'hab') {
-      corpo.appendChild(el('div', `Habilidade de classe: ${CLASSES[P.classe].habilidade.ic} <b>${CLASSES[P.classe].habilidade.nome}</b><div class="peq">${CLASSES[P.classe].habilidade.desc}</div>`, 'cartao'));
+      corpo.appendChild(el('div', `<b>Habilidades de classe</b><div class="peq" style="margin-bottom:6px">Liberadas pelo nível de Combate. Use pelos botões ao lado do botão grande.</div>${htmlHabilidadesClasse()}`, 'cartao'));
       let total = 0;
       for (const h in HABILIDADES) {
         const d = P.hab[h], pct = (d.xp / xpPara(d.nv)) * 100;
@@ -515,8 +514,10 @@ function iniciarJogo(p) {
   $('telaInicio').classList.remove('ativa');
   $('hud').style.display = 'block'; $('log').style.display = 'flex';
   $('acoes').style.display = 'flex';
+  $('barraHab').style.display = 'flex';
   $('lado').style.display = 'flex';
   $('habIc').textContent = CLASSES[P.classe].habilidade.ic;
+  montarBarraHab();
   entrarIlha(P.ilha || 0, P.x === 0 && P.y === 0);
   if (P.hab.combate.nv === 1 && P.hab.combate.xp === 0) {
     log('Bem-vindo à Ilha Aurora! Toque num monstro para atacar.', '#5eead4');

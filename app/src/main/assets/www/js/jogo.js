@@ -328,7 +328,7 @@ function recompensas(m) {
 
 function atacar(m, mult, area, centro) {
   const cls = CLASSES[P.classe];
-  const base = ATR.dano * (mult || 1);
+  const base = ATR.dano * (mult || 1) * multDano();
   if (area) {
     const c = centro || m;
     for (const o of ilha.mobs) if (!o.morto && Math.hypot(o.x - c.x, o.y - c.y) < area) ferirMob(o, base);
@@ -339,25 +339,7 @@ function atacar(m, mult, area, centro) {
   else ferirMob(m, base);
 }
 
-function usarHabilidade() {
-  if (!rodando || P.cdHab > 0 || P.hp <= 0) return;
-  const hb = CLASSES[P.classe].habilidade;
-  let alvo = P.alvo && P.alvo.m && !P.alvo.m.morto ? P.alvo.m : null;
-  if (!alvo) { // mais próximo no alcance
-    let md = 1e9;
-    for (const m of ilha.mobs) { const d = Math.hypot(m.x - P.x, m.y - P.y); if (!m.morto && d < md && d < Math.max(3, CLASSES[P.classe].alcance + 1)) { md = d; alvo = m; } }
-  }
-  if (!hb.emVolta && !alvo) { log('Nenhum alvo por perto.', '#94a3b8'); return; }
-  if (!hb.emVolta && Math.hypot(alvo.x - P.x, alvo.y - P.y) > CLASSES[P.classe].alcance + 1) { log('Alvo longe demais.', '#94a3b8'); return; }
-  P.cdHab = hb.cd * ATR.cdHab;
-  const centro = hb.emVolta ? { x: P.x, y: P.y } : { x: alvo.x, y: alvo.y };
-  atacar(alvo, hb.mult, hb.raio, centro);
-  tocarSom('habilidade');
-  efeitoHabilidade(P.classe, centro.x, centro.y, hb.raio);
-  ilha.efeitos.push({ tipo: P.classe, x: centro.x, y: centro.y, t: 0.5, r: hb.raio });
-  if (rede.modo) redeEnviar({ t: 'efeito', tipo: P.classe, x: centro.x, y: centro.y, r: hb.raio, i: ilha.idx });
-  if (alvo && !P.alvo) P.alvo = { m: alvo };
-}
+function usarHabilidade() { return usarHab(0); }
 
 function usarCura() {
   if (!rodando || P.hp <= 0) return;
@@ -467,7 +449,7 @@ function atualizarAuto(dt) {
   }
   if (a.tipo === 'caca') {
     const m = P.alvo && P.alvo.m;
-    if (m && !m.morto && P.cdHab <= 0 && Math.hypot(m.x - P.x, m.y - P.y) <= CLASSES[P.classe].alcance + 0.5) usarHabilidade();
+    if (m && !m.morto) autoHabilidades();
   }
   if (P.alvo || P.caminho.length) return;
   P.autoEspera -= dt;
@@ -505,6 +487,7 @@ function atualizar(dt) {
   tempoIlha += dt;
   P.cdAtq = Math.max(0, (P.cdAtq || 0) - dt);
   P.cdHab = Math.max(0, (P.cdHab || 0) - dt);
+  atualizarHabilidades(dt);
   P.semDano = (P.semDano || 0) + dt;
   P.hp = Math.min(ATR.vidaMax, P.hp + ATR.regen * (P.semDano > 6 ? 4 : 1) * dt);
 
@@ -625,7 +608,9 @@ function alvosMobs() {
 }
 function levarDano(bruto) {
   if (P.hp <= 0) return;
-  const d = Math.max(1, Math.round(bruto * rnd(0.85, 1.15) * (100 / (100 + ATR.defesa * 2))));
+  const d0 = Math.max(1, Math.round(bruto * rnd(0.85, 1.15) * (100 / (100 + ATR.defesa * multDefesa() * 2))));
+  const d = absorverEscudo(d0);
+  if (d <= 0) { efeitoAcerto(P.x, P.y, false, '196,181,253'); return; }
   P.hp -= d; P.semDano = 0; P.tremor = 0.15;
   tocarSom('dor');
   tremerTela(2.5);
@@ -642,12 +627,15 @@ function atualizarMob(m, dt, alvos) {
     return;
   }
   m.flash = Math.max(0, m.flash - dt);
+  if (m.congelado > 0) m.congelado -= dt;
+  if (m.atordoado > 0) { m.atordoado -= dt; return; } // atordoado ou congelado: não age
   m.fase += dt * 6;
   m.cdAtq = Math.max(0, m.cdAtq - dt);
+  if (m.lento > 0) m.lento -= dt;
   let j = m.estado === 'caçando' ? alvos.find((a) => a.id === m.alvoId) : null;
   if (!j) { let md = 1e9; for (const a of alvos) { const d = Math.hypot(a.x - m.x, a.y - m.y); if (d < md) { md = d; j = a; } } }
   const dP = j ? Math.hypot(j.x - m.x, j.y - m.y) : 1e9, dS = Math.hypot(m.spawn.x - m.x, m.spawn.y - m.y);
-  const vel = m.d.vel;
+  const vel = m.d.vel * (m.lento > 0 ? 0.5 : 1);
   if (m.estado === 'parado' || m.estado === 'andando') {
     if (m.d.agressivo && j && dP < (m.chefe ? 5 : 4)) { m.estado = 'caçando'; m.alvoId = j.id; }
     else if (m.estado === 'parado') { m.espera -= dt; if (m.espera <= 0) { m.estado = 'andando'; m.destino = { x: m.spawn.x + rnd(-2.5, 2.5), y: m.spawn.y + rnd(-2.5, 2.5) }; } }

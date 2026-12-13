@@ -146,7 +146,7 @@ function receber(bruto) {
       if (rede.modo === 'cliente' && evento) encerrarEvento();
       break;
     case 'efeito':
-      if (o.i === ilha.idx) { ilha.efeitos.push({ tipo: o.tipo, x: o.x, y: o.y, t: 0.5, r: o.r }); efeitoHabilidade(o.tipo, o.x, o.y, o.r); }
+      if (o.i === ilha.idx) { if (['guerreiro', 'mago', 'arqueiro'].includes(o.tipo)) ilha.efeitos.push({ tipo: o.tipo, x: o.x, y: o.y, t: 0.5, r: o.r }); efeitoHabilidade(o.tipo, o.x, o.y, o.r, o); if (o.tipo === 'nevasca') (ilha.zonas || (ilha.zonas = [])).push({ tipo: 'nevasca', x: o.x, y: o.y, r: o.r, t: 4, tick: 99, dano: 0 }); }
       break;
     case 'chat': {
       const r = rede.jogadores[de];
