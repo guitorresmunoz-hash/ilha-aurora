@@ -220,6 +220,7 @@ function renderDiario(corpo) {
     }
     corpo.appendChild(el('div', html, 'cartao'));
   });
+  if (P.abismo > 0) corpo.appendChild(el('div', `<div class="itnome">🌀 Abismo da Aurora</div><div class="peq">Andar mais alto liberado: ${P.abismo}. Entre pelo barco de qualquer ilha.</div>`, 'cartao'));
 }
 // linha do HUD com a missão aceita da ilha atual
 function textoMissaoHud() {

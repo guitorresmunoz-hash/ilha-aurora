@@ -32,7 +32,7 @@ function ruido(N, passo, r) { // ruído suave (value noise)
 const AGUA = 0, AREIA = 1, GRAMA = 2;
 
 function gerarIlha(idx) {
-  const def = ILHAS[idx];
+  const def = defIlha(idx);
   const N = 44, r = rngSemente(def.semente);
   const n1 = ruido(N, 7, r), n2 = ruido(N, 5, r);
   const terreno = new Uint8Array(N * N), bloqueio = new Uint8Array(N * N);
@@ -65,10 +65,12 @@ function gerarIlha(idx) {
     return null;
   };
   const colocarPredio = (tipo, x, y) => { const p = livreProximo(x, y); if (p) { ilha.predios.push({ tipo, x: p.x, y: p.y }); bloqueio[p.y * N + p.x] = 1; } };
-  colocarPredio('forja', doca.x - 3, doca.y - 1);
-  colocarPredio('mercador', doca.x - 1, doca.y - 3);
+  if (!def.abismo) {
+    colocarPredio('forja', doca.x - 3, doca.y - 1);
+    colocarPredio('mercador', doca.x - 1, doca.y - 3);
+  }
   colocarPredio('fogueira', doca.x - 3, doca.y - 4);
-  colocarPredio('npc', doca.x + 1, doca.y - 3);
+  if (!def.abismo) colocarPredio('npc', doca.x + 1, doca.y - 3);
   // lampiões (decoração, não bloqueiam)
   ilha.decor = [];
   for (const [dx, dy] of [[-1, 0], [0, -1], [-2, -2], [-4, -2], [-2, -5]]) {
@@ -132,10 +134,10 @@ function gerarIlha(idx) {
     for (let k = 0; k < 5000 && feitos < qtd; k++) {
       const i = (r() * N) | 0, j = (r() * N) | 0, q = distDoca(i, j) / maxD;
       if (!andavel(ilha, i, j) || q < zonas[zi][0] || q > zonas[zi][1]) continue;
-      ilha.spawns.push({ mid, x: i + 0.5, y: j + 0.5 }); feitos++;
+      ilha.spawns.push({ mid, x: i + 0.5, y: j + 0.5, def: def.defs && def.defs[mid] }); feitos++;
     }
   });
-  ilha.spawns.push({ mid: def.chefe, x: chefe.x + 0.5, y: chefe.y + 0.5, chefe: true });
+  ilha.spawns.push({ mid: def.chefe, x: chefe.x + 0.5, y: chefe.y + 0.5, chefe: true, def: def.defs && def.defs[def.chefe] });
   return ilha;
 }
 

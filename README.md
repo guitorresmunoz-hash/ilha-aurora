@@ -26,6 +26,9 @@ e viaje de barco para ilhas cada vez mais perigosas.
   recompensas incluem ouro, XP, Cristais Aurora, equipamentos e pontos de atributo. Depois da última,
   o NPC oferece caçadas repetíveis. O ❗ acima do NPC indica missão nova e o ❓ que dá para entregar.
   No multijogador, quem ajuda a derrotar um monstro também avança a própria missão.
+- **Abismo da Aurora (pós-32):** derrotar o Wyrm de Magma abre um portal para uma masmorra de andares
+  sem fim, acessada pelo ⛵ Barco. Cada andar é uma ilha flutuante com monstros e um chefe (Eco) mais
+  fortes, mais XP, ouro e drops. Vencer o chefe libera o próximo andar, e a cada 5 andares ele deixa um item Épico.
 - **Habilidades:** Combate, Defesa, Mineração, Forja, Lenhador, Pesca e Cozinha, cada uma com seu nível.
   Peixes são cozidos na fogueira da doca (com chance de queimar nos níveis baixos).
 - **Atributos:** cada nível em qualquer habilidade dá 1 ponto para Força, Agilidade, Destreza,
@@ -62,6 +65,7 @@ e viaje de barco para ilhas cada vez mais perigosas.
 | `app/src/main/assets/www/js/itens.js` | Geração de itens, raridades, forja e reforja |
 | `app/src/main/assets/www/js/mundo.js` | Geração das ilhas, mapa isométrico e caminhos |
 | `app/src/main/assets/www/js/jogo.js` | Personagem, atributos, combate, coleta e eventos |
+| `app/src/main/assets/www/js/abismo.js` | Abismo da Aurora: andares, escala dos monstros e portal |
 | `app/src/main/assets/www/js/missoes.js` | NPCs, missões de cada ilha, diário e caçadas repetíveis |
 | `app/src/main/assets/www/js/visual.js` | Desenho, dia e noite, luzes e partículas |
 | `app/src/main/assets/www/js/rede.js` | Multijogador no Wi-Fi (sala, sincronia dos monstros, chat) |
