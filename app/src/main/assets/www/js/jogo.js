@@ -98,6 +98,7 @@ function ganharXp(hab, qtd) {
   qtd = Math.round(qtd * (1 + (ATR ? ATR.xpPct : 0) / 100));
   const h = P.hab[hab];
   h.xp += qtd;
+  textoXp(hab, qtd);
   let subiu = 0;
   while (h.xp >= xpPara(h.nv) && h.nv < 99) { h.xp -= xpPara(h.nv); h.nv++; subiu++; }
   if (subiu) {
@@ -587,7 +588,7 @@ function atualizar(dt) {
     if (evento && (tempoIlha >= evento.fim || ((!evento.mob || evento.mob.morto) && evento.cristais.every((o) => o.cargas <= 0)))) encerrarEvento();
   }
 
-  for (const t of textos) { t.t -= dt; t.dy -= 26 * dt; }
+  for (const t of textos) { t.t -= dt; t.dy -= 26 * dt; if (t.seguir) { t.x = P.x; t.y = P.y; } }
   textos = textos.filter((t) => t.t > 0);
   for (const e of ilha.efeitos) e.t -= dt;
   ilha.efeitos = ilha.efeitos.filter((e) => e.t > 0);
@@ -667,6 +668,15 @@ function atualizarMob(m, dt, alvos) {
   if (m.animAtq) m.animAtq = Math.max(0, m.animAtq - dt);
 }
 
+// XP ganho subindo acima da cabeça do personagem
+const COR_XP = { combate: '#93c5fd', defesa: '#cbd5e1', mineracao: '#fdba74', forja: '#fca5a5', lenhador: '#86efac', pesca: '#67e8f9', cozinha: '#fde68a' };
+function textoXp(hab, qtd) {
+  if (!qtd || !P) return;
+  // empilha os textos de XP que saem ao mesmo tempo
+  const juntos = textos.filter((t) => t.xp && t.t > 0.75).length;
+  if (textos.length > 60) textos.shift();
+  textos.push({ x: P.x, y: P.y, dy: -30 - juntos * 17, txt: `+${fmt(qtd)} XP ${HABILIDADES[hab].ic}`, cor: COR_XP[hab] || '#93c5fd', t: 1.3, esc: 0.9, xp: true, seguir: true });
+}
 function texto(x, y, txt, cor, esc) {
   if (textos.length > 60) textos.shift();
   textos.push({ x, y, dy: 0, txt, cor, t: 1, esc: esc || 1 });
