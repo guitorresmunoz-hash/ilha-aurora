@@ -40,6 +40,9 @@ e viaje de barco para ilhas cada vez mais perigosas.
 - **Jogar junto no Wi-Fi:** sem internet e sem servidor. Um celular cria a sala (🌐) e os
   outros na mesma rede entram pela lista ou pelo IP. Monstros, eventos e viagens de barco
   são compartilhados, quem ajuda a derrotar um monstro ganha XP e drops, e tem chat.
+- **Som e música:** efeitos para golpes, magias, flechas, coleta, moedas, drops, nível, forja e eventos,
+  e música ambiente que muda por ilha, à noite e no Abismo. Tudo gerado no próprio jogo, sem arquivos
+  de áudio. O botão 🔊 liga e desliga.
 - **Visual aconchegante:** ciclo de dia e noite, pôr do sol, lampiões e fogueira acesos,
   vaga-lumes, árvores balançando, flores e personagens no estilo chibi.
 - **Forja:** cria equipamentos a partir dos materiais. Cada item tem raridade
@@ -54,7 +57,7 @@ e viaje de barco para ilhas cada vez mais perigosas.
 
 - Toque no chão para andar, num monstro para atacar e numa árvore, rocha ou cardume para coletar.
 - 🎒 mochila e equipamento · 📜 habilidades e atributos · 🧪 comer/poção · botão grande: habilidade da classe.
-- 🌐 jogar junto no mesmo Wi-Fi · 💬 conversar com o grupo.
+- 🔊 som ligado/desligado · 🌐 jogar junto no mesmo Wi-Fi · 💬 conversar com o grupo.
 - A 🔨 Forja, o 💰 Mercador, o ⛵ Barco e o NPC de missões ficam perto da doca de cada ilha.
 
 ## Organização do projeto
@@ -66,6 +69,7 @@ e viaje de barco para ilhas cada vez mais perigosas.
 | `app/src/main/assets/www/js/mundo.js` | Geração das ilhas, mapa isométrico e caminhos |
 | `app/src/main/assets/www/js/jogo.js` | Personagem, atributos, combate, coleta e eventos |
 | `app/src/main/assets/www/js/abismo.js` | Abismo da Aurora: andares, escala dos monstros e portal |
+| `app/src/main/assets/www/js/som.js` | Efeitos sonoros e música ambiente (Web Audio) |
 | `app/src/main/assets/www/js/missoes.js` | NPCs, missões de cada ilha, diário e caçadas repetíveis |
 | `app/src/main/assets/www/js/visual.js` | Desenho, dia e noite, luzes e partículas |
 | `app/src/main/assets/www/js/rede.js` | Multijogador no Wi-Fi (sala, sincronia dos monstros, chat) |

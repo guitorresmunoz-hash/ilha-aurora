@@ -259,6 +259,7 @@ function cozinhar(rec, qtd) {
     if (Math.random() < chanceQueimar(rec)) { addMat('queimado', 1); queimou++; ganharXp('cozinha', Math.round(rec.xp * 0.3)); }
     else { addMat(rec.pronto, 1); ok++; ganharXp('cozinha', rec.xp); progressoMissao('cozinhar'); }
   }
+  tocarSom('fogo');
   log(`Cozinhou ${ok} ${MATERIAIS[rec.pronto].nome}${queimou ? `, queimou ${queimou}` : ''}.`, '#fdba74');
   redesenharPainel();
 }
@@ -308,6 +309,7 @@ function criar(tipo, tier) {
   if (espacoLivre() <= 0 && !Object.entries(b.receita).some(([m, q]) => qtdMat(m) === q)) { log('Mochila cheia!', '#f87171'); return; }
   if (forjando) return;
   for (const [m, q] of Object.entries(b.receita)) tirarMat(m, q);
+  tocarSom('forja');
   // tempo de forja: a Destreza deixa mais rápido
   const dur = (1.2 + tier * 0.9) / ATR.forjaVel;
   forjando = { nome: b.nome };
@@ -531,6 +533,8 @@ $('btHab').onclick = usarHabilidade;
 $('btAuto').onclick = alternarAuto;
 $('btRede').onclick = abrirRede;
 $('btChat').onclick = abrirChat;
+$('btSom').onclick = alternarSom;
+atualizarBotaoSom();
 $('chatFechar').onclick = fecharChat;
 $('chatEnviar').onclick = () => { enviarChat($('chatTxt').value); fecharChat(); };
 $('chatTxt').addEventListener('keydown', (e) => { if (e.key === 'Enter') { enviarChat($('chatTxt').value); fecharChat(); } });
@@ -558,6 +562,7 @@ function laco(agora) {
   if (P && ilha) {
     if (rodando) atualizar(dt);
     atualizarRede(dt);
+    atualizarMusica();
     desenhar(agora);
     atualizarHUD();
   }

@@ -32,6 +32,7 @@ function corCeu() {
 function eNoite() { const f = ((P.relogio || 0) % CICLO) / CICLO; return f > 0.62 && f < 0.95; }
 
 function efeitoNivel() {
+  tocarSom('nivel');
   if (!P) return;
   const p = iso(P.x, P.y);
   for (let k = 0; k < 26; k++) {
