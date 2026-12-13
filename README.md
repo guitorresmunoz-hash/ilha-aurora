@@ -21,6 +21,11 @@ e viaje de barco para ilhas cada vez mais perigosas.
 - **3 ilhas:** Ilha da Alvorada (Nv 1–10), Ilha Brumosa (Nv 11–21) e Ilha Ígnea (Nv 22–32).
   Cada uma tem seus recursos, 3 monstros com drops próprios e um chefe. Vencer o chefe
   libera o barco para a próxima ilha.
+- **Missões e NPCs:** cada ilha tem um morador perto da doca (Vovô Tobias, Irmã Lume e Mestra Brasa)
+  com 7 missões em sequência: caçar, entregar materiais, forjar, cozinhar e derrotar o chefe. As
+  recompensas incluem ouro, XP, Cristais Aurora, equipamentos e pontos de atributo. Depois da última,
+  o NPC oferece caçadas repetíveis. O ❗ acima do NPC indica missão nova e o ❓ que dá para entregar.
+  No multijogador, quem ajuda a derrotar um monstro também avança a própria missão.
 - **Habilidades:** Combate, Defesa, Mineração, Forja, Lenhador, Pesca e Cozinha, cada uma com seu nível.
   Peixes são cozidos na fogueira da doca (com chance de queimar nos níveis baixos).
 - **Atributos:** cada nível em qualquer habilidade dá 1 ponto para Força, Agilidade, Destreza,
@@ -47,7 +52,7 @@ e viaje de barco para ilhas cada vez mais perigosas.
 - Toque no chão para andar, num monstro para atacar e numa árvore, rocha ou cardume para coletar.
 - 🎒 mochila e equipamento · 📜 habilidades e atributos · 🧪 comer/poção · botão grande: habilidade da classe.
 - 🌐 jogar junto no mesmo Wi-Fi · 💬 conversar com o grupo.
-- A 🔨 Forja, o 💰 Mercador e o ⛵ Barco ficam perto da doca de cada ilha.
+- A 🔨 Forja, o 💰 Mercador, o ⛵ Barco e o NPC de missões ficam perto da doca de cada ilha.
 
 ## Organização do projeto
 
@@ -57,6 +62,7 @@ e viaje de barco para ilhas cada vez mais perigosas.
 | `app/src/main/assets/www/js/itens.js` | Geração de itens, raridades, forja e reforja |
 | `app/src/main/assets/www/js/mundo.js` | Geração das ilhas, mapa isométrico e caminhos |
 | `app/src/main/assets/www/js/jogo.js` | Personagem, atributos, combate, coleta e eventos |
+| `app/src/main/assets/www/js/missoes.js` | NPCs, missões de cada ilha, diário e caçadas repetíveis |
 | `app/src/main/assets/www/js/visual.js` | Desenho, dia e noite, luzes e partículas |
 | `app/src/main/assets/www/js/rede.js` | Multijogador no Wi-Fi (sala, sincronia dos monstros, chat) |
 | `app/src/main/java/com/ilhaaurora/jogo/ServidorLan.java` | Servidor de sala que roda no celular do anfitrião |

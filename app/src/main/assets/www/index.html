@@ -48,6 +48,7 @@
   #btAuto b { font-size: 13px; letter-spacing: .5px; }
   #btAuto.on { background: #15803d; border-color: #86efac; box-shadow: 0 0 14px #4ade80aa, 0 3px 0 #14532d; animation: pulsar 1.4s infinite; }
   @keyframes pulsar { 50% { box-shadow: 0 0 22px #4ade80, 0 3px 0 #14532d; } }
+  #missaoHud { font-size: 12px; font-weight: 700; color: #fde68a; margin-top: 3px; text-shadow: 0 1px 2px #000; }
   #autoHud { font-size: 12px; font-weight: 700; color: #86efac; margin-top: 3px; text-shadow: 0 1px 2px #000; }
   #forjaBar { position: fixed; left: 16px; right: 16px; bottom: 24px; height: 30px; border-radius: 15px; background: #1c140f; border: 2px solid #8b5e3c;
     z-index: 12; display: none; overflow: hidden; }
@@ -118,6 +119,7 @@
   <div class="barra" style="height:5px;margin-top:5px"><div id="xpBar"></div></div>
   <div class="linha" style="justify-content:space-between"><div id="ilhaHud"></div><div id="eventoHud"></div></div>
   <div id="autoHud"></div>
+  <div id="missaoHud"></div>
   <div id="alvoHud"><div id="alvoNome"></div><div class="barra"><div id="alvoBar"></div></div></div>
 </div>
 <div id="log"></div>
@@ -157,6 +159,7 @@
 <script src="js/mundo.js"></script>
 <script src="js/rede.js"></script>
 <script src="js/jogo.js"></script>
+<script src="js/missoes.js"></script>
 <script src="js/visual.js"></script>
 <script src="js/interface.js"></script>
 </body>

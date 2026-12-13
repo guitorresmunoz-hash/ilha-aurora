@@ -68,6 +68,7 @@ function gerarIlha(idx) {
   colocarPredio('forja', doca.x - 3, doca.y - 1);
   colocarPredio('mercador', doca.x - 1, doca.y - 3);
   colocarPredio('fogueira', doca.x - 3, doca.y - 4);
+  colocarPredio('npc', doca.x + 1, doca.y - 3);
   // lampiões (decoração, não bloqueiam)
   ilha.decor = [];
   for (const [dx, dy] of [[-1, 0], [0, -1], [-2, -2], [-4, -2], [-2, -5]]) {
