@@ -145,6 +145,7 @@ function progressoMissao(tipo, id, qtd) {
     e.prog = Math.min(o.qtd, e.prog + (qtd || 1));
     if (e.prog >= o.qtd) {
       aviso(`📜 ${ms.nome}: completa!`, '#fde047');
+      tocarSom('missao');
       log(`Missão completa! Volte para ${NPCS[idx].nome} na ${ILHAS[idx].nome}.`, '#fde047');
     }
   }

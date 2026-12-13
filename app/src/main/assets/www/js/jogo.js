@@ -132,6 +132,7 @@ function tirarMat(id, qtd) {
 function addItem(item) {
   if (espacoLivre() <= 0) { log('Mochila cheia! Item perdido.', '#f87171'); return false; }
   P.inv.push({ item });
+  tocarSom('drop');
   return true;
 }
 
@@ -165,6 +166,7 @@ function entrarIlha(idx, naDoca) {
   const c = iso(P.x, P.y); cam.x = c.x; cam.y = c.y;
   if (rede.modo === 'host') enviarMundo();
   aviso(`${ilha.def.nome}`, ilha.def.abismo ? '#c4b5fd' : '#5eead4');
+  if (ilha.def.abismo) tocarSom('portal');
   if (ilha.def.abismo) log(`Você entrou no andar ${ilha.def.abismo} do Abismo da Aurora (nível ${ilha.def.nivel}). Vença o chefe para abrir o próximo.`, '#c4b5fd');
   else log(`Você chegou à ${ilha.def.nome} (níveis ${ilha.def.nivel}).`, '#5eead4');
 }
@@ -195,6 +197,7 @@ function iniciarEvento(dados) {
     for (const [i, j] of dados.c) evento.cristais.push(addRecurso(ilha, 'cristal', i, j));
     evento.mob = ilha.mobs.find((m) => m.mid === 'guardiao' && !m.morto) || null;
     aviso('✨ Uma Fenda Aurora se abriu! ✨', '#2dd4bf');
+  tocarSom('evento');
     log('EVENTO: uma Fenda Aurora se abriu na ilha! Cristais raros e o Guardião da Aurora apareceram.', '#2dd4bf');
     return;
   }
@@ -220,6 +223,7 @@ function iniciarEvento(dados) {
   evento.mob = criarMob({ mid: 'guardiao', x: evento.x, y: evento.y, evento: true }, defGuardiao());
   if (rede.modo === 'host') redeEnviar(dadosEvento());
   aviso('✨ Uma Fenda Aurora se abriu! ✨', '#2dd4bf');
+  tocarSom('evento');
   log('EVENTO: uma Fenda Aurora se abriu na ilha! Cristais raros e o Guardião da Aurora apareceram.', '#2dd4bf');
 }
 function removerRecurso(o) {
@@ -252,6 +256,7 @@ function danoCausado(base, def) {
 function ferirMob(m, base) {
   if (m.morto) return;
   const { d, crit } = danoCausado(base, m.d.def);
+  tocarSom(crit ? 'critico' : 'acerto');
   texto(m.x, m.y, crit ? d + '!' : d, crit ? '#fde047' : '#fff', m.chefe ? 2 : 1);
   if (rede.modo === 'cliente') { // quem decide é o anfitrião
     m.hp = Math.max(0, m.hp - d); m.flash = 0.12;
@@ -273,6 +278,7 @@ function aplicarDano(m, d, quem) {
 }
 function matarMob(m) {
   m.morto = true; m.volta = m.chefe ? 180 : 25;
+  tocarSom('morteMob');
   if (P.alvo && P.alvo.m === m) P.alvo = null;
   const ids = m.contrib ? [...m.contrib] : [meuId()];
   m.contrib = null;
@@ -287,6 +293,7 @@ function recompensas(m) {
   const ouro = rndInt(d.ouro[0], d.ouro[1]);
   P.ouro += ouro;
   texto(m.x, m.y - 0.5, `+${ouro} 🪙`, '#fbbf24');
+  tocarSom('moeda');
   const tier = d.tier || ilha.def.tier;
   // drop específico do monstro
   if (d.evento) {
@@ -324,6 +331,7 @@ function atacar(m, mult, area, centro) {
     for (const o of ilha.mobs) if (!o.morto && Math.hypot(o.x - c.x, o.y - c.y) < area) ferirMob(o, base);
     return;
   }
+  tocarSom(cls.projetil || 'espada');
   if (cls.projetil) projeteis.push({ x: P.x, y: P.y, alvo: m, dano: base, tipo: cls.projetil, vel: 12 });
   else ferirMob(m, base);
 }
@@ -341,6 +349,7 @@ function usarHabilidade() {
   P.cdHab = hb.cd * ATR.cdHab;
   const centro = hb.emVolta ? { x: P.x, y: P.y } : { x: alvo.x, y: alvo.y };
   atacar(alvo, hb.mult, hb.raio, centro);
+  tocarSom('habilidade');
   ilha.efeitos.push({ tipo: P.classe, x: centro.x, y: centro.y, t: 0.5, r: hb.raio });
   if (rede.modo) redeEnviar({ t: 'efeito', tipo: P.classe, x: centro.x, y: centro.y, r: hb.raio, i: ilha.idx });
   if (alvo && !P.alvo) P.alvo = { m: alvo };
@@ -368,6 +377,7 @@ function morrer() {
   P.ouro -= perda;
   log(`Você caiu! Perdeu ${perda} de ouro e voltou para a doca.`, '#f87171');
   aviso('Você caiu!', '#f87171');
+  tocarSom('queda');
   P.x = ilha.doca.x + 0.5; P.y = ilha.doca.y + 0.5;
   P.hp = ATR.vidaMax; P.caminho = []; P.alvo = null; P.coleta = null;
   desligarAuto('🤖 Auto desligado porque você caiu.');
@@ -523,6 +533,7 @@ function atualizar(dt) {
           texto(o.x + 0.5, o.y + 0.5, `+1 ${MATERIAIS[d.item].ic}`, '#a7f3d0');
           ganharXp(d.hab, d.xp);
           progressoMissao('coletar', d.item);
+          tocarSom(d.forma === 'arvore' ? 'madeira' : d.forma === 'pesca' ? 'agua' : 'pedra'); tocarSom('coleta');
           if (d.forma !== 'pesca') o.cargas--;
           if (o.cargas <= 0) { o.volta = d.evento ? 1e9 : 30; P.alvo = null; P.coleta = null; }
         } else { P.alvo = null; P.coleta = null; desligarAuto('🤖 Auto parou: mochila cheia.'); }
@@ -611,6 +622,7 @@ function levarDano(bruto) {
   if (P.hp <= 0) return;
   const d = Math.max(1, Math.round(bruto * rnd(0.85, 1.15) * (100 / (100 + ATR.defesa * 2))));
   P.hp -= d; P.semDano = 0; P.tremor = 0.15;
+  tocarSom('dor');
   texto(P.x, P.y, '-' + d, '#f87171');
   ganharXp('defesa', Math.max(1, Math.round(d * 0.5)));
   if (P.hp <= 0) morrer();
