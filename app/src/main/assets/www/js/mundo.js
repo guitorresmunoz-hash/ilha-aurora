@@ -138,7 +138,27 @@ function gerarIlha(idx) {
     }
   });
   ilha.spawns.push({ mid: def.chefe, x: chefe.x + 0.5, y: chefe.y + 0.5, chefe: true, def: def.defs && def.defs[def.chefe] });
+  gerarEnfeites(ilha);
   return ilha;
+}
+
+// arbustos, capim alto, cogumelos e pedrinhas: só enfeite, não bloqueiam
+function gerarEnfeites(ilha) {
+  const N = ilha.N, r = rngSemente(ilha.def.semente + 99), n = ruido(N, 6, r);
+  ilha.enfeites = [];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    if (!andavel(ilha, i, j) || (ilha.trilha && ilha.trilha[j * N + i])) continue;
+    if (Math.hypot(i - ilha.doca.x, j - ilha.doca.y) < 3) continue;
+    const t = ilha.terreno[j * N + i], v = n(i, j), q = r();
+    let tipo = null;
+    if (t === GRAMA) {
+      if (q < 0.05 + v * 0.06) tipo = 'arbusto';
+      else if (q < 0.13 + v * 0.1) tipo = 'capim';
+      else if (q < 0.16) tipo = 'cogumelo';
+      else if (q < 0.18) tipo = 'pedrinha';
+    } else if (q < 0.06) tipo = r() < 0.5 ? 'pedrinha' : 'concha';
+    if (tipo) ilha.enfeites.push({ tipo, x: i + 0.25 + r() * 0.5, y: j + 0.25 + r() * 0.5, v: r() });
+  }
 }
 
 function addRecurso(ilha, rid, i, j) {
@@ -265,22 +285,61 @@ function prerenderChao(ilha) {
     losango(p.x + ox, p.y, rgb(cor.agua.map((v) => Math.min(255, v * f + (d < 1.6 ? 25 : 0)))));
     if (d < 1.5) ilha.costa.push({ x: i, y: j, f: r() * 6 });
   }
-  // terra: lateral (barranco) + topo com variação suave de cor
+  // terra: penhascos nas bordas viradas para a câmera + topo com cor suave
+  const nCor = ruido(N, 6, rngSemente(ilha.def.semente + 11)), nFino = ruido(N, 2.5, rngSemente(ilha.def.semente + 12));
+  const hex = (h) => { const v = parseInt(h.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+  const mix = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
+  const esc = (a, f) => a.map((v) => Math.min(255, v * f));
+  const gA = hex(cor.grama[0]), gB = hex(cor.grama[1]), areia = hex(cor.areia), borda = hex(cor.borda);
+  const ALT = 18;
+  const agua = (i, j) => !ilha.terra(i, j);
   for (let s = 0; s < 2 * N; s++) for (let i = 0; i <= s; i++) {
     const j = s - i;
     if (i >= N || j >= N) continue;
     const t = ilha.terreno[j * N + i];
     if (t === AGUA) continue;
     const p = iso(i, j), sx = p.x + ox, sy = p.y;
-    losango(sx, sy + 12, cor.borda);
-    losango(sx, sy + 6, cor.borda);
-    let base = t === AREIA ? cor.areia : cor.grama[(i + j) & 1];
-    if (ilha.trilha && ilha.trilha[j * N + i]) base = '#c9a46b';
-    losango(sx, sy, base);
-    // leve variação de luz para não ficar "quadriculado"
-    g.fillStyle = `rgba(255,255,230,${(r() * 0.06).toFixed(3)})`;
-    losango(sx, sy, g.fillStyle, 0.9);
+    // penhasco: face esquerda (vizinho j+1 é água) e direita (vizinho i+1 é água)
+    const faceE = agua(i, j + 1), faceD = agua(i + 1, j);
+    const L = [sx - TW / 2, sy + TH / 2], B = [sx, sy + TH], R = [sx + TW / 2, sy + TH / 2];
+    const face = (a2, b2, c) => {
+      g.fillStyle = rgb(c);
+      g.beginPath(); g.moveTo(a2[0], a2[1]); g.lineTo(b2[0], b2[1]); g.lineTo(b2[0], b2[1] + ALT); g.lineTo(a2[0], a2[1] + ALT); g.closePath(); g.fill();
+      // camadas de rocha e linha d'água
+      g.strokeStyle = rgb(esc(c, 0.8)); g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(a2[0], a2[1] + ALT * 0.45); g.lineTo(b2[0], b2[1] + ALT * 0.45); g.stroke();
+      g.fillStyle = rgb(esc(c, 0.65)); g.beginPath(); g.moveTo(a2[0], a2[1] + ALT - 4); g.lineTo(b2[0], b2[1] + ALT - 4); g.lineTo(b2[0], b2[1] + ALT); g.lineTo(a2[0], a2[1] + ALT); g.closePath(); g.fill();
+    };
+    if (faceE) face(L, B, esc(borda, 0.85));
+    if (faceD) face(B, R, borda);
+    if (faceE || faceD) { g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 2; g.beginPath(); if (faceE) { g.moveTo(L[0], L[1] + ALT); g.lineTo(B[0], B[1] + ALT); } if (faceD) { g.moveTo(B[0], B[1] + ALT); g.lineTo(R[0], R[1] + ALT); } g.stroke(); }
+    // topo
+    let base;
+    if (ilha.trilha && ilha.trilha[j * N + i]) base = mix([201, 164, 107], [184, 146, 92], nFino(i, j));
+    else if (t === AREIA) base = esc(areia, 0.96 + nFino(i, j) * 0.08);
+    else {
+      base = mix(gA, gB, Math.min(1, Math.max(0, nCor(i, j) * 1.6 - 0.3)));
+      base = esc(base, 0.93 + nFino(i, j) * 0.12);
+      // grama mais clara perto da areia
+      if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => ilha.terreno[(j + dy) * N + i + dx] === AREIA)) base = mix(base, areia, 0.25);
+    }
+    losango(sx, sy, rgb(base), 1.03);
+    // borda iluminada no topo dos penhascos
+    if (faceE || faceD) {
+      g.strokeStyle = 'rgba(255,255,230,0.25)'; g.lineWidth = 2; g.beginPath();
+      if (faceE) { g.moveTo(L[0], L[1]); g.lineTo(B[0], B[1]); }
+      if (faceD) { g.moveTo(B[0], B[1]); g.lineTo(R[0], R[1]); }
+      g.stroke();
+    }
   }
+  // sombra suave (oclusão) embaixo de árvores, rochas e prédios
+  const ao = (x, y, rx) => {
+    const p = iso(x + 0.5, y + 0.5), gr = g.createRadialGradient(p.x + ox, p.y, 2, p.x + ox, p.y, rx);
+    gr.addColorStop(0, 'rgba(20,30,10,0.28)'); gr.addColorStop(1, 'rgba(20,30,10,0)');
+    g.fillStyle = gr; g.beginPath(); g.ellipse(p.x + ox, p.y, rx, rx / 2, 0, 0, Math.PI * 2); g.fill();
+  };
+  for (const o of ilha.recursos) if (o.forma === 'arvore') ao(o.x, o.y, 34); else if (o.forma === 'rocha') ao(o.x, o.y, 24);
+  for (const pr of ilha.predios) if (pr.tipo !== 'barco') ao(pr.x, pr.y, 44);
   // detalhes: flores, tufos, pedrinhas, conchas
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const t = ilha.terreno[j * N + i];
