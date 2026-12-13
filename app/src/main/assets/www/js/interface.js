@@ -27,7 +27,7 @@ function aviso(txt, cor) {
 // ----- HUD -----
 function atualizarHUD() {
   const c = P.hab.combate;
-  $('nivelHud').textContent = 'Nv ' + c.nv;
+  $('nivelHud').innerHTML = `<span style="font-size:9px">Nv</span><b style="font-size:15px">${c.nv}</b>`;
   $('hpBar').style.width = Math.max(0, (P.hp / ATR.vidaMax) * 100) + '%';
   $('hpTxt').textContent = `${Math.max(0, Math.ceil(P.hp))} / ${ATR.vidaMax}`;
   $('xpBar').style.width = (c.xp / xpPara(c.nv)) * 100 + '%';
@@ -107,7 +107,7 @@ function renderMochila(corpo, pa) {
     P.inv.forEach((e, i) => {
       const s = el('div', '', 'slot' + (pa.sel === i ? ' sel' : ''));
       if (e.mat) { s.innerHTML = `${MATERIAIS[e.mat].ic}<small>${e.qtd}</small>`; }
-      else { s.innerHTML = iconeItem(e.item); s.style.borderColor = corItem(e.item); }
+      else { s.innerHTML = iconeItem(e.item); s.style.borderColor = corItem(e.item); if (e.item.raridade >= 1) { s.classList.add('rar'); s.style.setProperty('--rar', corItem(e.item) + '88'); } }
       s.onclick = () => { pa.sel = i; redesenharPainel(); };
       g.appendChild(s);
     });
@@ -513,7 +513,7 @@ function iniciarJogo(p) {
   if (P.hp <= 0) P.hp = ATR.vidaMax;
   P.caminho = []; P.alvo = null;
   $('telaInicio').classList.remove('ativa');
-  for (const id of ['hud', 'log']) $(id).style.display = 'block';
+  $('hud').style.display = 'block'; $('log').style.display = 'flex';
   $('acoes').style.display = 'flex';
   $('lado').style.display = 'flex';
   $('habIc').textContent = CLASSES[P.classe].habilidade.ic;

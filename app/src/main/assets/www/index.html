@@ -106,6 +106,59 @@
   #aviso { position: fixed; top: 30%; left: 0; right: 0; text-align: center; font-size: 22px; font-weight: 900; z-index: 4;
     pointer-events: none; text-shadow: 0 2px 4px #000, 0 0 10px #000; opacity: 0; transition: opacity .4s; padding: 0 20px; }
 </style>
+<style>
+  /* ===== Interface estilo RPG (camada visual) ===== */
+  :root { --madeira: #5b3a26; --madeira-esc: #2a1a10; --ouro: #f5c04a; --ouro-esc: #a16207; --couro: #33251b; --pergaminho: #f3e6c8; }
+  button { background: linear-gradient(#fbbf24, #f59e0b 55%, #d97706); border: 1px solid #fde68a66; text-shadow: 0 1px 0 #fde68a88; }
+  button.sec { background: linear-gradient(#6b4a35, #4a3122); border: 1px solid #8b5e3c; text-shadow: none; }
+
+  /* HUD em moldura */
+  #hud { padding: 8px 10px 4px; background: linear-gradient(#1c120cee, #1c120c00 100%); }
+  #hud > .linha:first-child { background: linear-gradient(#3d2a1ce6, #2a1c12e6); border: 2px solid var(--madeira); border-radius: 14px;
+    padding: 5px 8px; box-shadow: 0 3px 0 var(--madeira-esc), inset 0 1px 0 #ffffff1a; }
+  #nivelHud { background: radial-gradient(circle at 35% 30%, #fde68a, #d97706 70%); color: #3b1d0a; border-radius: 50%; width: 38px; height: 38px;
+    min-width: 38px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; line-height: 1; text-align: center;
+    border: 2px solid #78350f; box-shadow: 0 0 10px #fbbf2466; }
+  .barra { border: 1.5px solid #1a100a; box-shadow: inset 0 2px 3px #0008; background: #24170f; }
+  .barra > div { position: relative; transition: width .25s; }
+  .barra > div::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 45%; background: linear-gradient(#ffffff55, #ffffff00); border-radius: 8px 8px 0 0; }
+  #hpBar { background: linear-gradient(90deg, #991b1b, #dc2626 45%, #f87171); }
+  #xpBar { background: linear-gradient(90deg, #1d4ed8, #60a5fa); box-shadow: 0 0 6px #60a5fa; }
+  #ouroHud { background: #00000040; border-radius: 10px; padding: 3px 8px; border: 1px solid #fbbf2455; }
+  #ilhaHud, #missaoHud, #autoHud, #eventoHud { text-shadow: 0 1px 2px #000, 0 0 4px #000; }
+  #alvoHud { background: #1c120cd9; border: 2px solid #7f1d1d; border-radius: 12px; padding: 4px 10px 6px; color: #fecaca; }
+
+  /* botões de ação com moldura de madeira e aro dourado */
+  .bt { background: radial-gradient(circle at 50% 30%, #7a5034, #4a2e1c 75%); border: 2px solid #c08a4a;
+    box-shadow: 0 3px 0 var(--madeira-esc), 0 0 0 2px #2a1a10, inset 0 2px 0 #ffffff26, inset 0 -3px 6px #0006; }
+  .bt:active { transform: translateY(2px) scale(.96); }
+  #btHab { background: radial-gradient(circle at 50% 30%, #c2410c, #7c2d12 70%); border-color: var(--ouro); box-shadow: 0 0 14px #f9731655, 0 3px 0 #431407, 0 0 0 2px #2a1a10; }
+  #log div { background: #0000004d; display: inline-block; padding: 1px 7px; border-radius: 6px; margin-right: 30%; }
+  #log { display: none; flex-direction: column; align-items: flex-start; }
+
+  /* painéis */
+  .tela#painel { background: radial-gradient(circle at 50% 0%, #3a281c, #1e140e 70%); animation: entrar .18s ease-out; }
+  @keyframes entrar { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+  .topo { background: linear-gradient(#4a3122, #2f1f15); border-bottom: 3px solid var(--ouro-esc); box-shadow: 0 2px 0 #00000066; }
+  .topo h2 { color: var(--ouro); text-shadow: 0 2px 0 #3b1d0a, 0 0 10px #f59e0b55; letter-spacing: .5px; }
+  .abas button { border: 1px solid #5b4130; }
+  .abas button.on { background: linear-gradient(#fbbf24, #d97706); box-shadow: 0 0 10px #f59e0b55; }
+  .cartao { background: linear-gradient(#3a2a1e, #2c1f16); border: 1px solid #6b4a35; box-shadow: inset 0 1px 0 #ffffff12, 0 2px 0 #00000055; }
+  .lin { background: linear-gradient(90deg, #3a2a1e, #2f2218); border: 1px solid #4a3526; }
+  .lin .ic { background: radial-gradient(circle, #4a3526, #241810); border: 2px solid #6b4a35; border-radius: 10px; height: 38px; width: 38px;
+    display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .slot { background: radial-gradient(circle at 50% 35%, #45321f, #241810); box-shadow: inset 0 2px 4px #0008; }
+  .slot.rar { box-shadow: inset 0 0 12px var(--rar), 0 0 6px var(--rar); }
+  .slot.sel { outline: 2px solid var(--ouro); transform: scale(1.06); }
+  .itnome { text-shadow: 0 1px 0 #000; }
+
+  /* tela inicial */
+  #telaInicio { background: radial-gradient(circle at 50% 20%, #2a8f7d 0%, #1f4b44 35%, #1c130e 80%); }
+  #telaInicio h1 { animation: flutuar 3s ease-in-out infinite; }
+  @keyframes flutuar { 50% { transform: translateY(-6px); text-shadow: 0 0 34px #2dd4bfcc, 0 4px 0 #134e4a; } }
+  .classe { background: linear-gradient(#45311f, #33241a); border: 2px solid #5b4130; }
+  .classe.on { border-color: #5eead4; box-shadow: 0 0 14px #2dd4bf66; }
+</style>
 </head>
 <body>
 <canvas id="c"></canvas>
