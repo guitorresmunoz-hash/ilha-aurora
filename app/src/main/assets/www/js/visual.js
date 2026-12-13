@@ -172,6 +172,7 @@ function desenhar(tr) {
   const dentro = (x, y) => { const p = iso(x, y); return visivel(p.x, p.y + 30); };
   for (const o of ilha.recursos) if (dentro(o.x + 0.5, o.y + 0.5)) lista.push({ z: o.x + o.y + 1, f: () => desenharRecurso(o, tr) });
   for (const pr of ilha.predios) if (dentro(pr.x + 0.5, pr.y + 0.5)) lista.push({ z: pr.x + pr.y + 1, f: () => desenharPredio(pr, tr) });
+  for (const e of ilha.enfeites || []) if (dentro(e.x, e.y)) lista.push({ z: e.x + e.y - 0.2, f: () => desenharEnfeite(e, tr) });
   for (const d of ilha.decor || []) if (dentro(d.x + 0.5, d.y + 0.5)) lista.push({ z: d.x + d.y + 1, f: () => desenharLampiao(d, tr) });
   for (const m of ilha.mobs) if (!m.morto && dentro(m.x, m.y)) lista.push({ z: m.x + m.y, f: () => desenharMob(m, tr) });
   lista.push({ z: P.x + P.y, f: () => desenharJogador(tr) });
@@ -347,6 +348,45 @@ function desenharRecurso(o, tr) {
   if (sel && P.coleta) {
     ctx.fillStyle = 'rgba(40,25,20,.7)'; ctx.fillRect(p.x - 19, p.y - 56, 38, 7);
     ctx.fillStyle = '#86efac'; ctx.fillRect(p.x - 18, p.y - 55, 36 * P.coleta.p, 5);
+  }
+}
+// enfeites do chão (não bloqueiam)
+function desenharEnfeite(e, tr) {
+  const p = iso(e.x, e.y), cor = ilha.def.cores, ab = !!ilha.def.abismo;
+  const vento = Math.sin(tr / 900 + e.v * 9) * 2;
+  if (e.tipo === 'arbusto') {
+    const c = cor.grama[0], esc = sombraCor(c, 0.7), cla = sombraCor(c, 1.18);
+    sombra(p.x, p.y, 11);
+    const bolas = [[-7, -6, 7], [6, -6, 7], [0, -11, 8]];
+    ctx.fillStyle = esc; ctx.beginPath(); for (const [bx, by, br] of bolas) { ctx.moveTo(p.x + bx + br, p.y + by); ctx.arc(p.x + bx + vento * 0.3, p.y + by, br, 0, Math.PI * 2); } ctx.fill(); contornar(1.5);
+    ctx.fillStyle = sombraCor(c, 0.88); for (const [bx, by, br] of bolas) { ctx.beginPath(); ctx.arc(p.x + bx + vento * 0.3, p.y + by, br - 1, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = cla; ctx.beginPath(); ctx.arc(p.x - 2 + vento * 0.3, p.y - 14, 4, 0, Math.PI * 2); ctx.fill();
+    if (e.v > 0.6) { // florzinhas ou frutinhas
+      ctx.fillStyle = cor.flores[(e.v * 10 | 0) % cor.flores.length];
+      for (const [fx, fy] of [[-6, -9], [5, -12], [1, -5]]) { ctx.beginPath(); ctx.arc(p.x + fx + vento * 0.3, p.y + fy, 1.8, 0, Math.PI * 2); ctx.fill(); }
+    }
+  } else if (e.tipo === 'capim') {
+    ctx.strokeStyle = sombraCor(cor.grama[0], 0.72); ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+    for (let k = -2; k <= 2; k++) {
+      const h = 9 + ((k + 2) * 37 * e.v % 5);
+      ctx.beginPath(); ctx.moveTo(p.x + k * 2.5, p.y); ctx.quadraticCurveTo(p.x + k * 3, p.y - h * 0.6, p.x + k * 3.5 + vento * (1 + Math.abs(k) * 0.3), p.y - h); ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+  } else if (e.tipo === 'cogumelo') {
+    const chapeu = ab ? '#a78bfa' : e.v > 0.5 ? '#ef4444' : '#d97706';
+    for (const [dx, s] of [[0, 1], [6, 0.7]]) {
+      ctx.fillStyle = '#fef3c7'; ctx.fillRect(p.x + dx - 1.5 * s, p.y - 6 * s, 3 * s, 6 * s);
+      ctx.fillStyle = chapeu; ctx.beginPath(); ctx.ellipse(p.x + dx, p.y - 6 * s, 5 * s, 3.5 * s, 0, Math.PI, 0); ctx.fill(); contornar(1);
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x + dx - 1.5 * s, p.y - 7.5 * s, 0.9 * s, 0, Math.PI * 2); ctx.fill();
+    }
+    if (ab || escuridao > 0.35) { ctx.fillStyle = `rgba(196,181,253,${0.25 + Math.sin(tr / 400 + e.v * 9) * 0.15})`; ctx.beginPath(); ctx.arc(p.x + 2, p.y - 6, 9, 0, Math.PI * 2); ctx.fill(); }
+  } else if (e.tipo === 'pedrinha') {
+    ctx.fillStyle = '#9ca3af'; ctx.beginPath(); ctx.ellipse(p.x, p.y - 2, 5, 3.2, 0, 0, Math.PI * 2); ctx.fill(); contornar(1);
+    ctx.fillStyle = '#d1d5db'; ctx.beginPath(); ctx.ellipse(p.x - 1.5, p.y - 3, 2, 1.2, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#6b7280'; ctx.beginPath(); ctx.ellipse(p.x + 6, p.y, 2.8, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+  } else if (e.tipo === 'concha') {
+    ctx.fillStyle = e.v > 0.5 ? '#fecdd3' : '#fff7ed';
+    ctx.beginPath(); ctx.moveTo(p.x - 4, p.y); ctx.quadraticCurveTo(p.x, p.y - 7, p.x + 4, p.y); ctx.closePath(); ctx.fill(); contornar(1);
   }
 }
 function sombraCor(hex, f) {
