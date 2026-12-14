@@ -293,6 +293,17 @@ function desenhar(tr) {
   }
   lista.sort((a, b) => a.z - b.z);
   for (const it of lista) it.f();
+  // prédio selecionado: destaque e aviso para tocar de novo
+  if (predioSel) {
+    const q = iso(predioSel.p.x + 0.5, predioSel.p.y + 0.5), pu = 1 + Math.sin(tr / 160) * 0.08;
+    ctx.strokeStyle = `rgba(253,224,71,${(0.6 + Math.sin(tr / 160) * 0.3).toFixed(3)})`; ctx.lineWidth = 3; ctx.setLineDash([8, 5]);
+    ctx.beginPath(); ctx.ellipse(q.x, q.y + 4, 36 * pu, 18 * pu, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    ctx.font = '800 12px system-ui, sans-serif'; ctx.textAlign = 'center';
+    const txt = '👆 Toque de novo para abrir', w = ctx.measureText(txt).width + 16;
+    ctx.fillStyle = 'rgba(120,53,15,.92)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(q.x - w / 2, q.y + 26, w, 20, 10) : ctx.rect(q.x - w / 2, q.y + 26, w, 20); ctx.fill();
+    ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#fef3c7'; ctx.fillText(txt, q.x, q.y + 40);
+  }
 
   // projéteis
   for (const p of projeteis) {

@@ -25,6 +25,7 @@ let rodando = false;
 let tempoIlha = 0, proxEvento = 0, evento = null;
 let textos = [], projeteis = [], marcaToque = null;
 let cam = { x: 0, y: 0 };
+let predioSel = null; // prédio tocado uma vez, esperando o 2º toque
 
 // ---------------------------------------------------------------------
 //  Personagem
@@ -162,7 +163,7 @@ function entrarIlha(idx, naDoca) {
   if (naDoca || !andavel(ilha, Math.floor(P.x), Math.floor(P.y))) { P.x = ilha.doca.x + 0.5; P.y = ilha.doca.y + 0.5; }
   for (const s of ilha.spawns) criarMob(s);
   tempoIlha = 0; proxEvento = 150; evento = null;
-  P.caminho = []; P.alvo = null; P.coleta = null;
+  P.caminho = []; P.alvo = null; P.coleta = null; predioSel = null;
   projeteis = []; textos = [];
   const c = iso(P.x, P.y); cam.x = c.x; cam.y = c.y;
   if (rede.modo === 'host') enviarMundo();
@@ -575,6 +576,7 @@ function atualizar(dt) {
   textos = textos.filter((t) => t.t > 0);
   for (const e of ilha.efeitos) e.t -= dt;
   ilha.efeitos = ilha.efeitos.filter((e) => e.t > 0);
+  if (predioSel) { predioSel.t -= dt; if (predioSel.t <= 0) predioSel = null; }
   if (marcaToque) { marcaToque.t -= dt; if (marcaToque.t <= 0) marcaToque = null; }
   atualizarVisual(dt);
 
@@ -708,7 +710,15 @@ function tocar(sx, sy) {
     if (d < 40 && d < md + 10) { md = d; obj = { p: pr }; }
   }
   if (obj && obj.o) { ordemRecurso(obj.o); return; }
-  if (obj && obj.p) { ordemPredio(obj.p); return; }
+  if (obj && obj.p) {
+    // 1º toque só seleciona (evita abrir sem querer ao fugir); 2º toque abre
+    if (predioSel && predioSel.p === obj.p && predioSel.t > 0) { predioSel = null; ordemPredio(obj.p); return; }
+    predioSel = { p: obj.p, t: 4 };
+    P.alvo = null; P.coleta = null;
+    tocarSom('botao');
+    return;
+  }
+  predioSel = null;
   // 3) chão
   const t = deIso(w.x, w.y), i = Math.floor(t.x), j = Math.floor(t.y);
   if (andavel(ilha, i, j)) {
