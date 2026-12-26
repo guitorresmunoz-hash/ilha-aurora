@@ -27,7 +27,7 @@ function aviso(txt, cor) {
 // ----- HUD -----
 function atualizarHUD() {
   const c = P.hab.combate;
-  $('nivelHud').innerHTML = `<span style="font-size:9px">Nv</span><b style="font-size:15px">${c.nv}</b>`;
+  $('nivelHud').innerHTML = `<span style="font-size:11px">NV</span><b style="font-size:20px;font-weight:400">${c.nv}</b>`;
   $('hpBar').style.width = Math.max(0, (P.hp / ATR.vidaMax) * 100) + '%';
   $('hpTxt').textContent = `${Math.max(0, Math.ceil(P.hp))} / ${ATR.vidaMax}`;
   $('xpBar').style.width = (c.xp / xpPara(c.nv)) * 100 + '%';
@@ -79,6 +79,7 @@ function redesenharPainel() {
   const rolagem = corpo.scrollTop;
   corpo.innerHTML = '';
   pa.render(corpo, pa);
+  corpo.querySelectorAll('.slot, .lin .ic').forEach(pixelarIcone);
   corpo.scrollTop = rolagem;
 }
 function fecharPainel() {
@@ -89,6 +90,29 @@ function fecharPainel() {
   salvar();
 }
 $('btFechar').onclick = fecharPainel;
+
+// troca o emoji de um elemento por uma versão em pixel art
+const cacheIcone = {};
+function iconePixel(txt) {
+  if (cacheIcone[txt]) return cacheIcone[txt];
+  const n = 22, a = document.createElement('canvas'), g = a.getContext('2d', { willReadFrequently: true });
+  a.width = a.height = n; g.font = '18px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, n / 2, n / 2 + 1);
+  const im = g.getImageData(0, 0, n, n), d = im.data, op = (x, y) => x >= 0 && y >= 0 && x < n && y < n && d[(y * n + x) * 4 + 3] > 110;
+  const o = new Uint8ClampedArray(d.length);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const k = (y * n + x) * 4;
+    if (op(x, y)) { for (let c = 0; c < 3; c++) o[k + c] = Math.round(d[k + c] / 28) * 28; o[k + 3] = 255; }
+    else if (op(x - 1, y) || op(x + 1, y) || op(x, y - 1) || op(x, y + 1)) { o[k] = 8; o[k + 1] = 12; o[k + 2] = 36; o[k + 3] = 255; } // contorno
+  }
+  im.data.set(o); g.putImageData(im, 0, 0);
+  return (cacheIcone[txt] = a.toDataURL());
+}
+function pixelarIcone(e) {
+  const no = [...e.childNodes].find((x) => x.nodeType === 3 && x.textContent.trim());
+  if (!no || no.textContent.trim() === '·') return;
+  const img = document.createElement('img'); img.className = 'icPx'; img.alt = no.textContent.trim(); img.src = iconePixel(img.alt);
+  no.replaceWith(img);
+}
 
 function el(tag, html, cls) { const e = document.createElement(tag); if (html !== undefined) e.innerHTML = html; if (cls) e.className = cls; return e; }
 function botao(txt, fn, sec, desab) { const b = el('button', txt); if (sec) b.className = 'sec'; b.onclick = fn; if (desab) b.disabled = true; return b; }
@@ -178,7 +202,7 @@ function abrirPersonagem() {
         const d = ATRIBUTOS[k];
         const l = el('div', `<div class="ic">${d.ic}</div><div class="info"><b>${d.nome}</b> <span class="peq">${d.sigla}</span>
           <span style="float:right;font-size:18px;font-weight:800">${P.atr[k]}</span><div class="peq">${d.desc}</div></div>`, 'lin');
-        if (k === ATRIB_CLASSE[P.classe]) l.style.border = '1px solid #f59e0b55';
+        if (k === ATRIB_CLASSE[P.classe]) l.style.border = '1px solid #8a4dff88';
         const mais = botao('+', () => { if (P.pontos > 0) { P.pontos--; P.atr[k]++; recalcular(); redesenharPainel(); } }, false, !(P.pontos > 0));
         mais.style.padding = '8px 14px'; mais.style.fontSize = '18px';
         l.appendChild(mais);
@@ -202,7 +226,7 @@ function abrirPersonagem() {
         const d = P.hab[h], pct = (d.xp / xpPara(d.nv)) * 100;
         total += d.nv;
         const l = el('div', `<div class="ic">${HABILIDADES[h].ic}</div><div class="info"><b>${HABILIDADES[h].nome}</b> · Nv ${d.nv}
-          <div class="barra" style="height:8px;margin-top:4px"><div style="width:${pct}%;background:#3b82f6"></div></div>
+          <div class="barra" style="height:8px;margin-top:4px"><div style="width:${pct}%;background:#7a3fe8"></div></div>
           <div class="peq">${fmt(d.xp)} / ${fmt(xpPara(d.nv))} XP · ${HABILIDADES[h].desc}</div></div>`, 'lin');
         corpo.appendChild(l);
       }
@@ -427,9 +451,9 @@ function renderVenda(corpo, pa) {
     const ic = e.mat ? m.ic : iconeItem(e.item);
     const un = e.mat ? (m.valor || 0) : valorItem(e.item);
     const on = pa.marcados.has(e);
-    const l = el('div', `<div class="ic">${on ? '✅' : ic}</div><div class="info"><b style="color:${e.item ? corItem(e.item) : '#fff7ed'}">${nome}</b>
+    const l = el('div', `<div class="ic">${on ? '✅' : ic}</div><div class="info"><b style="color:${e.item ? corItem(e.item) : '#f2f5ff'}">${nome}</b>
       <div class="peq">${e.mat ? `${un} 🪙 cada · tudo: <b style="color:#fbbf24">${fmt(un * e.qtd)} 🪙</b>` : `${fmt(un)} 🪙`}</div></div>`, 'lin');
-    if (on) l.style.outline = '2px solid #f59e0b';
+    if (on) l.style.outline = '2px solid #7ee6f2';
     l.querySelector('.info').onclick = () => { if (on) pa.marcados.delete(e); else pa.marcados.add(e); redesenharPainel(); };
     l.querySelector('.ic').onclick = l.querySelector('.info').onclick;
     const bt = (txt, fn, sec) => { const b = botao(txt, fn, sec); b.style.padding = '8px 10px'; b.style.fontSize = '13px'; return b; };
@@ -472,6 +496,7 @@ function telaInicio() {
   let classe = 'guerreiro';
   t.innerHTML = '';
   t.appendChild(el('h1', 'ILHA AURORA'));
+  t.appendChild(cenaInicio());
   t.appendChild(el('p', 'Explore ilhas, cace monstros, colete recursos e forje equipamentos lendários.', 'peq'));
   if (save) {
     const c = el('div', `<b>${save.nome}</b> · ${CLASSES[save.classe].ic} ${CLASSES[save.classe].nome} · Nv ${save.hab.combate.nv}<div class="peq">${defIlha(save.ilha).nome}</div>`, 'cartao');
@@ -488,7 +513,8 @@ function telaInicio() {
     box.innerHTML = '';
     for (const k in CLASSES) {
       const c = CLASSES[k];
-      const b = el('button', `<div class="ic">${c.ic}</div><div><b>${c.nome}</b><span>${c.desc}</span><span>Habilidade: ${c.habilidade.ic} ${c.habilidade.nome}</span></div>`, 'classe' + (k === classe ? ' on' : ''));
+      const b = el('button', `<div class="ic"></div><div><b>${c.nome}</b><span>${c.desc}</span><span>Habilidade: ${c.habilidade.ic} ${c.habilidade.nome}</span></div>`, 'classe' + (k === classe ? ' on' : ''));
+      b.firstChild.appendChild(telaVox(58, 66, (poe) => poe(spriteJogador(k, 0, false, false, {}, k === 'mago' ? 1 : 0), 27, 60, k === 'mago' ? 0.85 : 1)));
       b.onclick = () => { classe = k; desenharClasses(); };
       box.appendChild(b);
     }
@@ -505,6 +531,23 @@ function telaInicio() {
   t.appendChild(criarB);
 }
 
+// tela inicial: ilhota flutuante e os heróis em blocos
+function telaVox(larg, alt, desenha) {
+  const c = document.createElement('canvas'); c.width = larg * 2; c.height = alt * 2; c.style.width = larg + 'px'; c.style.height = alt + 'px';
+  const g = c.getContext('2d'); g.scale(2, 2);
+  desenha((s, x, y, e) => { const r = (e || 1) / s.res; g.drawImage(s.cv, x - s.ox * r, y - s.oy * r, s.cv.width * r, s.cv.height * r); });
+  return c;
+}
+function cenaInicio() {
+  const c = telaVox(300, 176, (poe) => {
+    poe(spriteIlhota(1, ILHAS[0].cores), 52, 128, 0.62); poe(spriteIlhota(2, ILHAS[0].cores), 252, 122, 0.62);
+    poe(spriteIlhota(0, ILHAS[0].cores), 150, 172, 1.05);
+    poe(spriteJogador('guerreiro', 0, false, false, {}, 0), 146, 118, 1); poe(spriteJogador('mago', 0, false, false, {}, 1), 176, 112, 1); poe(spriteJogador('arqueiro', 0, false, false, {}, 0), 122, 112, 1);
+  });
+  c.id = 'cenaInicio'; c.style.height = 'auto'; c.style.width = '';
+  return c;
+}
+
 function iniciarJogo(p) {
   P = migrarSave(p);
   P.auto = null;
@@ -518,6 +561,7 @@ function iniciarJogo(p) {
   $('lado').style.display = 'flex';
   $('habIc').textContent = CLASSES[P.classe].habilidade.ic;
   montarBarraHab();
+  document.querySelectorAll('#btMochila, #btPerso, #btCura, #habIc, #barraHab .bt > span, #btRede, #btChat').forEach(pixelarIcone);
   entrarIlha(P.ilha || 0, P.x === 0 && P.y === 0);
   if (P.hab.combate.nv === 1 && P.hab.combate.xp === 0) {
     log('Bem-vindo à Ilha Aurora! Toque num monstro para atacar.', '#5eead4');

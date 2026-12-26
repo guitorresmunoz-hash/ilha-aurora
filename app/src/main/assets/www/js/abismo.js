@@ -10,9 +10,9 @@ const ABISMO_BASE = 100;
 const ABISMO_MONSTROS = ['esqueleto', 'aranha', 'golem', 'salamandra', 'diabrete', 'troll'];
 const ABISMO_CHEFES = ['reiCarang', 'sentinela', 'wyrm'];
 const CORES_ABISMO = [
-  { grama: ['#3b2f5c', '#41356a'], areia: '#2a2340', agua: [46, 24, 82], borda: '#1a1330', flores: ['#a78bfa', '#5eead4', '#f0abfc'] },
-  { grama: ['#24425a', '#284a63'], areia: '#1f3344', agua: [20, 40, 80], borda: '#0f1c28', flores: ['#5eead4', '#93c5fd', '#ffffff'] },
-  { grama: ['#4a2a3a', '#532f41'], areia: '#3a2230', agua: [70, 20, 50], borda: '#22121b', flores: ['#fda4af', '#fcd34d', '#f0abfc'] },
+  { grama: ['#4a3a86', '#5f4aa8'], areia: '#6a5f9a', agua: [46, 24, 82], borda: '#3a2f62', flores: ['#a78bfa', '#5eead4', '#f0abfc'] },
+  { grama: ['#2a5a7c', '#37779a'], areia: '#5f84a0', agua: [20, 40, 80], borda: '#24405a', flores: ['#5eead4', '#93c5fd', '#ffffff'] },
+  { grama: ['#6a3458', '#86446c'], areia: '#94647e', agua: [70, 20, 50], borda: '#4a2640', flores: ['#fda4af', '#fcd34d', '#f0abfc'] },
 ];
 
 const ehAbismo = (idx) => idx >= ABISMO_BASE;
@@ -115,7 +115,8 @@ function linhasAbismo(corpo) {
 
 function desenharPortal(p, tr) {
   const t = tr / 1000;
-  ctx.save(); ctx.translate(p.x, p.y - 26);
+  porVox(spritePredio('portal'), p.x, p.y + 4);
+  ctx.save(); ctx.translate(p.x + 2, p.y - 28);
   for (let k = 0; k < 3; k++) {
     ctx.strokeStyle = ['#c4b5fd', '#5eead4', '#f0abfc'][k]; ctx.lineWidth = 3 - k * 0.6;
     ctx.globalAlpha = 0.85 - k * 0.2;
@@ -125,5 +126,5 @@ function desenharPortal(p, tr) {
   ctx.beginPath(); ctx.ellipse(0, 0, 14, 21, 0, 0, Math.PI * 2); ctx.fill();
   ctx.globalAlpha = 1;
   ctx.restore();
-  rotulo('🌀 Portal', p.x, p.y - 62);
+  rotulo('🌀 Portal', p.x, p.y - 92);
 }

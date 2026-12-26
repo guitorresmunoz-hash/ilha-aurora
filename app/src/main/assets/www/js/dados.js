@@ -196,15 +196,15 @@ const RECURSOS = {
 // ---------------------------------------------------------------------
 const ILHAS = [
   { nome: 'Ilha da Alvorada', nivel: '1–10', tier: 1, semente: 1337,
-    cores: { grama: ['#78b85a', '#7fbf60'], areia: '#ecd9a4', agua: [70, 165, 200], borda: '#9c7448', flores: ['#fde68a', '#fbcfe8', '#ffffff', '#fca5a5'] },
+    cores: { grama: ['#3f9e63', '#74c56a'], areia: '#ecd29a', agua: [60, 150, 215], borda: '#8a5f56', flores: ['#ffe07a', '#ff9ed0', '#ffffff', '#c79bff'] },
     monstros: [['gosma', 7], ['caranguejo', 6], ['lobo', 5]], chefe: 'reiCarang',
     recursos: { arvore: 'arvore1', rocha: 'rocha1', pesca: 'pesca1' } },
   { nome: 'Ilha Brumosa', nivel: '11–21', tier: 2, semente: 4242,
-    cores: { grama: ['#6f9e8a', '#76a590'], areia: '#cfc6a8', agua: [70, 130, 160], borda: '#6e6352', flores: ['#c7d2fe', '#e9d5ff', '#ffffff'] },
+    cores: { grama: ['#3f7f92', '#6aaeb0'], areia: '#c3c4d6', agua: [64, 110, 190], borda: '#5c5a80', flores: ['#c7d2fe', '#e9d5ff', '#ffffff'] },
     monstros: [['esqueleto', 6], ['aranha', 6], ['golem', 5]], chefe: 'sentinela',
     recursos: { arvore: 'arvore2', rocha: 'rocha2', pesca: 'pesca2' } },
   { nome: 'Ilha Ígnea', nivel: '22–32', tier: 3, semente: 9001,
-    cores: { grama: ['#8a6f5c', '#917662'], areia: '#a8927c', agua: [190, 80, 40], borda: '#4a3628', flores: ['#fdba74', '#fca5a5'] },
+    cores: { grama: ['#5e4660', '#82606e'], areia: '#a5838a', agua: [210, 80, 40], borda: '#4a3044', flores: ['#fdba74', '#fca5a5'] },
     monstros: [['salamandra', 6], ['diabrete', 6], ['troll', 5]], chefe: 'wyrm',
     recursos: { arvore: 'arvore3', rocha: 'rocha3', pesca: 'pesca3' } },
 ];
