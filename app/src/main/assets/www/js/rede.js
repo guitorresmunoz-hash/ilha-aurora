@@ -106,6 +106,11 @@ function receber(bruto) {
       if (r.x == null || r.i !== o.i || Math.hypot(o.x - r.x, o.y - r.y) > 4) { r.x = o.x; r.y = o.y; }
       Object.assign(r, { n: o.n, c: o.c, v: o.v, tx: o.x, ty: o.y, dir: o.d, andando: !!o.a, h: o.h, hm: o.hm, i: o.i, pc: o.pc, eq: o.eq, nome: o.n, classe: o.c });
       if (o.k) r.animAtq = 0.2;
+      if (Array.isArray(o.pt) && Object.prototype.hasOwnProperty.call(PETS, o.pt[0]) && o.pt.slice(1, 4).every(Number.isFinite)) {
+        const [id, nv, x, y] = o.pt;
+        if (!r.pet || r.pet.id !== id || Math.hypot(x - r.pet.x, y - r.pet.y) > 5) r.pet = { id, x, y };
+        r.pet.nv = nv; r.pet.tx = x; r.pet.ty = y;
+      } else r.pet = null;
       if (novo) { log(`🌐 ${o.n} (${CLASSES[o.c] ? CLASSES[o.c].nome : ''} Nv ${o.v}) entrou no grupo!`, '#86efac'); atualizarPainelRede(); }
       break;
     }
@@ -167,6 +172,7 @@ function enviarEstado() {
     a: P.caminho && P.caminho.length ? 1 : 0, k: P.animAtq > 0.1 ? 1 : 0,
     h: Math.max(0, Math.ceil(P.hp)), hm: ATR.vidaMax, i: ilha.idx,
     pc: P.equip.peito ? corItem(P.equip.peito) : null, eq: visualEquip(),
+    pt: petAtual() && petEnt ? [P.petAtivo, petAtual().nv, Math.round(petEnt.x * 100) / 100, Math.round(petEnt.y * 100) / 100] : null,
   });
 }
 function enviarMundo() {
@@ -222,6 +228,7 @@ function atualizarRede(dt) {
   for (const id in rede.jogadores) {
     const r = rede.jogadores[id];
     if (r.tx != null) { const k = Math.min(1, dt * 10); r.x += (r.tx - r.x) * k; r.y += (r.ty - r.y) * k; }
+    if (r.pet) { const k = Math.min(1, dt * 10); r.pet.x += (r.pet.tx - r.pet.x) * k; r.pet.y += (r.pet.ty - r.pet.y) * k; }
     r.anda = r.andando ? (r.anda || 0) + dt * 10 : 0;
     if (r.animAtq) r.animAtq = Math.max(0, r.animAtq - dt);
     if (r.falaT > 0) r.falaT -= dt;

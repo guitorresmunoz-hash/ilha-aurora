@@ -40,6 +40,7 @@ function atualizarHUD() {
   const nr = rede.modo && rede.status === 'ok' ? qtdJogadores() : 0;
   $('redeBadge').style.display = nr ? 'flex' : 'none';
   $('redeBadge').textContent = nr;
+  $('petBadge').style.display = Object.keys(P.pets).length ? 'none' : 'flex';
   $('btChat').style.display = nr ? 'block' : 'none';
   $('missaoHud').textContent = textoMissaoHud();
   $('eventoHud').textContent = evento ? `✨ Fenda Aurora: ${Math.ceil(evento.fim - tempoIlha)}s` : '';
@@ -561,12 +562,14 @@ function iniciarJogo(p) {
   $('lado').style.display = 'flex';
   $('habIc').textContent = CLASSES[P.classe].habilidade.ic;
   montarBarraHab();
-  document.querySelectorAll('#btMochila, #btPerso, #btCura, #habIc, #barraHab .bt > span, #btRede, #btChat').forEach(pixelarIcone);
+  document.querySelectorAll('#btMochila, #btPerso, #btCura, #btPet, #habIc, #barraHab .bt > span, #btRede, #btChat').forEach(pixelarIcone);
   entrarIlha(P.ilha || 0, P.x === 0 && P.y === 0);
   if (P.hab.combate.nv === 1 && P.hab.combate.xp === 0) {
     log('Bem-vindo à Ilha Aurora! Toque num monstro para atacar.', '#5eead4');
     log('Toque em árvores, rochas e cardumes para coletar.', '#5eead4');
   }
+  petEnt = null;
+  if (!Object.keys(P.pets).length) log('🐾 Toque no botão de pets para escolher seu companheiro!', '#7ee6f2');
   salvar();
   rodando = true;
 }
@@ -578,6 +581,7 @@ $('btHab').onclick = usarHabilidade;
 $('btAuto').onclick = alternarAuto;
 $('btRede').onclick = abrirRede;
 $('btChat').onclick = abrirChat;
+$('btPet').onclick = abrirPets;
 $('btSom').onclick = alternarSom;
 atualizarBotaoSom();
 $('chatFechar').onclick = fecharChat;
