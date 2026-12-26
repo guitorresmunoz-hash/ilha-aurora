@@ -72,8 +72,13 @@ function itemAleatorio(tier, classe, raridadeMin) {
 
 function itemConjunto(slot, tier, classe) {
   const tipo = slot === 'arma' ? CLASSES[classe].arma : slot;
-  const p = CONJUNTO.pecas[slot];
-  const item = { id: ++proxIdItem, tipo, tier, raridade: 4, ilvl: NV_TIER[tier] + 9, conjunto: true, nomeProprio: p.nome, afixos: [] };
+  const item = { id: ++proxIdItem, tipo, raridade: 4, conjunto: true, nomeProprio: CONJUNTO.pecas[slot].nome };
+  return ajustarConjunto(item, tier);
+}
+// Põe a peça de conjunto no tier pedido: nível do item e bônus fixos daquele tier
+function ajustarConjunto(item, tier) {
+  const p = CONJUNTO.pecas[baseItem(item.tipo, tier).slot];
+  item.tier = tier; item.ilvl = NV_TIER[tier] + 9; item.afixos = [];
   const base = [0, 1, 1.8, 2.8, 3.8][Math.min(4, tier)] + Math.max(0, tier - 4) * 0.08;
   for (const k in p.afixos) {
     const mult = base * escalaAfixo(k, item.ilvl);
@@ -97,7 +102,7 @@ function txtAfixo(a) {
 function htmlItem(item, comparar) {
   const b = baseItem(item.tipo, item.tier);
   let h = `<div class="itnome" style="color:${corItem(item)}">${iconeItem(item)} ${nomeItem(item)}</div>`;
-  h += `<div class="peq">${RARIDADES[item.raridade].nome} · ${NOME_SLOT[b.slot]} · Nível de item ${item.ilvl} · Requer nível ${b.nivelReq}</div>`;
+  h += `<div class="peq">${RARIDADES[item.raridade].nome} · ${NOME_SLOT[b.slot]} · ${item.conjunto ? `Tier ${item.tier} · ` : ''}Nível de item ${item.ilvl} · Requer nível ${b.nivelReq}</div>`;
   if (b.base.dano) h += `<div>Dano base: ${Math.round(b.base.dano)}</div>`;
   if (b.base.defesa) h += `<div>Defesa base: ${b.base.defesa}</div>`;
   if (b.base.vida) h += `<div>Vida base: ${b.base.vida}</div>`;
@@ -130,6 +135,15 @@ const CUSTO_REFORJA = [
 function custoReforja(item) {
   const c = CUSTO_REFORJA[Math.min(3, item.raridade)];
   return { essencia: c.essencia, ouro: c.ouro * Math.max(1, (item.tier - 3) * 2) };
+}
+// Reforja do Conjunto da Aurora: não tem sorteio, a peça sobe direto para o tier escolhido.
+// Usa os materiais daquele tier em dobro; pular vários tiers de uma vez gasta no máximo 3 cristais.
+function custoConjunto(item, tier) {
+  const mats = {};
+  for (const [m, q] of Object.entries(baseItem(item.tipo, tier).receita)) mats[m] = q * 2;
+  mats.essencia = 10 + tier * 2;
+  mats.cristal = Math.min(3, tier - item.tier);
+  return { mats, ouro: custoReforja({ raridade: 3, tier }).ouro };
 }
 const CHANCE_SUBIR = [0.30, 0.18, 0.08, 0];
 

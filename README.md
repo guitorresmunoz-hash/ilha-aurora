@@ -81,6 +81,8 @@ e viaje de barco para ilhas cada vez mais perigosas.
   subir a raridade. O Cristal Aurora dobra essa chance e favorece tiers melhores.
 - **Fenda Aurora (evento):** de tempos em tempos se abre em uma ilha, com cristais raros e o
   Guardião da Aurora, que solta peças do **Conjunto da Aurora** (bônus por 2, 4 e 7 peças).
+  Na Reforja, essas peças sobem de tier (sem sorteio) até o melhor tier que o jogador alcança,
+  gastando materiais daquele tier, essência, cristais e ouro.
 
 ## Como jogar
 

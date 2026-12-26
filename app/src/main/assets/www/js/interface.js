@@ -237,7 +237,7 @@ function abrirPersonagem() {
       corpo.appendChild(el('div', `<b>Nível total: ${total}</b>`, 'cartao'));
       corpo.appendChild(el('div', `<b>Dicas</b><div class="peq">Toque no chão para andar, num monstro para atacar e numa árvore, rocha ou cardume para coletar.
         Peixes precisam ser cozidos na 🔥 fogueira. Na 🔨 Forja você cria e reforja equipamentos, e o ⛵ Barco leva para outras ilhas depois de vencer o chefe.
-        De tempos em tempos abre uma ✨ Fenda Aurora com cristais e um Guardião que solta peças do ${CONJUNTO.nome}.</div>`, 'cartao'));
+        De tempos em tempos abre uma ✨ Fenda Aurora com cristais e um Guardião que solta peças do ${CONJUNTO.nome}. Quando elas ficarem fracas, suba o tier delas em 🔨 Forja, Reforjar.</div>`, 'cartao'));
     } else {
       corpo.appendChild(el('div', '<div class="peq">O progresso é salvo automaticamente neste aparelho.</div>', 'cartao'));
       corpo.appendChild(blocoControles());
@@ -308,7 +308,7 @@ function renderForja(corpo, pa) {
     corpo.appendChild(el('div', `Forja nível ${nvF} · Destreza ${P.atr.destreza} (forja ${Math.round((ATR.forjaVel - 1) * 100)}% mais rápida). Chance ao criar: <span style="color:#60a5fa">Incomum ${(ch.incomum * 100).toFixed(0)}%</span> · <span style="color:#facc15">Raro ${(ch.raro * 100).toFixed(1)}%</span> · <span style="color:#c084fc">Épico ${(ch.epico * 100).toFixed(1)}%</span>`, 'peq'));
     // um tier por vez; começa no melhor que dá para equipar
     const tiers = Object.keys(TIER_MAT).map(Number).filter((t) => t <= P.ilhasLib);
-    if (!pa.tierF) pa.tierF = Math.min(P.ilhasLib, tierDoNivel(P.hab.combate.nv));
+    if (!pa.tierF) pa.tierF = tierMaxForja();
     const bt = el('div', '', 'botoes'); bt.style.flexWrap = 'wrap';
     for (const t of tiers) { const b = botao(`T${t}`, () => { pa.tierF = t; redesenharPainel(); }, t !== pa.tierF); b.style.cssText = 'flex:0 0 auto;padding:8px 12px'; bt.appendChild(b); }
     if (tiers.length > 1) corpo.appendChild(bt);
@@ -327,19 +327,21 @@ function renderForja(corpo, pa) {
     corpo.appendChild(el('div', '<div class="peq">Materiais vêm das árvores, rochas e dos monstros de cada ilha. Cada monstro solta um material específico.</div>', 'cartao'));
   } else {
     const lista = [];
-    P.inv.forEach((e, i) => { if (e.item && !e.item.conjunto) lista.push({ it: e.item, onde: 'mochila', i }); });
-    for (const s of SLOTS) if (P.equip[s] && !P.equip[s].conjunto) lista.push({ it: P.equip[s], onde: 'equipado', s });
-    corpo.appendChild(el('div', `Reforjar sorteia todos os bônus de novo e pode <b>subir a raridade</b>. Você tem ${MATERIAIS.essencia.ic} ${qtdMat('essencia')} essências e ${MATERIAIS.cristal.ic} ${qtdMat('cristal')} cristais.`, 'peq'));
+    P.inv.forEach((e, i) => { if (e.item) lista.push({ it: e.item, onde: 'mochila', i }); });
+    for (const s of SLOTS) if (P.equip[s]) lista.push({ it: P.equip[s], onde: 'equipado', s });
+    corpo.appendChild(el('div', `Reforjar sorteia todos os bônus de novo e pode <b>subir a raridade</b>. Você tem ${MATERIAIS.essencia.ic} ${qtdMat('essencia')} essências e ${MATERIAIS.cristal.ic} ${qtdMat('cristal')} cristais. As peças do <b style="color:#4ade80">${CONJUNTO.nome}</b> não têm sorteio: elas <b>sobem de tier</b>.`, 'peq'));
     if (!lista.length) corpo.appendChild(el('div', 'Nenhum equipamento para reforjar.', 'cartao'));
     for (const x of lista) {
       const it = x.it;
-      const l = el('div', `<div class="ic">${iconeItem(it)}</div><div class="info"><b style="color:${corItem(it)}">${nomeItem(it)}</b><div class="peq">${RARIDADES[it.raridade].nome} · iLvl ${it.ilvl}${x.onde === 'equipado' ? ' · equipado' : ''}</div></div>`, 'lin');
+      const l = el('div', `<div class="ic">${iconeItem(it)}</div><div class="info"><b style="color:${corItem(it)}">${nomeItem(it)}</b><div class="peq">${RARIDADES[it.raridade].nome} · ${it.conjunto ? `Tier ${it.tier} · ` : ''}iLvl ${it.ilvl}${it.conjunto && it.tier < tierMaxForja() ? ' · <span style="color:#4ade80">⬆️ pode subir</span>' : ''}${x.onde === 'equipado' ? ' · equipado' : ''}</div></div>`, 'lin');
       l.onclick = () => { pa.selR = pa.selR === it.id ? null : it.id; redesenharPainel(); };
       corpo.appendChild(l);
-      if (pa.selR === it.id) corpo.appendChild(cartaoReforja(it, pa));
+      if (pa.selR === it.id) corpo.appendChild(it.conjunto ? cartaoConjunto(it, pa) : cartaoReforja(it, pa));
     }
   }
 }
+// melhor tier que o jogador alcança: precisa da ilha liberada e do nível para equipar
+function tierMaxForja() { return Math.min(P.ilhasLib, tierDoNivel(P.hab.combate.nv)); }
 function nvForjaAtual() { return P.hab.forja.nv; }
 function criar(tipo, tier) {
   const b = baseItem(tipo, tier);
@@ -400,6 +402,48 @@ function cartaoReforja(it, pa) {
     if (qtdMat('cristal') <= 0) pa.cristal = false;
     recalcular(); redesenharPainel();
   }, false, !pode));
+  c.appendChild(bs);
+  return c;
+}
+
+// Peça do Conjunto da Aurora: sobe de tier para acompanhar as ilhas novas
+function cartaoConjunto(it, pa) {
+  const c = el('div', htmlItem(it), 'cartao'), max = tierMaxForja();
+  if (it.tier >= max) {
+    const prox = it.tier + 1;
+    c.appendChild(el('div', TIER_MAT[prox] ? `Para subir ao tier ${prox}, chegue ao nível ${NV_TIER[prox]} de Combate e libere ${ILHAS[prox - 1].nome}.` : 'Esta peça já está no tier máximo.', 'peq'));
+    return c;
+  }
+  // começa no melhor tier possível, mas dá para escolher um anterior
+  const t = pa.tierC > it.tier && pa.tierC <= max ? pa.tierC : max;
+  if (max - it.tier > 1) {
+    const bt = el('div', '<span class="peq" style="align-self:center">Subir para:</span>', 'botoes'); bt.style.flexWrap = 'wrap';
+    for (let i = it.tier + 1; i <= max; i++) { const b = botao(`T${i}`, () => { pa.tierC = i; redesenharPainel(); }, i !== t); b.style.cssText = 'flex:0 0 auto;padding:8px 12px'; bt.appendChild(b); }
+    c.appendChild(bt);
+  }
+  const novo = ajustarConjunto({ tipo: it.tipo }, t), bA = baseItem(it.tipo, it.tier).base, bN = baseItem(it.tipo, t).base;
+  const linha = (nome, a, b) => `<div>${nome}: ${a} ➜ <b class="ok">${b}</b></div>`;
+  const nomes = { dano: 'Dano base', defesa: 'Defesa base', vida: 'Vida base' };
+  let h = `<div style="margin-top:8px"><b>Tier ${it.tier} ➜ Tier ${t}</b></div>`;
+  for (const k in bN) h += linha(nomes[k], fmt(Math.round(bA[k])), fmt(Math.round(bN[k])));
+  for (const a of novo.afixos) {
+    const velho = it.afixos.find((x) => x.k === a.k);
+    h += linha(AFIXOS[a.k].nome.replace(/^\+#%? /, ''), velho ? txtAfixo(velho).match(/^\+[\d.,]+%?/)[0] : 0, txtAfixo(a).match(/^\+[\d.,]+%?/)[0]);
+  }
+  const custo = custoConjunto(it, t), mats = Object.entries(custo.mats);
+  h += `<div style="margin-top:8px">Custo: ${mats.map(([m, q]) => `<span class="${qtdMat(m) >= q ? 'ok' : 'falta'}">${MATERIAIS[m].ic} ${MATERIAIS[m].nome} ${qtdMat(m)}/${q}</span>`).join(' · ')} · <span class="${P.ouro >= custo.ouro ? 'ok' : 'falta'}">${fmt(custo.ouro)} 🪙</span></div>`;
+  c.appendChild(el('div', h));
+  const bs = el('div', '', 'botoes');
+  bs.appendChild(botao(`🔨 Subir para o tier ${t}`, () => {
+    for (const [m, q] of mats) tirarMat(m, q);
+    P.ouro -= custo.ouro;
+    ajustarConjunto(it, t);
+    tocarSom('forja');
+    registrarFeito('reforjar');
+    ganharXp('forja', 20 * t * t + 10);
+    aviso(`⬆️ ${nomeItem(it)}: tier ${t}!`, corItem(it)); log(`Reforja: ${nomeItem(it)} subiu para o tier ${t}!`, corItem(it));
+    recalcular(); salvar(); redesenharPainel();
+  }, false, P.ouro < custo.ouro || mats.some(([m, q]) => qtdMat(m) < q)));
   c.appendChild(bs);
   return c;
 }
