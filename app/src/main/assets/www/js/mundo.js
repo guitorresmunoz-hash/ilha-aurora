@@ -159,6 +159,24 @@ function gerarEnfeites(ilha) {
     } else if (q < 0.06) tipo = r() < 0.5 ? 'pedrinha' : 'concha';
     if (tipo) ilha.enfeites.push({ tipo, x: i + 0.25 + r() * 0.5, y: j + 0.25 + r() * 0.5, v: r() });
   }
+  // cristais violeta espalhados e ilhotas flutuantes em volta (sorteio próprio, não muda o resto)
+  const r2 = rngSemente(ilha.def.semente + 555);
+  for (let k = 0, feitos = 0; k < 900 && feitos < 15; k++) {
+    const i = (r2() * N) | 0, j = (r2() * N) | 0;
+    if (!andavel(ilha, i, j) || (ilha.trilha && ilha.trilha[j * N + i]) || Math.hypot(i - ilha.doca.x, j - ilha.doca.y) < 5) continue;
+    if (ilha.enfeites.some((e) => e.tipo === 'cristal' && Math.hypot(e.x - i, e.y - j) < 4)) continue;
+    ilha.enfeites.push({ tipo: 'cristal', x: i + 0.5, y: j + 0.5, v: r2() }); feitos++;
+  }
+  ilha.ilhotas = [];
+  const longe = (x, y) => { // nada de terra perto nem logo atrás (o topo da ilhota cobriria a ilha)
+    for (let k = -3; k <= 9; k++) for (let l = -4; l <= 4; l++) if (ilha.terra(Math.round(x - k + l), Math.round(y - k - l))) return false;
+    return true;
+  };
+  for (let k = 0; k < 1500 && ilha.ilhotas.length < 11; k++) {
+    const x = -7 + r2() * (N + 14), y = -7 + r2() * (N + 14);
+    if (!longe(x, y) || ilha.ilhotas.some((e) => Math.hypot(e.x - x, e.y - y) < 8)) continue;
+    ilha.ilhotas.push({ x, y, n: ilha.ilhotas.length % 3, f: r2() * 6 });
+  }
 }
 
 function addRecurso(ilha, rid, i, j) {
@@ -253,125 +271,138 @@ function acharCaminho(ilha, sx, sy, tx, ty) {
 // ---------------------------------------------------------------------
 //  Desenho do chão (pré-renderizado uma vez por ilha)
 // ---------------------------------------------------------------------
-function rgb(a) { return `rgb(${a[0] | 0},${a[1] | 0},${a[2] | 0})`; }
+const SUB = 12;                       // cada tile tem SUB × SUB "pixels" de textura
+const ALT_PENHASCO = 23;              // altura da borda da ilha, em pixels do mundo
 function prerenderChao(ilha) {
-  const N = ilha.N, cor = ilha.def.cores;
-  const cv = document.createElement('canvas');
-  const larg = N * TW, alt = N * TH + 60;
-  cv.width = larg; cv.height = alt;
-  const g = cv.getContext('2d');
-  const ox = larg / 2;
-  const r = rngSemente(ilha.def.semente + 7);
-  const losango = (sx, sy, c, esc) => {
-    const e = esc || 1;
-    g.fillStyle = c;
-    g.beginPath(); g.moveTo(sx, sy + TH / 2 * (1 - e)); g.lineTo(sx + TW / 2 * e, sy + TH / 2); g.lineTo(sx, sy + TH / 2 * (1 + e)); g.lineTo(sx - TW / 2 * e, sy + TH / 2); g.closePath(); g.fill();
-  };
-  // distância até a terra (água mais clara perto da praia)
-  const distTerra = new Float32Array(N * N).fill(99);
+  const N = ilha.N, cor = ilha.def.cores, ab = !!ilha.def.abismo, S = SUB, T = N * S;
+  const lava = cor.agua[0] > 150;
+  const hex = (h) => { const v = parseInt(h.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const esc = (a, f) => [a[0] * f, a[1] * f, a[2] * f];
+  const u32 = (c, alfa) => { const l = (v) => Math.max(0, Math.min(255, v | 0)); return ((alfa << 24) | (l(c[2]) << 16) | (l(c[1]) << 8) | l(c[0])) >>> 0; };
+  const gA = hex(cor.grama[0]), gB = hex(cor.grama[1]), areia = hex(cor.areia), borda = hex(cor.borda), flores = cor.flores.map(hex);
+  const nCor = ruido(N, 5, rngSemente(ilha.def.semente + 11)), nFino = ruido(N, 1.6, rngSemente(ilha.def.semente + 12));
+
+  // distância até a terra (água mais clara perto da praia) e limites da ilha na tela
+  const dist = new Float32Array(N * N).fill(6);
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (ilha.terra(i, j)) {
+    const p = iso(i, j); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
     for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) {
       const a = i + dx, b = j + dy;
-      if (a >= 0 && b >= 0 && a < N && b < N) distTerra[b * N + a] = Math.min(distTerra[b * N + a], Math.hypot(dx, dy));
+      if (a >= 0 && b >= 0 && a < N && b < N) dist[b * N + a] = Math.min(dist[b * N + a], Math.hypot(dx, dy));
     }
   }
-  ilha.costa = [];
-  g.fillStyle = rgb(cor.agua.map((v) => v * 0.72)); g.fillRect(0, 0, larg, alt);
-  for (let s = 0; s < 2 * N; s++) for (let i = 0; i <= s; i++) {
-    const j = s - i;
-    if (i >= N || j >= N || ilha.terreno[j * N + i] !== AGUA) continue;
-    const p = iso(i, j), d = distTerra[j * N + i];
-    const f = Math.max(0.72, 1.25 - d * 0.1);
-    losango(p.x + ox, p.y, rgb(cor.agua.map((v) => Math.min(255, v * f + (d < 1.6 ? 25 : 0)))));
-    if (d < 1.5) ilha.costa.push({ x: i, y: j, f: r() * 6 });
-  }
-  // terra: penhascos nas bordas viradas para a câmera + topo com cor suave
-  const nCor = ruido(N, 6, rngSemente(ilha.def.semente + 11)), nFino = ruido(N, 2.5, rngSemente(ilha.def.semente + 12));
-  const hex = (h) => { const v = parseInt(h.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
-  const mix = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
-  const esc = (a, f) => a.map((v) => Math.min(255, v * f));
-  const gA = hex(cor.grama[0]), gB = hex(cor.grama[1]), areia = hex(cor.areia), borda = hex(cor.borda);
-  const ALT = 18;
-  const agua = (i, j) => !ilha.terra(i, j);
-  for (let s = 0; s < 2 * N; s++) for (let i = 0; i <= s; i++) {
-    const j = s - i;
-    if (i >= N || j >= N) continue;
-    const t = ilha.terreno[j * N + i];
-    if (t === AGUA) continue;
-    const p = iso(i, j), sx = p.x + ox, sy = p.y;
-    // penhasco: face esquerda (vizinho j+1 é água) e direita (vizinho i+1 é água)
-    const faceE = agua(i, j + 1), faceD = agua(i + 1, j);
-    const L = [sx - TW / 2, sy + TH / 2], B = [sx, sy + TH], R = [sx + TW / 2, sy + TH / 2];
-    const face = (a2, b2, c) => {
-      g.fillStyle = rgb(c);
-      g.beginPath(); g.moveTo(a2[0], a2[1]); g.lineTo(b2[0], b2[1]); g.lineTo(b2[0], b2[1] + ALT); g.lineTo(a2[0], a2[1] + ALT); g.closePath(); g.fill();
-      // camadas de rocha e linha d'água
-      g.strokeStyle = rgb(esc(c, 0.8)); g.lineWidth = 1.5;
-      g.beginPath(); g.moveTo(a2[0], a2[1] + ALT * 0.45); g.lineTo(b2[0], b2[1] + ALT * 0.45); g.stroke();
-      g.fillStyle = rgb(esc(c, 0.65)); g.beginPath(); g.moveTo(a2[0], a2[1] + ALT - 4); g.lineTo(b2[0], b2[1] + ALT - 4); g.lineTo(b2[0], b2[1] + ALT); g.lineTo(a2[0], a2[1] + ALT); g.closePath(); g.fill();
-    };
-    if (faceE) face(L, B, esc(borda, 0.85));
-    if (faceD) face(B, R, borda);
-    if (faceE || faceD) { g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 2; g.beginPath(); if (faceE) { g.moveTo(L[0], L[1] + ALT); g.lineTo(B[0], B[1] + ALT); } if (faceD) { g.moveTo(B[0], B[1] + ALT); g.lineTo(R[0], R[1] + ALT); } g.stroke(); }
-    // topo
-    let base;
-    if (ilha.trilha && ilha.trilha[j * N + i]) base = mix([201, 164, 107], [184, 146, 92], nFino(i, j));
-    else if (t === AREIA) base = esc(areia, 0.96 + nFino(i, j) * 0.08);
-    else {
-      base = mix(gA, gB, Math.min(1, Math.max(0, nCor(i, j) * 1.6 - 0.3)));
-      base = esc(base, 0.93 + nFino(i, j) * 0.12);
-      // grama mais clara perto da areia
-      if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => ilha.terreno[(j + dy) * N + i + dx] === AREIA)) base = mix(base, areia, 0.25);
+  x0 -= 180; x1 += 180; y0 -= 90; y1 += 130;
+  // sombra no chão embaixo de árvores, rochas e prédios
+  const sombraT = new Float32Array(T * T).fill(1);
+  const escurece = (x, y, raio, f) => {
+    const cx = (x + 0.5) * S, cy = (y + 0.5) * S, R = raio * S;
+    for (let v = Math.max(0, cy - R | 0); v < Math.min(T, cy + R); v++) for (let u = Math.max(0, cx - R | 0); u < Math.min(T, cx + R); u++) {
+      const d = Math.hypot(u + 0.5 - cx, v + 0.5 - cy) / R; if (d < 1) sombraT[v * T + u] *= 1 - f * (1 - d * d);
     }
-    losango(sx, sy, rgb(base), 1.03);
-    // borda iluminada no topo dos penhascos
-    if (faceE || faceD) {
-      g.strokeStyle = 'rgba(255,255,230,0.25)'; g.lineWidth = 2; g.beginPath();
-      if (faceE) { g.moveTo(L[0], L[1]); g.lineTo(B[0], B[1]); }
-      if (faceD) { g.moveTo(B[0], B[1]); g.lineTo(R[0], R[1]); }
-      g.stroke();
-    }
-  }
-  // sombra suave (oclusão) embaixo de árvores, rochas e prédios
-  const ao = (x, y, rx) => {
-    const p = iso(x + 0.5, y + 0.5), gr = g.createRadialGradient(p.x + ox, p.y, 2, p.x + ox, p.y, rx);
-    gr.addColorStop(0, 'rgba(20,30,10,0.28)'); gr.addColorStop(1, 'rgba(20,30,10,0)');
-    g.fillStyle = gr; g.beginPath(); g.ellipse(p.x + ox, p.y, rx, rx / 2, 0, 0, Math.PI * 2); g.fill();
   };
-  for (const o of ilha.recursos) if (o.forma === 'arvore') ao(o.x, o.y, 34); else if (o.forma === 'rocha') ao(o.x, o.y, 24);
-  for (const pr of ilha.predios) if (pr.tipo !== 'barco') ao(pr.x, pr.y, 44);
-  // detalhes: flores, tufos, pedrinhas, conchas
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const t = ilha.terreno[j * N + i];
-    if (t === AGUA || (ilha.trilha && ilha.trilha[j * N + i])) continue;
-    const p = iso(i + 0.5, j + 0.5), cx = p.x + ox, cy = p.y;
-    if (t === GRAMA) {
-      for (let k = 0; k < 3; k++) {
-        if (r() < 0.45) { // tufo de grama
-          const gx = cx + (r() - 0.5) * 40, gy = cy + (r() - 0.5) * 18;
-          g.strokeStyle = 'rgba(40,80,30,0.35)'; g.lineWidth = 1.5;
-          g.beginPath(); g.moveTo(gx - 3, gy); g.lineTo(gx - 4, gy - 5); g.moveTo(gx, gy); g.lineTo(gx, gy - 7); g.moveTo(gx + 3, gy); g.lineTo(gx + 4, gy - 5); g.stroke();
-        }
+  for (const o of ilha.recursos) if (o.forma === 'arvore') escurece(o.x, o.y, 0.95, 0.4); else if (o.forma === 'rocha') escurece(o.x, o.y, 0.7, 0.35);
+  for (const pr of ilha.predios) if (pr.tipo !== 'barco') escurece(pr.x, pr.y, 1.2, 0.4);
+
+  // cor de cada pixel de textura: terra e água rasa em tabelas separadas
+  const terra = new Uint32Array(T * T), agua = new Uint32Array(T * T);
+  const tipo = (i, j) => (i < 0 || j < 0 || i >= N || j >= N ? AGUA : ilha.trilha && ilha.trilha[j * N + i] ? 9 : ilha.terreno[j * N + i]);
+  const rasa = lava ? [255, 176, 60] : ab ? [150, 100, 255] : mix(cor.agua, [120, 245, 235], 0.62);
+  for (let v = 0; v < T; v++) for (let u = 0; u < T; u++) {
+    const i = (u / S) | 0, j = (v / S) | 0, k = v * T + u, h = hashVox(u, v, 1), h2 = hashVox(u, v, 2);
+    if (ilha.terreno[j * N + i] === AGUA) {
+      const fx = Math.max(0, Math.min(N - 1.001, u / S - 0.5)), fy = Math.max(0, Math.min(N - 1.001, v / S - 0.5)), a = fx | 0, b = fy | 0, p = fx - a, q = fy - b;
+      const d = (dist[b * N + a] * (1 - p) + dist[b * N + a + 1] * p) * (1 - q) + (dist[(b + 1) * N + a] * (1 - p) + dist[(b + 1) * N + a + 1] * p) * q;
+      const faixa = Math.floor((4.2 - d + (h - 0.5) * 0.5) * 1.6) / 1.6;
+      if (faixa > 0) agua[k] = u32(esc(rasa, 0.94 + h2 * 0.12), Math.min(200, faixa * 52));
+      continue;
+    }
+    // bordas irregulares entre grama, areia e trilha
+    const vi = Math.floor(u / S + (h - 0.5) * 0.55), vj = Math.floor(v / S + (h2 - 0.5) * 0.55);
+    let t = tipo(vi, vj); if (t === AGUA) t = tipo(i, j);
+    if (i === ilha.doca.x && j === ilha.doca.y) t = 8;
+    let c;
+    if (t === 8) { c = esc([176, 122, 74], (v % 3 === 0 ? 0.62 : 0.95) + h * 0.12); if ((u === i * S + 1 || u === i * S + S - 2) && v % 3 === 1) c = [90, 80, 100]; }
+    else if (t === 9) { // calçada de pedra
+      const lin = (v / 4) | 0, uu = u + (lin % 2) * 2, junta = v % 4 === 0 || uu % 5 === 0;
+      const tom = 0.86 + hashVox((uu / 5) | 0, lin, 5) * 0.26;
+      c = junta ? esc(mix(gA, [60, 56, 84], 0.6), 0.8) : esc(lava ? [112, 92, 108] : ab ? [104, 92, 150] : [158, 156, 178], tom + h * 0.06);
+    } else if (t === AREIA) {
+      c = esc(areia, 0.93 + Math.round(nFino(u / S, v / S) * 3) / 3 * 0.1 + (h - 0.5) * 0.07);
+      if (h2 < 0.012) c = esc(areia, 0.72); else if (h2 > 0.994) c = [255, 250, 240];
+    } else {
+      const n = Math.max(0, Math.min(1, nCor(u / S, v / S) * 1.7 - 0.35 + (h - 0.5) * 0.22));
+      c = esc(mix(gA, gB, Math.round(n * 4) / 4), 0.95 + (h2 - 0.5) * 0.12 + ((i + j) % 2 ? 0.015 : -0.015));
+      if (h < 0.035) c = esc(c, 0.8); else if (h > 0.965) c = esc(c, 1.16);
+      const tufo = nFino(u / S + 3, v / S); // flores aparecem em grupinhos
+      if (tufo > 0.68 && h2 > 0.972) c = flores[(h * 97 | 0) % flores.length];
+      else if (ab && h2 > 0.995) c = [126, 230, 242];
+    }
+    c = esc(c, sombraT[k]);
+    terra[k] = u32(c, 255);
+  }
+
+  // passa as tabelas para a tela isométrica
+  const R = Math.max(1, Math.min(2, DPR * Z)), larg = Math.ceil((x1 - x0) * R), alt = Math.ceil((y1 - y0) * R);
+  const novo = () => { const c = document.createElement('canvas'); c.width = larg; c.height = alt; return c; };
+  const pinta = (tab) => {
+    const c = novo(), g = c.getContext('2d'), im = g.createImageData(larg, alt), px = new Uint32Array(im.data.buffer);
+    const du = S / TW / R, dv = -S / TW / R;
+    for (let y = 0; y < alt; y++) {
+      const p = deIso(x0 + 0.5 / R, y0 + (y + 0.5) / R); let u = p.x * S, v = p.y * S;
+      for (let x = 0, o = y * larg; x < larg; x++, o++, u += du, v += dv) if (u >= 0 && v >= 0 && u < T && v < T) px[o] = tab[(v | 0) * T + (u | 0)];
+    }
+    g.putImageData(im, 0, 0); return c;
+  };
+  const cv = pinta(agua), g = cv.getContext('2d');
+  g.setTransform(R, 0, 0, R, -x0 * R, -y0 * R);
+  // penhascos em blocos nas bordas viradas para a câmera
+  ilha.costa = [];
+  const LIN = 7, hb = ALT_PENHASCO / LIN, cw = TW / 2 / S, ch = TH / 2 / S;
+  for (let s = 0; s < 2 * N; s++) for (let i = Math.max(0, s - N + 1); i <= Math.min(s, N - 1); i++) {
+    const j = s - i;
+    if (!ilha.terra(i, j)) continue;
+    const p = iso(i, j), madeira = i === ilha.doca.x && j === ilha.doca.y;
+    for (const lado of [0, 1]) { // 0: face esquerda (j + 1), 1: face direita (i + 1)
+      if (lado ? ilha.terra(i + 1, j) : ilha.terra(i, j + 1)) continue;
+      const ax = lado ? p.x : p.x - TW / 2, ay = lado ? p.y + TH : p.y + TH / 2, sy = lado ? -ch : ch;
+      for (let k = 0; k < S; k++) for (let l = 0; l < LIN; l++) {
+        const h = hashVox(i * S + k, j * S + lado * 7, l), relva = ilha.terreno[j * N + i] === GRAMA;
+        let c, br = false;
+        if (madeira) c = k % 4 === 0 ? [96, 62, 44] : l < 2 ? [150, 102, 62] : [58, 40, 48];
+        else if (l < 1 || (l < 3 && h < 0.62 - l * 0.22)) c = esc(relva ? gA : areia, 0.95);
+        else if (l < 4) c = borda; else c = mix(borda, [70, 74, 112], 0.6);
+        if (!madeira && l > 1 && l < 6 && hashVox(i * 3 + (k >> 1), j * 5, (l >> 1) + lado * 9) > 0.972) { c = [178, 110, 255]; br = true; }
+        const f = br ? 1.1 - lado * 0.2 : (lado ? 0.62 : 0.86) * (0.9 + h * 0.2) * (l === LIN - 1 ? 0.72 : 1), azul = br || !lado ? 0 : 10;
+        g.fillStyle = `rgb(${c[0] * f | 0},${c[1] * f | 0},${c[2] * f + azul | 0})`;
+        const X = ax + k * cw, Y = ay + k * sy + l * hb;
+        g.beginPath(); g.moveTo(X - 0.2, Y - 0.2); g.lineTo(X + cw + 0.2, Y + sy - 0.2); g.lineTo(X + cw + 0.2, Y + sy + hb + 0.3); g.lineTo(X - 0.2, Y + hb + 0.3); g.fill();
       }
-      if (r() < 0.22) { // florzinhas
-        const n = 1 + ((r() * 3) | 0);
-        for (let k = 0; k < n; k++) {
-          const fx = cx + (r() - 0.5) * 36, fy = cy + (r() - 0.5) * 14;
-          g.fillStyle = cor.flores[(r() * cor.flores.length) | 0];
-          for (let a = 0; a < 5; a++) { g.beginPath(); g.arc(fx + Math.cos(a * 1.26) * 2.2, fy + Math.sin(a * 1.26) * 1.4, 1.6, 0, Math.PI * 2); g.fill(); }
-          g.fillStyle = '#facc15'; g.beginPath(); g.arc(fx, fy, 1.1, 0, Math.PI * 2); g.fill();
-        }
-      }
-    } else if (r() < 0.12) { // conchinhas / pedrinhas na areia
-      g.fillStyle = r() < 0.5 ? '#fff7ed' : '#a8a29e';
-      g.beginPath(); g.ellipse(cx + (r() - 0.5) * 30, cy + (r() - 0.5) * 12, 2.5, 1.6, 0, 0, Math.PI * 2); g.fill();
+      ilha.costa.push({ x: ax, y: ay + ALT_PENHASCO, x2: ax + TW / 2, y2: ay + ALT_PENHASCO + sy * S, f: hashVox(i, j, lado) * 6 });
     }
   }
-  // doca de madeira
-  const d = iso(ilha.doca.x, ilha.doca.y), dx = d.x + ox;
-  losango(dx, d.y + 4, '#6b4423');
-  losango(dx, d.y, '#a0703f');
-  g.strokeStyle = '#7a5230'; g.lineWidth = 1.5;
-  for (let k = 1; k < 5; k++) { const t = k / 5; g.beginPath(); g.moveTo(dx - TW / 2 + t * TW / 2, d.y + TH / 2 - t * TH / 2); g.lineTo(dx + t * TW / 2, d.y + TH - t * TH / 2); g.stroke(); }
-  ilha.chao = { cv, ox };
+  const topo = pinta(terra);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(topo, 0, 0);
+  ilha.chao = { cv, x: x0, y: y0, w: larg / R, h: alt / R };
+  ilha.mar = texturaMar(cor.agua, lava, ab, R);
+}
+// água em blocos: 4 quadros de um padrão que se repete a cada 256 × 128
+function texturaMar(ag, lava, ab, R) {
+  const quadros = [], Q = 4, P2 = 8 * Q;
+  const fundo = lava ? [150, 44, 30] : ab ? ag.map((v) => v * 0.6) : [ag[0] * 0.3 + 6, ag[1] * 0.5 + 8, ag[2] * 0.62 + 22];
+  for (let f = 0; f < 4; f++) {
+    const cv = document.createElement('canvas'), w = Math.round(256 * R), h = Math.round(128 * R); cv.width = w; cv.height = h;
+    const g = cv.getContext('2d'), im = g.createImageData(w, h), d = im.data;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const p = deIso((x + 0.5) * 256 / w, (y + 0.5) * 128 / h), u = Math.floor(p.x * Q), v = Math.floor(p.y * Q);
+      const a = (((u - v) % P2) + P2) % P2, b = (((u + v) % P2) + P2) % P2;
+      const r = hashVox(a, b, 3), onda = Math.sin(a / P2 * Math.PI * 4 + b / P2 * Math.PI * 2 + f * Math.PI / 2) + Math.sin(b / P2 * Math.PI * 6 - f * Math.PI / 2);
+      let k = 1 + Math.round(onda) * 0.05 + (r - 0.5) * 0.07;
+      if (((r * 4) | 0) === f && hashVox(a, b, 4) > 0.955) k = ab ? 2.6 : lava ? 1.7 : 1.5; // brilhos
+      const o = (y * w + x) * 4; d[o] = Math.min(255, fundo[0] * k); d[o + 1] = Math.min(255, fundo[1] * k); d[o + 2] = Math.min(255, fundo[2] * k); d[o + 3] = 255;
+    }
+    g.putImageData(im, 0, 0); quadros.push(ctx.createPattern(cv, 'repeat'));
+  }
+  return { quadros, ex: 256 / Math.round(256 * R), ey: 128 / Math.round(128 * R) };
 }

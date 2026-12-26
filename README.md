@@ -46,8 +46,10 @@ e viaje de barco para ilhas cada vez mais perigosas.
 - **Som e música:** efeitos para golpes, magias, flechas, coleta, moedas, drops, nível, forja e eventos,
   e música ambiente que muda por ilha, à noite e no Abismo. Tudo gerado no próprio jogo, sem arquivos
   de áudio. O botão 🔊 liga e desliga.
-- **Visual aconchegante:** ciclo de dia e noite, pôr do sol, lampiões e fogueira acesos,
-  vaga-lumes, árvores balançando, flores e personagens no estilo chibi.
+- **Visual em blocos (voxel):** personagens, monstros, árvores e construções feitos de blocos com
+  textura em pixel art, que viram para 4 direções e mostram o equipamento. Ilhas flutuantes com ruínas,
+  cristais violeta que brilham à noite, mar animado, dia e noite, e interface azul-noite e violeta.
+  Tudo é gerado no próprio jogo, sem arquivos de imagem.
 - **Forja:** cria equipamentos a partir dos materiais. Cada item tem raridade
   (Comum, Incomum, Raro, Épico) e bônus sorteados com tiers (T5 a T1). O nível do item
   limita os melhores tiers.
@@ -75,6 +77,7 @@ e viaje de barco para ilhas cada vez mais perigosas.
 | `app/src/main/assets/www/js/habilidades.js` | As 4 habilidades de cada classe, barra de atalhos, escudo, buffs e zonas |
 | `app/src/main/assets/www/js/som.js` | Efeitos sonoros e música ambiente (Web Audio) |
 | `app/src/main/assets/www/js/missoes.js` | NPCs, missões de cada ilha, diário e caçadas repetíveis |
+| `app/src/main/assets/www/js/voxel.js` | Motor de blocos e modelos (personagens, monstros, árvores, prédios) |
 | `app/src/main/assets/www/js/visual.js` | Desenho, dia e noite, luzes e partículas |
 | `app/src/main/assets/www/js/rede.js` | Multijogador no Wi-Fi (sala, sincronia dos monstros, chat) |
 | `app/src/main/java/com/ilhaaurora/jogo/ServidorLan.java` | Servidor de sala que roda no celular do anfitrião |
@@ -86,3 +89,5 @@ Para testar no computador, abra `app/src/main/assets/www/index.html` no navegado
 > A chave de assinatura (`app/aurora.keystore`) fica no repositório para que todas as
 > versões instalem por cima das anteriores. Troque-a por uma chave privada antes de
 > publicar na Play Store.
+
+A fonte dos títulos é a Jersey 15 (© The Soft Type Project Authors, licença SIL OFL 1.1).

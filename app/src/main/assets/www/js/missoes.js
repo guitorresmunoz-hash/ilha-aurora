@@ -233,48 +233,19 @@ function textoMissaoHud() {
 }
 
 // ---------------------------------------------------------------------
-//  Desenho do NPC (chibi, parado perto da doca)
+//  Desenho do NPC (parado perto da doca)
 // ---------------------------------------------------------------------
 function desenharNpc(pr, tr) {
   const npc = NPCS[ilha.idx];
   if (!npc) return;
   const p = iso(pr.x + 0.5, pr.y + 0.5), t = tr / 1000;
-  const resp = Math.sin(t * 2) * 0.7, pisca = (t % 4.3) < 0.12;
-  sombra(p.x, p.y, 11);
-  ctx.save(); ctx.translate(p.x, p.y);
-  ctx.fillStyle = '#4b3628';
-  ctx.fillRect(-5, -9, 4.5, 9); ctx.fillRect(1, -9, 4.5, 9);
-  ctx.fillStyle = npc.cor;
-  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-8, -22 - resp, 16, 15 + resp, 5) : ctx.rect(-8, -22, 16, 15); ctx.fill(); contornar(1.8);
-  const hy = -31 - resp;
-  ctx.fillStyle = '#ffe0bd'; ctx.beginPath(); ctx.arc(0, hy, 10, 0, Math.PI * 2); ctx.fill(); contornar(2);
-  if (npc.barba) {
-    ctx.fillStyle = '#f1f5f9'; ctx.beginPath(); ctx.moveTo(-8, hy + 2); ctx.quadraticCurveTo(0, hy + 18, 8, hy + 2); ctx.quadraticCurveTo(0, hy + 7, -8, hy + 2); ctx.fill(); contornar(1.2);
-    ctx.fillStyle = npc.chapeu; ctx.beginPath(); ctx.ellipse(0, hy - 7, 13, 4, 0, 0, Math.PI * 2); ctx.fill(); contornar(1.5);
-    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-7, hy - 16, 14, 10, 3) : ctx.rect(-7, hy - 16, 14, 10); ctx.fill(); contornar(1.5);
-  } else if (npc.capuz) {
-    ctx.fillStyle = npc.chapeu; ctx.beginPath(); ctx.arc(0, hy - 1, 11.5, Math.PI * 0.9, Math.PI * 2.1); ctx.lineTo(9, hy + 9); ctx.lineTo(-9, hy + 9); ctx.closePath(); ctx.fill(); contornar(1.8);
-    ctx.fillStyle = '#ffe0bd'; ctx.beginPath(); ctx.arc(0, hy + 1, 7.5, 0, Math.PI * 2); ctx.fill();
-    // lanterna na mão
-    ctx.fillStyle = '#5c3a1a'; ctx.fillRect(10, -20 - resp, 2, 6);
-    ctx.fillStyle = `rgba(253,230,138,${0.75 + Math.sin(t * 3) * 0.15})`; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(7, -14 - resp, 8, 9, 2) : ctx.rect(7, -14, 8, 9); ctx.fill(); contornar(1);
-  } else {
-    ctx.fillStyle = '#1c1917'; ctx.beginPath(); ctx.arc(0, hy - 1, 10.5, Math.PI * 1.05, Math.PI * 1.95); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = npc.chapeu; ctx.fillRect(-10, hy - 6, 20, 4); contornar(1);
-    // martelo no ombro
-    ctx.save(); ctx.translate(9, -18 - resp); ctx.rotate(-0.5);
-    ctx.fillStyle = '#92400e'; ctx.fillRect(-1, -16, 2.5, 18);
-    ctx.fillStyle = '#6b7280'; ctx.fillRect(-5, -20, 11, 6); contornar(1);
-    ctx.restore();
-  }
-  olhosFofos(-3, hy + 1, 6, 1.8, pisca);
-  ctx.fillStyle = 'rgba(244,114,182,.45)'; ctx.beginPath(); ctx.arc(-5, hy + 5, 1.8, 0, Math.PI * 2); ctx.arc(5, hy + 5, 1.8, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
-  rotulo(`${npc.ic} ${npc.nome}`, p.x, p.y - 56);
+  sombra(p.x, p.y, 13);
+  porVox(spriteNpc(npc, (t % 4.3) < 0.12), p.x, p.y, 1, 1 + Math.sin(t * 2) * 0.01);
+  rotulo(`${npc.ic} ${npc.nome}`, p.x, p.y - 66);
   // marcador de missão
   const mk = marcadorNpc(ilha.idx);
-  const y = p.y - 78 + Math.sin(t * 3) * 3;
-  ctx.font = '900 22px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-  ctx.strokeStyle = '#3b2416'; ctx.lineWidth = 4; ctx.strokeText(mk, p.x, y);
+  const y = p.y - 86 + Math.sin(t * 3) * 3;
+  ctx.font = `400 36px ${FONTE}`; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#0b1430'; ctx.lineWidth = 5; ctx.strokeText(mk, p.x, y);
   ctx.fillStyle = mk === '…' ? '#cbd5e1' : '#fde047'; ctx.fillText(mk, p.x, y);
 }
