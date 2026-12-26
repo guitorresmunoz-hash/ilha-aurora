@@ -202,6 +202,17 @@
   #ilhaHud { font: 400 18px/1 "Jersey 15", system-ui, sans-serif; color: #fff; background: linear-gradient(#16264e, #0a1430); border: 2px solid #c9a24a; border-radius: 4px; box-shadow: 0 0 0 2px #050d1e; padding: 4px 9px 5px; margin: 7px 0 2px 2px; }
   #alvoHud { max-width: 190px; }
   #mapa { position: absolute; right: 12px; top: 84px; width: 92px; height: 92px; background: #071426d9; border: 2px solid #c9a24a; border-radius: 4px; box-shadow: 0 0 0 2px #050d1e; image-rendering: pixelated; }
+
+  /* pets */
+  #btPet { border-color: #ff9ed0; }
+  #petBadge { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 4px; background: #ff3d6a; color: #fff; font-size: 14px; display: none; align-items: center; justify-content: center; }
+  .petRet { display: flex; justify-content: center; flex: none; }
+  .petRet canvas, .petFormas canvas { position: static; }
+  .petFormas { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
+  .petFormas > div { background: #0a1732; border: 1px solid #2c4680; border-radius: 4px; padding: 4px 8px; font-size: 12px; color: #9db1de; }
+  .petFormas > div.on { border-color: #7ee6f2; color: #fff; }
+  .petFormas > div:not(.on) canvas, .petFalta canvas { filter: brightness(0) invert(.32); }
+  #btPet .icPx { filter: brightness(1.7); }
 </style>
 </head>
 <body>
@@ -238,6 +249,7 @@
 
 <div id="barraHab"></div>
 <div id="lado">
+  <button class="bt" id="btPet">🐾<span id="petBadge">!</span></button>
   <button class="bt" id="btSom">🔊</button>
   <button class="bt" id="btRede">🌐<span id="redeBadge"></span></button>
   <button class="bt" id="btChat">💬</button>
@@ -263,6 +275,7 @@
 <script src="js/jogo.js"></script>
 <script src="js/missoes.js"></script>
 <script src="js/habilidades.js"></script>
+<script src="js/pets.js"></script>
 <script src="js/visual.js"></script>
 <script src="js/som.js"></script>
 <script src="js/interface.js"></script>

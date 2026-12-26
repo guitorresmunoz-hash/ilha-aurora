@@ -34,6 +34,10 @@ e viaje de barco para ilhas cada vez mais perigosas.
   fortes, mais XP, ouro e drops. Vencer o chefe libera o próximo andar, e a cada 5 andares ele deixa um item Épico.
 - **Habilidades:** Combate, Defesa, Mineração, Forja, Lenhador, Pesca e Cozinha, cada uma com seu nível.
   Peixes são cozidos na fogueira da doca (com chance de queimar nos níveis baixos).
+- **Pets (🐾):** escolha um companheiro (Gosminha, Lobinho ou Casquinha) que segue você, ataca o seu alvo
+  e dá bônus. Ele ganha XP junto com você, até o seu nível de Combate, e muda de forma nos níveis 10 e 25,
+  quando aprende e melhora uma habilidade própria. Golenzinho, Dragonete e Aurorinha aparecem ao vencer a
+  Sentinela, o Wyrm e o Guardião da Aurora. Peixes cozidos dão XP extra ao pet.
 - **Atributos:** cada nível em qualquer habilidade dá 1 ponto para Força, Agilidade, Destreza,
   Inteligência, Vitalidade ou Sorte. Dá para redistribuir os pontos pagando ouro.
   - Agilidade: coleta mais rápida (e um pouco de velocidade de ataque e de movimento).
@@ -75,6 +79,7 @@ e viaje de barco para ilhas cada vez mais perigosas.
 | `app/src/main/assets/www/js/jogo.js` | Personagem, atributos, combate, coleta e eventos |
 | `app/src/main/assets/www/js/abismo.js` | Abismo da Aurora: andares, escala dos monstros e portal |
 | `app/src/main/assets/www/js/habilidades.js` | As 4 habilidades de cada classe, barra de atalhos, escudo, buffs e zonas |
+| `app/src/main/assets/www/js/pets.js` | Pets: bônus, evolução, combate, modelos e tela |
 | `app/src/main/assets/www/js/som.js` | Efeitos sonoros e música ambiente (Web Audio) |
 | `app/src/main/assets/www/js/missoes.js` | NPCs, missões de cada ilha, diário e caçadas repetíveis |
 | `app/src/main/assets/www/js/voxel.js` | Motor de blocos e modelos (personagens, monstros, árvores, prédios) |

@@ -280,9 +280,11 @@ function desenhar(tr) {
   for (const d of ilha.decor || []) if (dentro(d.x + 0.5, d.y + 0.5)) lista.push({ z: d.x + d.y + 1, f: () => desenharLampiao(d, tr) });
   for (const m of ilha.mobs) if (!m.morto && dentro(m.x, m.y)) lista.push({ z: m.x + m.y, f: () => desenharMob(m, tr) });
   lista.push({ z: P.x + P.y, f: () => desenharJogador(tr) });
+  if (petAtual() && petEnt && petEnt.ilha === ilha) lista.push({ z: petEnt.x + petEnt.y - 0.01, f: () => desenharPet(petEnt, P.petAtivo, petAtual().nv, tr) });
   for (const id in rede.jogadores) {
     const r = rede.jogadores[id];
     if (r.i === ilha.idx && r.x != null && dentro(r.x, r.y)) lista.push({ z: r.x + r.y, f: () => desenharJogador(tr, r) });
+    if (r.i === ilha.idx && r.pet && dentro(r.pet.x, r.pet.y)) lista.push({ z: r.pet.x + r.pet.y, f: () => desenharPet(r.pet, r.pet.id, r.pet.nv, tr, r) });
   }
   lista.sort((a, b) => a.z - b.z);
   for (const it of lista) it.f();
@@ -303,11 +305,11 @@ function desenhar(tr) {
     const s = iso(p.x, p.y);
     if (p.rastro) for (let k = 0; k < p.rastro.length; k++) {
       const q = iso(p.rastro[k][0], p.rastro[k][1]), f = (k + 1) / p.rastro.length;
-      if (p.tipo === 'magia') { ctx.fillStyle = `rgba(196,181,253,${(0.35 * f).toFixed(3)})`; cubinho(q.x, q.y - 18, 2 + 5 * f); }
+      if (p.tipo === 'magia') { ctx.fillStyle = `rgba(${p.cor || '196,181,253'},${(0.35 * f).toFixed(3)})`; cubinho(q.x, q.y - 18, 2 + 5 * f); }
       else { ctx.fillStyle = `rgba(255,255,255,${(0.3 * f).toFixed(3)})`; ctx.fillRect(q.x - 1, q.y - 17, 2, 2); }
     }
     if (p.tipo === 'magia') {
-      ctx.fillStyle = 'rgba(196,181,253,.45)'; cubinho(s.x, s.y - 18, 10);
+      ctx.fillStyle = `rgba(${p.cor || '196,181,253'},.5)`; cubinho(s.x, s.y - 18, 10);
       ctx.fillStyle = '#f5f3ff'; cubinho(s.x, s.y - 18, 5.5);
     } else {
       const t = iso(p.alvo.x, p.alvo.y), an = Math.atan2(t.y - s.y, t.x - s.x);
@@ -354,7 +356,7 @@ function desenhar(tr) {
     if (evento) { const p = iso(evento.x, evento.y); luz(p.x, p.y, 160, '94,234,212', 0.45); }
     const pj = iso(P.x, P.y); luz(pj.x, pj.y - 16, 110, '255,225,180', 0.16);
     for (const id in rede.jogadores) { const r = rede.jogadores[id]; if (r.i === ilha.idx && r.x != null) { const q = iso(r.x, r.y); luz(q.x, q.y - 16, 90, '255,225,180', 0.12); } }
-    for (const p of projeteis) { const s = iso(p.x, p.y); luz(s.x, s.y - 18, 40, p.tipo === 'magia' ? '196,181,253' : '255,240,200', 0.6); }
+    for (const p of projeteis) { const s = iso(p.x, p.y); luz(s.x, s.y - 18, 40, p.tipo === 'magia' ? p.cor || '196,181,253' : '255,240,200', 0.6); }
     for (const p of particulas) if (p.tipo === 'vagalume') {
       const pis = 0.5 + 0.5 * Math.sin(p.f * 3);
       luz(p.x, p.y, 12, '220,255,140', 0.55 * pis * Math.min(1, p.t));

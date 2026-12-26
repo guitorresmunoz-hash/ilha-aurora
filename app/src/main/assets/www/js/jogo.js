@@ -33,7 +33,7 @@ let predioSel = null; // prédio tocado uma vez, esperando o 2º toque
 function novoPersonagem(nome, classe) {
   const p = {
     nome, classe, ouro: 20, ilha: 0, ilhasLib: 1,
-    hab: {}, inv: [], equip: {}, hp: 0, x: 0, y: 0, atr: {}, pontos: 3, missoes: {}, abismo: 0,
+    hab: {}, inv: [], equip: {}, hp: 0, x: 0, y: 0, atr: {}, pontos: 3, missoes: {}, abismo: 0, pets: {}, petAtivo: null,
   };
   for (const h in HABILIDADES) p.hab[h] = { nv: 1, xp: 0 };
   for (const a in ATRIBUTOS) p.atr[a] = 0;
@@ -55,6 +55,7 @@ function migrarSave(p) {
   for (const a in ATRIBUTOS) if (p.atr[a] == null) p.atr[a] = 0;
   if (!p.missoes) p.missoes = {};
   if (p.abismo == null) p.abismo = 0;
+  if (!p.pets) { p.pets = {}; p.petAtivo = null; }
   return p;
 }
 
@@ -73,6 +74,7 @@ function atributos() {
     if (it.conjunto) pecasConj++;
   }
   for (const bn of CONJUNTO.bonus) if (pecasConj >= bn.pecas) for (const k in bn.af) s[k] += bn.af[k];
+  somarBonusPet(s);
   const nv = P.hab.combate.nv, A = P.atr, prim = ATRIB_CLASSE[P.classe];
   let danoAtr = 0;
   for (const k of ['forca', 'destreza', 'inteligencia']) danoAtr += A[k] * (k === prim ? 1 : 0.4);
@@ -110,6 +112,7 @@ function ganharXp(hab, qtd) {
     if (hab === 'defesa') recalcular();
     if (hab === 'combate') { recalcular(); P.hp = ATR.vidaMax; }
   }
+  xpDoJogadorParaPet(hab, qtd);
 }
 
 // ---------------------------------------------------------------------
@@ -294,6 +297,7 @@ function recompensas(m) {
   const d = m.d;
   ganharXp('combate', d.xp);
   progressoMissao('matar', m.mid);
+  sortearPet(m);
   const ouro = rndInt(d.ouro[0], d.ouro[1]);
   P.ouro += ouro;
   texto(m.x, m.y - 0.5, `+${ouro} 🪙`, '#fbbf24');
@@ -551,6 +555,8 @@ function atualizar(dt) {
     for (const m of ilha.mobs) atualizarMob(m, dt, alvos);
   }
   ilha.mobs = ilha.mobs.filter((m) => !m.remover);
+
+  atualizarPet(dt);
 
   // ----- recursos que voltam -----
   for (const o of ilha.recursos) if (o.cargas <= 0 && o.volta < 1e8) {
