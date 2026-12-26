@@ -28,7 +28,7 @@ const PETS = {
     hab: { nome: 'Chuva de Luz', desc: 'Atinge até 4 monstros e cura você.', cd: 12 } },
 };
 const NOME_BONUS_PET = { vida: ['Vida', ''], regen: ['Vida por segundo', ''], danoPct: ['Dano', '%'], defesa: ['Defesa', ''], crit: ['Crítico', '%'], xpPct: ['Experiência', '%'], coleta: ['Velocidade de coleta', '%'] };
-const COMIDA_PET = { peixeAssado: 60, trutaGrelhada: 220, lavaFlambado: 600 }; // XP ao alimentar
+const COMIDA_PET = { peixeAssado: 60, trutaGrelhada: 220, lavaFlambado: 600, douradoReal: 1400 }; // XP ao alimentar
 
 let petEnt = null; // posição e recargas do pet no mundo (não vai para o save)
 
@@ -132,7 +132,7 @@ function atualizarPet(dt) {
     brilhoPet(6); e.x = P.x; e.y = P.y; e.preso = 0; brilhoPet(6); return;
   }
   const vel = ATR.velMov * (dJ > 3 ? 1.6 : 1.12);
-  const dano = ATR.dano * (d.dano + pt.nv * 0.004) * multDano();
+  const dano = ATR.dano * (d.dano + pt.nv * 0.004) * multDano() * ATR.danoPet;
   if (m) {
     const dM = Math.hypot(m.x - e.x, m.y - e.y);
     e.alvo = m;

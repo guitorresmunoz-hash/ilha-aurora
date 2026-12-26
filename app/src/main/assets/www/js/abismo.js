@@ -30,7 +30,7 @@ function escalarMonstro(mid, nv, chefe) {
     def: Math.round(b.def * f + (nv - 32) * 0.6),
     xp: Math.round(b.xp * Math.pow(f, 1.5)),
     ouro: [Math.round(b.ouro[0] * f), Math.round(b.ouro[1] * f)],
-    tier: 3,
+    tier: nv >= 40 ? 4 : 3, // a partir do andar 8 cai equipamento de Solarita
   });
   if (chefe) d.nome = `Eco: ${b.nome}`;
   return d;
@@ -54,7 +54,7 @@ function defAndar(n) {
     drop: MONSTROS[chefe].drop, escala: MONSTROS[chefe].escala,
   });
   const def = {
-    nome: `Abismo da Aurora · Andar ${n}`, nivel: `${32 + n}`, tier: 3, semente: 7000 + n * 13, abismo: n,
+    nome: `Abismo da Aurora · Andar ${n}`, nivel: `${32 + n}`, tier: n >= 8 ? 4 : 3, semente: 7000 + n * 13, abismo: n,
     cores: CORES_ABISMO[(n - 1) % CORES_ABISMO.length],
     monstros, chefe, defs,
     recursos: { arvore: 'arvore3', rocha: 'rocha3', pesca: 'pesca3' },
@@ -75,7 +75,7 @@ function chefeAbismo(m) {
   if (!n) return;
   addMat('cristal', 1 + Math.floor(n / 5));
   if (n % 5 === 0) {
-    const it = itemAleatorio(3, P.classe, 3);
+    const it = itemAleatorio(ilha.def.tier, P.classe, 3);
     if (addItem(it)) log(`Tesouro do andar ${n}: ${nomeItem(it)} (Épico)`, corItem(it));
   }
   if ((P.abismo || 0) <= n) {

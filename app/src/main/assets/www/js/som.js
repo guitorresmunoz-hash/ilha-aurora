@@ -95,9 +95,10 @@ const ESCALAS = {
   0: [0, 2, 4, 7, 9],     // Alvorada: maior, alegre
   1: [0, 3, 5, 7, 10],    // Brumosa: menor, misteriosa
   2: [0, 3, 5, 6, 7, 10], // Ígnea: blues, tensa
+  3: [0, 2, 4, 6, 9],     // Áurea: clara e grandiosa
   abismo: [0, 1, 5, 7, 8], // Abismo: estranha
 };
-const RAIZ = { 0: 261.63, 1: 220.0, 2: 196.0, abismo: 174.61 };
+const RAIZ = { 0: 261.63, 1: 220.0, 2: 196.0, 3: 293.66, abismo: 174.61 };
 const ACORDES = [0, 5, 3, 4];
 
 function atualizarMusica() {

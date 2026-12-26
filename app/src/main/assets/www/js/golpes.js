@@ -13,8 +13,8 @@
 const GOLPES = {
   pancada: { nome: 'Pancada', t: 1.3, mult: 1.45, formas: (m) => [{ f: 'c', x: m.x, y: m.y, r: 2.5 }] },
   investida: { nome: 'Investida', t: 1.2, mult: 1.45, avanca: true, formas: (m, j) => [{ f: 'l', x: m.x, y: m.y, a: Math.atan2(j.y - m.y, j.x - m.x), c: 6, w: 0.9 }] },
-  chuva: { nome: 'Chuva de pedras', t: 1.5, mult: 1.25, formas: (m, j) => [0, 1, 2, 3].map((k) => { const a = k * 2.1 + Math.random(), d = k ? 1.4 + Math.random() * 1.6 : 0; return { f: 'c', x: j.x + Math.cos(a) * d, y: j.y + Math.sin(a) * d, r: 1.15 }; }) },
-  raios: { nome: 'Raios da bruma', t: 1.4, mult: 1.4, formas: (m, j) => { const a = Math.atan2(j.y - m.y, j.x - m.x); return [0, 1, 2, 3].map((k) => ({ f: 'l', x: m.x, y: m.y, a: a + k * Math.PI / 2, c: 6, w: 0.7 })); } },
+  chuva: { nome: 'Chuva de impacto', t: 1.5, mult: 1.25, formas: (m, j) => [0, 1, 2, 3].map((k) => { const a = k * 2.1 + Math.random(), d = k ? 1.4 + Math.random() * 1.6 : 0; return { f: 'c', x: j.x + Math.cos(a) * d, y: j.y + Math.sin(a) * d, r: 1.15 }; }) },
+  raios: { nome: 'Raios em cruz', t: 1.4, mult: 1.4, formas: (m, j) => { const a = Math.atan2(j.y - m.y, j.x - m.x); return [0, 1, 2, 3].map((k) => ({ f: 'l', x: m.x, y: m.y, a: a + k * Math.PI / 2, c: 6, w: 0.7 })); } },
   sopro: { nome: 'Sopro de fogo', t: 1.4, mult: 1.55, formas: (m, j) => [{ f: 'k', x: m.x, y: m.y, a: Math.atan2(j.y - m.y, j.x - m.x), c: 5.5, w: 0.5 }] },
   onda: { nome: 'Onda de choque', t: 1.7, mult: 1.5, formas: (m) => [{ f: 'a', x: m.x, y: m.y, r: 5, r2: 1.7 }] },
 };
@@ -23,6 +23,7 @@ const GOLPES_CHEFE = {
   sentinela: ['pancada', 'raios', 'chuva'],
   wyrm: ['sopro', 'investida', 'chuva'],
   guardiao: ['raios', 'onda', 'pancada'],
+  serafim: ['raios', 'onda', 'chuva', 'investida'],
 };
 const FOLGA_GOLPE = 0.12; // tolerância a favor do jogador
 
@@ -49,7 +50,7 @@ function golpeDoChefe(m, dt, j, dist) {
   const arr = (v) => Math.round(v * 100) / 100;
   const formas = g.formas(m, j).map((o) => { const r = {}; for (const k in o) r[k] = k === 'f' ? o[k] : arr(o[k]); return r; });
   m.golpeT = g.t; m.dir = j.x - j.y > m.x - m.y ? 1 : -1;
-  const novo = { u: m.uid, id, z: formas, dano: Math.round(m.d.dano * g.mult) };
+  const novo = { u: m.uid, id, z: formas, dano: Math.round(m.d.dano * g.mult * (m.d.golpe || 1)) };
   comecarGolpe(novo);
   if (rede.modo === 'host') redeEnviar(Object.assign({ t: 'golpe', i: ilha.idx }, novo));
   return true;
