@@ -600,6 +600,30 @@ setInterval(() => { if (rodando) salvar(); }, 15000);
 // ---------------------------------------------------------------------
 //  Laço principal
 // ---------------------------------------------------------------------
+// minimapa: a ilha vista de cima, girada como na tela
+let mapaBase = null, mapaT = 0;
+function atualizarMapa(agora) {
+  if (agora - mapaT < 200) return;
+  mapaT = agora;
+  const cv2 = $('mapa'), g = cv2.getContext('2d'), L = 92, N = ilha.N, k = L / (N * 1.18), pos = (x, y) => [L / 2 + (x - y) * k * 0.72, L / 2 + (x + y - N) * k * 0.72];
+  if (!mapaBase || mapaBase.ilha !== ilha) {
+    const b = document.createElement('canvas'); b.width = b.height = L; const q = b.getContext('2d'), c = ilha.def.cores;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (ilha.terra(i, j)) {
+      const [x, y] = pos(i + 0.5, j + 0.5), n = j * N + i;
+      q.fillStyle = ilha.trilha[n] ? '#b9b6cc' : ilha.estrada[n] ? '#9a6238' : ilha.terreno[n] === AREIA ? c.areia : c.grama[0];
+      q.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3);
+    }
+    q.fillStyle = 'rgba(8,40,30,.55)'; for (const o of ilha.recursos) if (o.forma === 'arvore') { const [x, y] = pos(o.x + 0.5, o.y + 0.5); q.fillRect(Math.round(x), Math.round(y), 2, 2); }
+    mapaBase = { ilha, cv: b };
+  }
+  g.clearRect(0, 0, L, L); g.drawImage(mapaBase.cv, 0, 0);
+  const ponto = (x, y, cor, t) => { const [a, b] = pos(x, y); g.fillStyle = '#071426'; g.fillRect(Math.round(a) - t / 2 - 1, Math.round(b) - t / 2 - 1, t + 2, t + 2); g.fillStyle = cor; g.fillRect(Math.round(a) - t / 2, Math.round(b) - t / 2, t, t); };
+  for (const p of ilha.predios) ponto(p.x + 0.5, p.y + 0.5, p.tipo === 'npc' ? '#7ee6f2' : '#ffd75e', 2);
+  for (const m of ilha.mobs) if (m.chefe && !m.morto) ponto(m.x, m.y, m.d.evento ? '#5ef0d8' : '#ff4a6a', 4);
+  for (const id in rede.jogadores) { const r = rede.jogadores[id]; if (r.i === ilha.idx && r.x != null) ponto(r.x, r.y, '#5cf06a', 3); }
+  ponto(P.x, P.y, '#ffffff', 4);
+}
+
 let ultimo = performance.now();
 function laco(agora) {
   const dt = Math.min(0.05, (agora - ultimo) / 1000);
@@ -610,6 +634,7 @@ function laco(agora) {
     atualizarMusica();
     desenhar(agora);
     atualizarHUD();
+    atualizarMapa(agora);
   }
   requestAnimationFrame(laco);
 }
