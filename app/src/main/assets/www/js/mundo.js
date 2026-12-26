@@ -159,11 +159,15 @@ function gerarEnfeites(ilha) {
     } else if (q < 0.06) tipo = r() < 0.5 ? 'pedrinha' : 'concha';
     if (tipo) ilha.enfeites.push({ tipo, x: i + 0.25 + r() * 0.5, y: j + 0.25 + r() * 0.5, v: r() });
   }
+  // estrada de terra da doca até perto do chefe (só visual)
+  ilha.estrada = new Uint8Array(N * N);
+  for (const p of acharCaminho(ilha, ilha.doca.x, ilha.doca.y, ilha.chefe.x, ilha.chefe.y) || []) ilha.estrada[Math.floor(p.y) * N + Math.floor(p.x)] = 1;
+  ilha.enfeites = ilha.enfeites.filter((e) => !ilha.estrada[Math.floor(e.y) * N + Math.floor(e.x)]);
   // cristais violeta espalhados e ilhotas flutuantes em volta (sorteio próprio, não muda o resto)
   const r2 = rngSemente(ilha.def.semente + 555);
   for (let k = 0, feitos = 0; k < 900 && feitos < 15; k++) {
     const i = (r2() * N) | 0, j = (r2() * N) | 0;
-    if (!andavel(ilha, i, j) || (ilha.trilha && ilha.trilha[j * N + i]) || Math.hypot(i - ilha.doca.x, j - ilha.doca.y) < 5) continue;
+    if (!andavel(ilha, i, j) || ilha.estrada[j * N + i] || (ilha.trilha && ilha.trilha[j * N + i]) || Math.hypot(i - ilha.doca.x, j - ilha.doca.y) < 5) continue;
     if (ilha.enfeites.some((e) => e.tipo === 'cristal' && Math.hypot(e.x - i, e.y - j) < 4)) continue;
     ilha.enfeites.push({ tipo: 'cristal', x: i + 0.5, y: j + 0.5, v: r2() }); feitos++;
   }
@@ -307,7 +311,9 @@ function prerenderChao(ilha) {
 
   // cor de cada pixel de textura: terra e água rasa em tabelas separadas
   const terra = new Uint32Array(T * T), agua = new Uint32Array(T * T);
-  const tipo = (i, j) => (i < 0 || j < 0 || i >= N || j >= N ? AGUA : ilha.trilha && ilha.trilha[j * N + i] ? 9 : ilha.terreno[j * N + i]);
+  const tipo = (i, j) => (i < 0 || j < 0 || i >= N || j >= N ? AGUA : ilha.trilha && ilha.trilha[j * N + i] ? 9 : ilha.estrada[j * N + i] ? 7 : ilha.terreno[j * N + i]);
+  const terraBatida = lava ? [70, 50, 62] : ab ? [58, 46, 96] : ilha.idx === 1 ? [112, 100, 112] : [158, 98, 58];
+  const relva = new Uint8Array(T * T); // onde nascem as folhas de grama
   const rasa = lava ? [255, 176, 60] : ab ? [150, 100, 255] : mix(cor.agua, [120, 245, 235], 0.62);
   for (let v = 0; v < T; v++) for (let u = 0; u < T; u++) {
     const i = (u / S) | 0, j = (v / S) | 0, k = v * T + u, h = hashVox(u, v, 1), h2 = hashVox(u, v, 2);
@@ -328,10 +334,14 @@ function prerenderChao(ilha) {
       const lin = (v / 4) | 0, uu = u + (lin % 2) * 2, junta = v % 4 === 0 || uu % 5 === 0;
       const tom = 0.86 + hashVox((uu / 5) | 0, lin, 5) * 0.26;
       c = junta ? esc(mix(gA, [60, 56, 84], 0.6), 0.8) : esc(lava ? [112, 92, 108] : ab ? [104, 92, 150] : [158, 156, 178], tom + h * 0.06);
+    } else if (t === 7) { // estrada de terra com pedrinhas
+      c = esc(terraBatida, 0.9 + Math.round(nFino(u / S, v / S) * 3) / 3 * 0.18 + (h - 0.5) * 0.14);
+      if (hashVox(u >> 1, v >> 1, 8) > 0.972) c = esc([112, 106, 122], 0.8 + h * 0.3);
     } else if (t === AREIA) {
       c = esc(areia, 0.93 + Math.round(nFino(u / S, v / S) * 3) / 3 * 0.1 + (h - 0.5) * 0.07);
       if (h2 < 0.012) c = esc(areia, 0.72); else if (h2 > 0.994) c = [255, 250, 240];
     } else {
+      relva[k] = 1;
       const n = Math.max(0, Math.min(1, nCor(u / S, v / S) * 1.7 - 0.35 + (h - 0.5) * 0.22));
       c = esc(mix(gA, gB, Math.round(n * 4) / 4), 0.95 + (h2 - 0.5) * 0.12 + ((i + j) % 2 ? 0.015 : -0.015));
       if (h < 0.035) c = esc(c, 0.8); else if (h > 0.965) c = esc(c, 1.16);
@@ -383,6 +393,17 @@ function prerenderChao(ilha) {
     }
   }
   const topo = pinta(terra);
+  // folhas de grama alta, em tufos
+  const gt = topo.getContext('2d'); gt.setTransform(R, 0, 0, R, -x0 * R, -y0 * R);
+  const tons = [0.62, 0.78, 0.95, 1.1, 1.28].map((f) => { const c = esc(mix(gA, gB, 0.45), f); return `rgb(${Math.min(255, c[0]) | 0},${Math.min(255, c[1]) | 0},${Math.min(255, c[2]) | 0})`; });
+  for (let s = 0; s < 2 * T; s += 2) for (let u = Math.max(0, s - T + 1); u <= Math.min(s, T - 1); u++) {
+    const v = s - u; if (!relva[v * T + u] || sombraT[v * T + u] < 0.72) continue;
+    const h = hashVox(u, v, 11), dens = nFino(v / S, u / S + 2);
+    if (h > 0.05 + dens * 0.24) continue;
+    const q = hashVox(u, v, 12), p = iso(u / S, v / S), a = 3 + q * 4 + dens * 4;
+    gt.fillStyle = tons[(hashVox(u, v, 13) * 5) | 0]; gt.fillRect(p.x, p.y - a, 1.6, a + 1);
+    if (q > 0.5) gt.fillRect(p.x + (q > 0.75 ? 1.6 : -1.6), p.y - a - 1.4, 1.6, a * 0.5);
+  }
   g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(topo, 0, 0);
   ilha.chao = { cv, x: x0, y: y0, w: larg / R, h: alt / R };
   ilha.mar = texturaMar(cor.agua, lava, ab, R);

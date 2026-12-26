@@ -587,7 +587,9 @@ function desenharMob(m, tr) {
   else if (m.lento > 0) s = tingirVox(s, '#7aa8ff', 0.35);
   const gosma = m.d.forma === 'gosma', ach = gosma ? 1 + Math.sin(m.fase * 1.5) * 0.1 : 1 + Math.sin(m.fase * 0.5) * 0.015;
   const salto = gosma && anda ? Math.max(0, Math.sin(m.fase * 1.5)) * 5 : 0;
+  if (gosma) ctx.globalAlpha = 0.86; // gelatina deixa ver o chão
   porVox(s, p.x, p.y - salto, sq / (gosma ? ach : 1), ach / sq);
+  ctx.globalAlpha = 1;
   const topo = p.y - ({ golem: 52, humano: 52, gosma: 34, lobo: 38, aranha: 36, carang: 36 }[m.d.forma] || 36) * (esc > 1 ? esc * 0.85 : 1) - 4;
   if (m.hp < m.hpMax || m.chefe || (P.alvo && P.alvo.m === m)) barraBloco(p.x, topo - 6, 34 * Math.min(esc, 1.8), m.hp / m.hpMax, m.chefe ? '#c04dff' : '#ff4a6a');
   if (m.chefe) rotulo(`${m.d.nome} · Nv ${m.d.nv}`, p.x, topo - 11);
@@ -624,7 +626,14 @@ function desenharJogador(tr, r) {
     ctx.beginPath(); ctx.ellipse(p.x, p.y, 16 + eq.cj, 8 + eq.cj / 2, 0, 0, Math.PI * 2); ctx.stroke();
     if (Math.random() < 0.08 * eq.cj / 2) particulas.push({ tipo: 'brilho', x: p.x + (Math.random() - 0.5) * 24, y: p.y - Math.random() * 30, vx: 0, vy: -30, t: 0.8, t0: 0.8 });
   }
-  sombra(p.x, p.y, 11);
+  sombra(p.x, p.y, 13);
+  if (!r) { // arcos no chão: vida (verde) e recarga da habilidade (azul)
+    const arco = (de, ate, cor, l) => { ctx.strokeStyle = cor; ctx.lineWidth = l; ctx.beginPath(); ctx.ellipse(p.x, p.y, 25, 12.5, 0, de, ate, ate < de); ctx.stroke(); };
+    const h0 = habsClasse()[0], pr = 1 - Math.min(1, cdDe(h0) / h0.cd), vd = Math.max(0, P.hp / ATR.vidaMax), A = Math.PI;
+    arco(A * 0.56, A * 1.02, 'rgba(7,20,38,.75)', 5); arco(A * 0.44, -A * 0.02, 'rgba(7,20,38,.75)', 5);
+    if (vd > 0) arco(A * 0.56, A * (0.56 + 0.46 * vd), vd > 0.35 ? '#5cf06a' : '#ff4a5e', 3);
+    if (pr > 0) arco(A * 0.44, A * (0.44 - 0.46 * pr), '#4aa8ff', 3);
+  }
   // ao coletar, o golpe se repete
   const golpe = atq || (pescando && P.coleta.o.forma !== 'pesca' && Math.sin(t * 9) > 0.2);
   const passo = andando ? Math.round(Math.sin(j.anda || 0) * 2) : 0;

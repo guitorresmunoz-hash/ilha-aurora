@@ -49,7 +49,7 @@ e viaje de barco para ilhas cada vez mais perigosas.
 - **Visual em blocos (voxel):** personagens, monstros, árvores e construções feitos de blocos com
   textura em pixel art, que viram para 4 direções e mostram o equipamento. Ilhas flutuantes com ruínas,
   cristais violeta que brilham à noite, mar animado, dia e noite, e interface azul-noite e violeta.
-  Tudo é gerado no próprio jogo, sem arquivos de imagem.
+  Há um minimapa no canto e arcos no chão com a vida e a recarga da habilidade. Tudo é gerado no próprio jogo, sem arquivos de imagem.
 - **Forja:** cria equipamentos a partir dos materiais. Cada item tem raridade
   (Comum, Incomum, Raro, Épico) e bônus sorteados com tiers (T5 a T1). O nível do item
   limita os melhores tiers.
