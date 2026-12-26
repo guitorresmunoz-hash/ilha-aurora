@@ -592,10 +592,10 @@ function desenharPredio(pr, tr) {
 // moradores da cidade: enfeite, com uma fala de vez em quando
 const FALAS_CIDADE = ['Bem-vindo a Solara!', 'Que dia lindo!', 'Cuidado com as harpias.', 'O Serafim já foi nosso guardião...', 'Os colossos eram estátuas.', 'Quer um dourado fresco?', 'Você veio do mar?', 'Belo pet!'];
 function desenharMorador(d, tr) {
-  const p = iso(d.x, d.y), t = tr / 1000 + d.n * 3.7, c = t % 17;
+  const falas = ilha.def.falas || FALAS_CIDADE, p = iso(d.x, d.y), t = tr / 1000 + d.n * 3.7, c = t % 17;
   sombra(p.x, p.y, 12);
   porVox(spriteNpc(MORADORES[d.n], t % 4.1 < 0.12), p.x, p.y, 0.92, 0.92 + Math.sin(t * 2) * 0.01);
-  if (c < 4) balao(p.x, p.y - 64, FALAS_CIDADE[(Math.floor(t / 17) * 3 + d.n) % FALAS_CIDADE.length], Math.min(1, c * 3, (4 - c) * 2));
+  if (c < 4) balao(p.x, p.y - 64, falas[(Math.floor(t / 17) * 3 + d.n) % falas.length], Math.min(1, c * 3, (4 - c) * 2));
 }
 function desenharLampiao(d, tr) {
   const p = iso(d.x + 0.5, d.y + 0.5);
@@ -629,7 +629,7 @@ function desenharMob(m, tr) {
   if (gosma) ctx.globalAlpha = 0.86; // gelatina deixa ver o chão
   porVox(s, p.x, p.y - salto, sq / (gosma ? ach : 1), ach / sq);
   ctx.globalAlpha = 1;
-  const topo = p.y - ({ golem: 52, humano: 52, gosma: 34, lobo: 38, aranha: 36, carang: 36, harpia: 52, serafim: 72 }[m.d.forma] || 36) * (esc > 1 ? esc * 0.85 : 1) - 4;
+  const topo = p.y - ({ golem: 52, humano: 52, gosma: 34, lobo: 38, aranha: 36, carang: 36, harpia: 52, serafim: 72, fungo: 44, planta: 50, serpente: 50, escorpiao: 44, espectro: 58, elemental: 50, dragao: 64 }[m.d.forma] || 36) * (esc > 1 ? esc * 0.85 : 1) - 4;
   if (m.hp < m.hpMax || m.chefe || (P.alvo && P.alvo.m === m)) barraBloco(p.x, topo - 6, 34 * Math.min(esc, 1.8), m.hp / m.hpMax, m.chefe ? '#c04dff' : '#ff4a6a');
   if (m.chefe) rotulo(`${m.d.nome} · Nv ${m.d.nv}`, p.x, topo - 11);
   if (m.atordoado > 0 && !(m.congelado > 0)) { ctx.font = '12px system-ui'; ctx.textAlign = 'center'; for (let k = 0; k < 3; k++) { const a = tr / 200 + k * 2.1; ctx.fillText('⭐', p.x + Math.cos(a) * 12, topo - 2 + Math.sin(a) * 4); } }

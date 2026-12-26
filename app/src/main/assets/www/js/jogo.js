@@ -34,7 +34,7 @@ function novoPersonagem(nome, classe) {
   const p = {
     nome, classe, ouro: 20, ilha: 0, ilhasLib: 1,
     hab: {}, inv: [], equip: {}, hp: 0, x: 0, y: 0, atr: {}, pontos: 3, missoes: {}, abismo: 0, pets: {}, petAtivo: null,
-    passivas: {}, bau: [], bauEsp: BAU_INICIAL,
+    passivas: {}, maestria: {}, bau: [], bauEsp: BAU_INICIAL,
     stats: Object.assign({}, STATS_BASE), conq: {}, diario: null, tut: 0,
   };
   for (const h in HABILIDADES) p.hab[h] = { nv: 1, xp: 0 };
@@ -61,12 +61,15 @@ function migrarSave(p) {
   p.stats = Object.assign({}, STATS_BASE, p.stats);
   if (!p.conq) p.conq = {};
   if (!p.passivas) p.passivas = {};
+  if (!p.maestria) p.maestria = {};
   if (!p.bau) { p.bau = []; p.bauEsp = BAU_INICIAL; }
   if (p.abismo > 0 && p.ilhasLib < 4) p.ilhasLib = 4; // já venceu o Wyrm: a Ilha Áurea está aberta
   if (p.tut == null) p.tut = TUT_FIM; // quem já jogava não precisa do tutorial
   return p;
 }
 
+// Agilidade e Sorte rendem cada vez menos depois de 150 pontos (o efeito para em 250)
+const rendeAtr = (v) => (v <= 150 ? v : 150 + 100 * (1 - Math.exp((150 - v) / 100)));
 function atributos() {
   const cls = CLASSES[P.classe];
   const s = { vida: 0, dano: 0, danoPct: 0, velAtq: 0, crit: 0, defesa: 0, regen: 0, velMov: 0, coleta: 0, xpPct: 0,
@@ -86,17 +89,18 @@ function atributos() {
   somarBonusPet(s);
   somarPassivas(s);
   const nv = P.hab.combate.nv, A = P.atr, prim = ATRIB_CLASSE[P.classe];
+  const eN = escalaDefesa(nv), agi = rendeAtr(A.agilidade), sor = rendeAtr(A.sorte); // acima do nível 45 cada ponto de dano e de vida vale mais
   let danoAtr = 0;
   for (const k of ['forca', 'destreza', 'inteligencia']) danoAtr += A[k] * (k === prim ? 1 : 0.4);
   return {
-    vidaMax: Math.round((cls.vida + cls.vidaNv * (nv - 1) + s.vida + A.vitalidade * 8) * (1 + s.vidaPct / 100)),
-    dano: (armaDano + s.dano + nv * 0.6 + danoAtr) * (1 + s.danoPct / 100),
+    vidaMax: Math.round((cls.vida + cls.vidaNv * (nv - 1) + s.vida + A.vitalidade * 8 * eN) * (1 + s.vidaPct / 100)),
+    dano: (armaDano + s.dano + nv * 0.6 + danoAtr * eN) * (1 + s.danoPct / 100),
     defesa: Math.round((s.defesa + P.hab.defesa.nv * 0.6) * (1 + s.defPct / 100)),
-    crit: Math.round(((cls.critBase || 5) + s.crit + A.sorte * 0.4) * 10) / 10,
-    intervalo: cls.intervalo / (1 + (s.velAtq + A.agilidade * 1) / 100),
-    regen: 0.4 + s.regen + A.vitalidade * 0.08,
-    velMov: 3.3 * (1 + (s.velMov + A.agilidade * 0.3) / 100),
-    coleta: 1 + (s.coleta + A.agilidade * 1.5) / 100,
+    crit: Math.round(((cls.critBase || 5) + s.crit + sor * 0.4) * 10) / 10,
+    intervalo: cls.intervalo / (1 + (s.velAtq + agi) / 100),
+    regen: 0.4 + s.regen + A.vitalidade * 0.08 * eN,
+    velMov: 3.3 * (1 + (s.velMov + agi * 0.3) / 100),
+    coleta: 1 + (s.coleta + agi * 1.5) / 100,
     forjaVel: 1 + A.destreza * 0.03,
     xpPct: s.xpPct,
     cdHab: Math.max(0.4, 1 - s.cdPct / 100),
@@ -104,7 +108,7 @@ function atributos() {
     roubo: s.roubo / 100,
     danoPet: 1 + s.danoPet / 100,
     ouro: 1 + s.ouroPct / 100,
-    sorte: A.sorte * 0.01 + s.dropPct / 100,
+    sorte: sor * 0.01 + s.dropPct / 100,
     pecasConj,
   };
 }
@@ -117,7 +121,7 @@ function ganharXp(hab, qtd) {
   h.xp += qtd;
   textoXp(hab, qtd);
   let subiu = 0;
-  while (h.xp >= xpPara(h.nv) && h.nv < 99) { h.xp -= xpPara(h.nv); h.nv++; subiu++; }
+  while (h.xp >= xpPara(h.nv) && h.nv < NV_MAX) { h.xp -= xpPara(h.nv); h.nv++; subiu++; }
   if (subiu) {
     P.pontos = (P.pontos || 0) + subiu;
     aviso(`${HABILIDADES[hab].ic} ${HABILIDADES[hab].nome} nível ${h.nv}!`, '#fde047');
@@ -187,7 +191,7 @@ function entrarIlha(idx, naDoca) {
   aviso(`${ilha.def.nome}`, ilha.def.abismo ? '#c4b5fd' : '#5eead4');
   if (ilha.def.abismo) tocarSom('portal');
   if (ilha.def.abismo) log(`Você entrou no andar ${ilha.def.abismo} do Abismo da Aurora (nível ${ilha.def.nivel}). Vença o chefe para abrir o próximo.`, '#c4b5fd');
-  else log(`Você chegou à ${ilha.def.nome} (níveis ${ilha.def.nivel}).`, '#5eead4');
+  else log(`Você chegou ${ilha.def.masc ? 'ao' : 'à'} ${ilha.def.nome} (níveis ${ilha.def.nivel}).`, '#5eead4');
 }
 
 function criarMob(spawn, def) {
@@ -335,14 +339,14 @@ function recompensas(m) {
     aviso(`🏆 ${d.nome} derrotado!`, '#fde047');
     if (P.ilhasLib < ILHAS.length && P.ilhasLib === ilha.idx + 1) {
       P.ilhasLib++;
-      log(`O barco agora leva à ${ILHAS[ilha.idx + 1].nome}!`, '#5eead4');
+      log(`O barco agora leva ${ILHAS[ilha.idx + 1].masc ? 'ao' : 'à'} ${ILHAS[ilha.idx + 1].nome}!`, '#5eead4');
     }
     chefeAbismo(m);
   } else {
     if (Math.random() < 0.6 + ATR.sorte) { const q = Math.random() < 0.25 ? 2 : 1; if (addMat(d.drop, q)) texto(m.x, m.y - 1, `+${q} ${MATERIAIS[d.drop].ic}`, '#a7f3d0'); }
     const bonusAb = ilha.def.abismo ? 1.5 : 1;
     if (Math.random() < (0.12 + ATR.sorte * 0.5) * bonusAb) { addMat('essencia', 1); log('+1 Essência Arcana', '#c4b5fd'); }
-    if (Math.random() < (0.05 + ATR.sorte * 0.3) * bonusAb) { const it = itemAleatorio(tier, P.classe); if (addItem(it)) log(`Drop: ${nomeItem(it)} (${RARIDADES[it.raridade].nome})`, corItem(it)); }
+    if (Math.random() < Math.min(0.35, (0.05 + ATR.sorte * 0.3) * bonusAb)) { const it = itemAleatorio(tier, P.classe); if (addItem(it)) log(`Drop: ${nomeItem(it)} (${RARIDADES[it.raridade].nome})`, corItem(it)); }
   }
   salvar();
 }
@@ -365,8 +369,9 @@ function usarHabilidade() { return usarHab(0); }
 function usarCura() {
   if (!rodando || P.hp <= 0) return;
   if (P.hp >= ATR.vidaMax) { log('Sua vida já está cheia.', '#94a3b8'); return; }
-  // usa a poção se a vida estiver baixa, senão o melhor peixe
-  const ordem = P.hp < ATR.vidaMax * 0.4 ? ['pocao', ...COMIDAS.slice().reverse()] : [...COMIDAS, 'pocao'];
+  // vida baixa: poção ou a comida mais forte. Senão, a mais fraca que ainda faça diferença
+  const fortes = COMIDAS.slice().reverse(), serve = COMIDAS.filter((id) => MATERIAIS[id].cura >= ATR.vidaMax * 0.12);
+  const ordem = P.hp < ATR.vidaMax * 0.4 ? ['pocao', ...fortes] : [...serve, ...fortes, 'pocao'];
   for (const id of ordem) if (qtdMat(id) > 0) { comer(id); return; }
   if (COZINHA.some((r) => qtdMat(r.cru))) log('Seus peixes estão crus! Cozinhe na 🔥 fogueira da doca.', '#f87171');
   else log('Sem comida ou poções! Pesque e cozinhe, ou compre no mercador.', '#f87171');

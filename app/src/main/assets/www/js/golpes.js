@@ -18,6 +18,12 @@ const GOLPES = {
   sopro: { nome: 'Sopro de fogo', t: 1.4, mult: 1.55, formas: (m, j) => [{ f: 'k', x: m.x, y: m.y, a: Math.atan2(j.y - m.y, j.x - m.x), c: 5.5, w: 0.5 }] },
   onda: { nome: 'Onda de choque', t: 1.7, mult: 1.5, formas: (m) => [{ f: 'a', x: m.x, y: m.y, r: 5, r2: 1.7 }] },
 };
+// golpes dos chefes das ilhas altas
+Object.assign(GOLPES, {
+  leque: { nome: 'Leque cortante', t: 1.3, mult: 1.4, formas: (m, j) => { const a = Math.atan2(j.y - m.y, j.x - m.x); return [-0.6, 0, 0.6].map((k) => ({ f: 'l', x: m.x, y: m.y, a: a + k, c: 6.5, w: 0.65 })); } },
+  chuvaForte: { nome: 'Chuva devastadora', t: 1.6, mult: 1.3, formas: (m, j) => [0, 1, 2, 3, 4, 5, 6].map((k) => { const a = k * 1.05 + Math.random() * 0.5, d = k ? 2.3 + Math.random() * 0.9 : 0; return { f: 'c', x: j.x + Math.cos(a) * d, y: j.y + Math.sin(a) * d, r: 1.1 }; }) },
+  cruzDupla: { nome: 'Estrela de raios', t: 1.6, mult: 1.45, formas: (m, j) => { const a = Math.atan2(j.y - m.y, j.x - m.x); return [0, 1, 2, 3, 4, 5, 6, 7].map((k) => ({ f: 'l', x: m.x, y: m.y, a: a + k * Math.PI / 4, c: 6, w: 0.5 })); } },
+});
 const GOLPES_CHEFE = {
   reiCarang: ['pancada', 'investida'],
   sentinela: ['pancada', 'raios', 'chuva'],
@@ -25,6 +31,7 @@ const GOLPES_CHEFE = {
   guardiao: ['raios', 'onda', 'pancada'],
   serafim: ['raios', 'onda', 'chuva', 'investida'],
 };
+for (const a of ILHAS_ALTAS) GOLPES_CHEFE[a.chefe.id] = a.chefe.golpes;
 const FOLGA_GOLPE = 0.12; // tolerância a favor do jogador
 
 function dentroDaForma(o, x, y) {

@@ -182,6 +182,7 @@ const VISUAL_CLASSE = {
   clerigo: { roupa: '#f4efe0', roupa2: '#ffd75e', perna: '#c8b88a', bota: '#8a6a3a', cabelo: '#e8b84a' },
 };
 const METAL = { 1: '#c9824a', 2: '#b9c6da', 3: '#4a3f73', 4: '#f2d27a' };
+for (const a of ILHAS_ALTAS) METAL[a.tier] = a.metal.cor;
 
 // o: { roupa, roupa2, perna, bota, cabelo, pele, passo (-2..2), atq, cls, eq, extra }
 function modeloHumano(o) {
@@ -232,7 +233,7 @@ function espadaVox(m, hx, hz, atq, lamina, fio) {
 }
 function modeloJogador(classe, passo, atq, pisca, eq) {
   const v = VISUAL_CLASSE[classe], arma = eq.a, r = arma ? arma.r : 0;
-  const lamina = arma ? ({ 1: '#e0a878', 2: '#d5e0f2', 3: '#6a5a9c', 4: '#fff0b8' })[arma.t] || '#d5e0f2' : '#d5e0f2';
+  const lamina = arma ? ({ 1: '#e0a878', 2: '#d5e0f2', 3: '#6a5a9c', 4: '#fff0b8' })[arma.t] || corEsc(METAL[arma.t] || '#d5e0f2', 1.2) : '#d5e0f2';
   const energia = arma && r >= 1 ? arma.c : { guerreiro: '#ffffff', mago: '#b48cff', arqueiro: '#ffe9a8', clerigo: '#ffe07a' }[classe];
   return modeloHumano(Object.assign({}, v, {
     pele: PELE, passo, atq, pisca, saia: classe === 'mago' || classe === 'clerigo',
@@ -272,7 +273,7 @@ function modeloJogador(classe, passo, atq, pisca, eq) {
         const c = '#17694a';
         m.b(-5, -5, 21, 9, 10, 4, c); m.b(-5, -5, 15, 7, 1, 7, c); m.b(-5, 4, 15, 7, 1, 7, c); m.b(-6, -5, 15, 2, 10, 9, c); m.b(-8, -2, 20, 2, 4, 3, c);
         m.b(-5, -2, 8, 2, 3, 9, '#7a4e30'); m.b(-5, -2, 17, 1, 1, 3, '#ffffff'); m.b(-4, 0, 17, 1, 1, 3, '#ff7a90');
-        const x = hx + 1, md = arma ? ({ 1: '#9a5a2c', 2: '#4a5470', 3: '#8a3a24', 4: '#e8c060' })[arma.t] : '#9a5a2c', zc = hz + 1;
+        const x = hx + 1, md = arma ? ({ 1: '#9a5a2c', 2: '#4a5470', 3: '#8a3a24', 4: '#e8c060' })[arma.t] || corEsc(METAL[arma.t] || '#9a5a2c', 0.85) : '#9a5a2c', zc = hz + 1;
         // arco: curva para a frente
         for (let k = -8; k <= 8; k++) { const c2 = Math.round((1 - (k * k) / 64) * 4); m.b(x + c2 - 1, 5, zc + k, 2, 1, 1, md); if (Math.abs(k) >= 7) m.luz(x + c2 - 1, 5, zc + k, 2, 1, 1, energia); }
         for (let k = -7; k <= 7; k++) m.b(x - 1 - (atq ? Math.round((1 - Math.abs(k) / 7) * 3) : 0), 5, zc + k, 1, 1, 1, '#f5f0dc', 0);
@@ -335,15 +336,15 @@ const MODELO_MOB = {
     if (ch) { m.b(-4, -4, 11, 7, 8, 2, '#f2c14a', 0.06); for (const [x, y] of [[-4, -4], [2, -4], [-4, 3], [2, 3], [-1, -4], [-1, 3]]) m.b(x, y, 13, 1, 1, 2, '#f2c14a'); m.luz(3, -1, 11, 1, 2, 2, '#ff4a6a'); for (const [x, y] of [[-5, -7], [-5, 5], [-6, -1]]) m.massa(x, y, 7, 3, 3, 4, '#8a93ad', 0.08, 0.3); }
     return m;
   },
-  lobo(c, f, atq, ch, mid) {
-    const m = new Vox(46, 36), rep = mid !== 'lobo', e = corEsc(c, 0.72), a = atq ? 2 : 0;
+  lobo(c, f, atq, ch, mid, luz) {
+    const m = new Vox(46, 36), rep = mid !== 'lobo', br = luz || '#ffb23a', br2 = luz || '#ff7a2a', e = corEsc(c, 0.72), a = atq ? 2 : 0;
     const alt = rep ? 4 : 6; // répteis são mais baixos
     for (const [x, y, s] of [[-8, -4, f], [-8, 2, -f], [4, -4, -f], [4, 2, f]]) { m.b(x + s, y, 0, 3, 2, 2, e); m.b(x + Math.trunc(s / 2), y, 2, 3, 2, alt - 2, e); }
     m.massa(-9, -4, alt, 17, 8, 7, c, 0.1, 0.3); m.b(-8, -3, alt, 15, 6, 1, corEsc(c, 1.35));
     if (rep) { // salamandra e wyrm: dorso em brasa, cauda grossa
-      m.b(-14, -2, alt + 1, 5, 4, 4, c); m.b(-18, -1, alt + 2, 4, 2, 3, c); m.luz(-20, -1, alt + 3, 2, 2, 3, '#ffb23a');
-      for (let x = -13; x < 8; x += 4) { m.luz(x, -1, alt + (x < -9 ? 5 : 7), 2, 2, 2 + ((x + 13) >> 2) % 2, '#ffb23a'); }
-      m.luz(-6, 4 - 1, alt + 3, 2, 1, 2, '#ff7a2a'); m.luz(0, 4 - 1, alt + 4, 3, 1, 1, '#ff7a2a'); m.luz(4, 3, alt + 2, 1, 1, 3, '#ffb23a');
+      m.b(-14, -2, alt + 1, 5, 4, 4, c); m.b(-18, -1, alt + 2, 4, 2, 3, c); m.luz(-20, -1, alt + 3, 2, 2, 3, br);
+      for (let x = -13; x < 8; x += 4) { m.luz(x, -1, alt + (x < -9 ? 5 : 7), 2, 2, 2 + ((x + 13) >> 2) % 2, br); }
+      m.luz(-6, 4 - 1, alt + 3, 2, 1, 2, br2); m.luz(0, 4 - 1, alt + 4, 3, 1, 1, br2); m.luz(4, 3, alt + 2, 1, 1, 3, br);
       m.massa(8 + a, -4, alt + 3, 8, 8, 6, c, 0.09, 0.3); m.b(14 + a, -3, alt + 3, 4, 6, 3, corEsc(c, 1.1)); m.b(14 + a, -3, alt + 3, 4, 6, 1, '#ffe0a8');
       for (const y of [-4, 3]) { m.luz(13 + a, y, alt + 6, 2, 1, 2, '#fff27a'); }
       if (ch) { // wyrm: chifres e asas
@@ -438,18 +439,18 @@ const MODELO_MOB = {
     m.b(8, -2, 4, 1, 1, 3, '#f4ecff'); m.b(8, 2, 4, 1, 1, 3, '#f4ecff');
     return m;
   },
-  golem(c, f, atq, ch, mid) {
+  golem(c, f, atq, ch, mid, luz) {
     const m = new Vox(44, 46), e = corEsc(c, 0.8), a = atq ? 4 : 0;
-    const nuc = { golem: '#ffd75e', sentinela: '#d8f6ff', guardiao: '#eaffff', troll: '#ff7a2a', colosso: '#7ee6f2' }[mid] || '#ffd75e';
+    const nuc = luz || { golem: '#ffd75e', sentinela: '#d8f6ff', guardiao: '#eaffff', troll: '#ff7a2a', colosso: '#7ee6f2' }[mid] || '#ffd75e';
     for (const [y, s] of [[-6, f], [2, -f]]) m.massa(-3 + s, y, 0, 6, 5, 8, e, 0.12, 0.3, 3);
     m.massa(-5, -8, 7, 9, 16, 13, c, 0.12, 0.4, 5); m.massa(-6, -9, 16, 11, 18, 5, corEsc(c, 1.1), 0.12, 0.4, 7);
     m.b(3, -5, 9, 1, 3, 2, e); m.luz(4, -2, 12, 1, 4, 4, nuc); m.luz(5, -1, 13, 1, 2, 2, '#ffffff');
     m.massa(-3 + (f >> 1), -14, 5, 7, 6, 15, c, 0.12, 0.35, 9); m.massa(-3 + a - (f >> 1), 8, 5 + a, 7, 6, 15, c, 0.12, 0.35, 11);
     m.massa(-3, -5, 21, 9, 10, 8, corEsc(c, 1.08), 0.1, 0.25, 13);
     for (const y of [-4, 1]) m.luz(5, y, 24, 1, 3, 2, nuc);
-    if (mid === 'troll') { for (const y of [-4, 3]) m.b(6, y, 21, 1, 1, 4, '#fff0d0'); m.b(-3, -4, 29, 6, 8, 2, '#5a2a1c'); m.b(-2, -9, 21, 6, 3, 2, '#4a3a30'); m.b(4 + a, 10, 3 + a, 3, 3, 20, '#5a3a24'); m.massa(2 + a, 8, 20 + a, 7, 7, 9, '#6a4630', 0.12, 0.3); m.luz(8 + a, 10, 23 + a, 1, 3, 3, '#ff7a2a'); }
+    if (mid === 'troll') { if (luz) for (const [y, h] of [[-8, 9], [5, 7]]) { m.b(-8, y, 18, 3, 3, h, '#4a4450'); m.luz(-7, y + 1, 18 + h, 1, 1, 2, luz); } for (const y of [-4, 3]) m.b(6, y, 21, 1, 1, 4, '#fff0d0'); m.b(-3, -4, 29, 6, 8, 2, '#5a2a1c'); m.b(-2, -9, 21, 6, 3, 2, '#4a3a30'); m.b(4 + a, 10, 3 + a, 3, 3, 20, '#5a3a24'); m.massa(2 + a, 8, 20 + a, 7, 7, 9, '#6a4630', 0.12, 0.3); m.luz(8 + a, 10, 23 + a, 1, 3, 3, '#ff7a2a'); }
     else if (ch) {
-      const k1 = mid === 'guardiao' ? '#5ef0d8' : '#8fe0ff', k2 = mid === 'guardiao' ? '#c79bff' : '#ffffff';
+      const k1 = luz || (mid === 'guardiao' ? '#5ef0d8' : '#8fe0ff'), k2 = luz ? '#8a5aff' : mid === 'guardiao' ? '#c79bff' : '#ffffff';
       for (const [x, y, z, h, k] of [[-5, -13, 20, 9, k1], [-3, -11, 20, 6, k2], [-5, 10, 20, 9, k1], [-3, 9, 20, 6, k2], [-7, -3, 20, 14, k1], [-7, 1, 20, 11, k2], [-2, -1, 29, 6, k1]]) { m.luz(x, y, z, 3, 3, h - 2, k); m.luz(x + 1, y + 1, z + h - 2, 1, 1, 3, '#ffffff'); }
     } else if (mid === 'colosso') { const o = '#ffd75e'; m.b(-6, -9, 20, 11, 18, 1, o); m.b(-4, -6, 28, 9, 12, 2, o); for (const y of [-5, -1, 3]) m.b(3, y, 30, 1, 2, 3, o); m.b(-5, -8, 8, 9, 16, 1, o); }
     else { m.b(-6, -8, 21, 6, 4, 1, '#5a9a5a'); m.b(-4, 3, 21, 5, 5, 1, '#5a9a5a'); m.b(-3, -5, 29, 5, 4, 1, '#5a9a5a'); m.luz(-4, 5, 21, 2, 2, 4, '#b48cff'); }
@@ -457,8 +458,8 @@ const MODELO_MOB = {
   },
 };
 function spriteMob(m, passo, atq, q) {
-  const esc = m.d.escala || 1, d = m.d, mid = m.mid;
-  return spriteVox(`M${mid}${d.cor}${passo}${atq ? 1 : 0}${m.chefe ? 'c' : ''}`, () => MODELO_MOB[d.forma](d.cor, passo, atq, m.chefe, mid), q, (d.forma === 'golem' ? 1.25 : 1.45) * (esc > 1 ? esc * 0.85 : 1), true);
+  const esc = m.d.escala || 1, d = m.d, mid = d.mod || m.mid;
+  return spriteVox(`M${mid}${d.forma}${d.cor}${passo}${atq ? 1 : 0}${m.chefe ? 'c' : ''}`, () => MODELO_MOB[d.forma](d.cor, passo, atq, m.chefe, mid, d.luz), q, (d.forma === 'golem' ? 1.25 : 1.45) * (esc > 1 ? esc * 0.85 : 1), true);
 }
 
 // ---------------------------------------------------------------------
@@ -467,9 +468,11 @@ function spriteMob(m, passo, atq, q) {
 function spriteArvore(rid, v, cor, vivo) {
   const n = (v * 4) | 0, frut = rid === 'arvore1' && v > 0.7;
   return spriteVox(`A${rid}${n}${vivo ? 1 : 0}${frut ? 1 : 0}`, () => {
-    const m = new Vox(24, 34), alt = 6 + n % 3, tr = { arvore1: '#7a4e30', arvore2: '#3d3a5c', arvore3: '#2c2028', arvore4: '#f0e8e0' }[rid] || '#7a4e30';
+    const m = new Vox(24, 34), alt = 6 + n % 3, tr = { arvore1: '#7a4e30', arvore2: '#3d3a5c', arvore3: '#2c2028', arvore4: '#f0e8e0' }[rid] || RECURSOS[rid].tronco || '#7a4e30';
     m.b(-2, -2, 0, 4, 4, 1, tr, 0.12); m.b(-1, -1, 1, 3, 3, vivo ? alt + 2 : 5, tr, 0.12); m.b(2, 0, 0, 1, 2, 1, tr); m.b(-3, -1, 0, 1, 1, 1, tr);
     if (!vivo) { m.b(-1, -1, 5, 3, 3, 1, '#d9a870', 0.06); return m; }
+    const alta = RECURSOS[rid].copa;
+    if (alta && alta !== 'copa') { COPA_ALTA[alta](m, alt, n, RECURSOS[rid]); return m; }
     if (rid === 'arvore2') { // pinheiro sombrio com pontas de cristal
       const c = '#2c6f8a';
       [[14, 4], [11, 4], [8, 4], [5, 4], [2, 3]].forEach(([w, h], k) => { m.massa(-(w >> 1), -(w >> 1), alt - 2 + k * 4, w, w, h, corEsc(c, 0.85 + k * 0.09), 0.13, 0.6, n + k); });
@@ -482,7 +485,7 @@ function spriteArvore(rid, v, cor, vivo) {
       for (const [x, y, z] of [[4, -2, 5], [4, 3, 6], [-3, 5, 4], [2, 5, 6], [4, 1, 9]]) m.luz(x, y, alt + z, 1, 1, 1, '#ffe07a');
       return m;
     }
-    const c = (rid === 'arvore4' ? ['#f0a83a', '#e8883a', '#f4c04a', '#e87a5a'] : ['#2b7d38', '#33883a', '#237048', '#3f9440'])[n];
+    const c = (alta ? [0.92, 1.05, 0.82, 1.15].map((f) => corEsc(cor, f)) : rid === 'arvore4' ? ['#f0a83a', '#e8883a', '#f4c04a', '#e87a5a'] : ['#2b7d38', '#33883a', '#237048', '#3f9440'])[n];
     m.massa(-6, -6, alt, 12, 12, 7, corEsc(c, 0.9), 0.24, 0.6, n); m.massa(-7 + n, -5, alt + 2, 5, 10, 4, c, 0.24, 0.6, n + 2);
     m.massa(-4, -5, alt + 7, 9, 9, 4, c, 0.24, 0.6, n + 5); m.massa(-3 + (n % 2), -3, alt + 11, 5, 5, 2, corEsc(c, 1.18), 0.12, 0.5, n);
     if (frut) for (const [x, y, z] of [[5, -3, 2], [5, 2, 4], [-3, 5, 3], [2, 5, 1], [4, 0, 8], [-1, 3, 9]]) { m.b(x, y, alt + z, 1, 1, 1, '#ff4a5e', 0.03); }
@@ -492,7 +495,7 @@ function spriteArvore(rid, v, cor, vivo) {
 function spriteRocha(rid, v, cheia) {
   const n = (v * 3) | 0;
   return spriteVox(`R${rid}${n}${cheia ? 1 : 0}`, () => {
-    const m = new Vox(24, 18), c = { rocha1: '#7f88a6', rocha2: '#6d7898', rocha3: '#4a4260', rocha4: '#d8d0e0' }[rid] || '#7f88a6', o = { rocha1: '#ff9d4d', rocha2: '#dbe8ff', rocha3: '#a56bff', rocha4: '#ffc21a' }[rid];
+    const m = new Vox(24, 18), c = { rocha1: '#7f88a6', rocha2: '#6d7898', rocha3: '#4a4260', rocha4: '#d8d0e0' }[rid] || RECURSOS[rid].pedra || '#7f88a6', o = { rocha1: '#ff9d4d', rocha2: '#dbe8ff', rocha3: '#a56bff', rocha4: '#ffc21a' }[rid] || RECURSOS[rid].cor;
     if (!cheia) { m.massa(-5, -4, 0, 6, 6, 3, c, 0.12, 0.5, n); m.massa(2, 1, 0, 4, 4, 2, c, 0.12, 0.5, n + 1); m.massa(-1, 4, 0, 3, 3, 2, c, 0.12, 0.3); return m; }
     m.massa(-7, -6, 0, 13, 12, 6, c, 0.12, 0.5, n); m.massa(-5, -5 + n, 6, 8, 8, 4, corEsc(c, 1.1), 0.12, 0.5, n + 2); m.massa(-3, -3 + n, 10, 4, 4, 2, corEsc(c, 1.2), 0.1, 0.4); m.massa(4, 3, 0, 4, 5, 3, corEsc(c, 0.9), 0.12, 0.4);
     for (const [x, y, z, w, d, h] of [[5, -4, 2, 1, 2, 2], [5, 0, 3, 1, 3, 1], [-4, 5, 2, 3, 1, 2], [1, 5, 3, 2, 1, 1], [-3, 0, 10 - 1, 2, 2, 1], [2, -3, 6, 1, 2, 2]]) m.luz(x, y, z, w, d, h, o);

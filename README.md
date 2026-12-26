@@ -24,11 +24,15 @@ e viaje de barco para ilhas cada vez mais perigosas.
   - Clérigo: Luz Sagrada (dano em volta e cura), Martelo Divino (atordoa), Bênção (+dano, defesa e cura) e Julgamento (até 6 inimigos).
 - **Árvore de passivas:** 76 pontos numa árvore única, 1 ponto por nível de Combate. Cada classe começa num canto e pode
   chegar à área das outras. Os 8 losangos dourados são os mais fortes e cobram um preço.
-- **4 ilhas:** Ilha da Alvorada (Nv 1–10), Ilha Brumosa (Nv 11–21), Ilha Ígnea (Nv 22–32) e Ilha Áurea (Nv 33–43),
+- **14 ilhas, do nível 1 ao 205:** Ilha da Alvorada (Nv 1–10), Ilha Brumosa (Nv 11–21), Ilha Ígnea (Nv 22–32) e Ilha Áurea (Nv 33–43),
   com a cidade de Solara e equipamentos de Solarita.
+  Depois vêm Ilha Esmeralda (44–59), Deserto de Âmbar (60–75), Ilha Glacial (76–91), Recife Perdido (92–107),
+  Ilha das Engrenagens (108–123), Pântano Púrpura (124–139), Necrópole Lunar (140–155), Pico da Tempestade (156–171),
+  Ilha do Vazio (172–187) e Coroa da Aurora (188–205). O nível máximo das habilidades é 250.
   Cada uma tem seus recursos, 3 monstros com drops próprios e um chefe. Vencer o chefe
   libera o barco para a próxima ilha.
-- **Missões e NPCs:** cada ilha tem um morador perto da doca (Vovô Tobias, Irmã Lume, Mestra Brasa e Sábia Helena)
+- **Maestria:** a partir do nível 45 de Combate, os pontos de passiva também podem ir para Fúria, Vigor, Guarda e Fortuna, que se repetem até 60 vezes.
+- **Missões e NPCs:** cada ilha tem um morador perto da doca (Vovô Tobias, Irmã Lume, Mestra Brasa, Sábia Helena e mais dez)
   com 7 missões em sequência: caçar, entregar materiais, forjar, cozinhar e derrotar o chefe. As
   recompensas incluem ouro, XP, Cristais Aurora, equipamentos e pontos de atributo. Depois da última,
   o NPC oferece caçadas repetíveis. O ❗ acima do NPC indica missão nova e o ❓ que dá para entregar.
@@ -45,7 +49,7 @@ e viaje de barco para ilhas cada vez mais perigosas.
 - **Baú (📦):** perto da doca, guarda materiais e equipamentos. É o mesmo em todas as ilhas e pode ser ampliado com ouro.
 - **Tutorial:** personagens novos começam com o Vovô Tobias ensinando a andar, lutar, coletar, forjar e equipar. Dá para pular.
 - **Missões diárias (🎁):** 3 missões por dia. Completar as três abre o baú do dia, que melhora por 7 dias seguidos.
-- **Conquistas (🎁):** 23 metas com ouro, cristais e pontos de atributo.
+- **Conquistas (🎁):** 30 metas com ouro, cristais e pontos de atributo.
 - **Golpes de chefe:** os chefes avisam os golpes fortes com uma área vermelha no chão. Saia a tempo, ou atordoe o chefe
   para interromper. Com pouca vida, eles golpeiam mais vezes.
 - **Código de backup:** em 📜 Opções, o personagem vira um texto para copiar ou enviar. O mesmo código recupera tudo em outro celular.
@@ -86,6 +90,8 @@ e viaje de barco para ilhas cada vez mais perigosas.
 | Caminho | O que é |
 |---|---|
 | `app/src/main/assets/www/js/dados.js` | Classes, itens, bônus, monstros, recursos e ilhas (equilíbrio do jogo) |
+| `app/src/main/assets/www/js/ilhas_altas.js` | As 10 ilhas do nível 44 ao 205: cores, materiais, monstros, chefes, NPCs, missões e a curva de força |
+| `app/src/main/assets/www/js/voxel_altas.js` | Modelos de blocos dos monstros e árvores dessas ilhas |
 | `app/src/main/assets/www/js/itens.js` | Geração de itens, raridades, forja e reforja |
 | `app/src/main/assets/www/js/mundo.js` | Geração das ilhas, mapa isométrico e caminhos |
 | `app/src/main/assets/www/js/jogo.js` | Personagem, atributos, combate, coleta e eventos |

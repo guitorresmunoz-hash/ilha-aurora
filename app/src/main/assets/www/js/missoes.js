@@ -97,6 +97,7 @@ const NPCS = [
     ],
   },
 ];
+ILHAS_ALTAS.forEach((a, k) => NPCS.push(npcAlto(a, k)));
 // moradores que só enfeitam a cidade
 const MORADORES = [
   { nome: 'morador0', cor: '#3a7ac8', chapeu: '#1e3a8a', bandana: true },
@@ -177,7 +178,7 @@ function progressoMissao(tipo, id, qtd) {
     if (e.prog >= o.qtd) {
       aviso(`📜 ${ms.nome}: completa!`, '#fde047');
       tocarSom('missao');
-      log(`Missão completa! Volte para ${NPCS[idx].nome} na ${ILHAS[idx].nome}.`, '#fde047');
+      log(`Missão completa! Volte para ${NPCS[idx].nome} ${ILHAS[idx].masc ? 'no' : 'na'} ${ILHAS[idx].nome}.`, '#fde047');
     }
   }
 }
@@ -241,6 +242,7 @@ function abrirNpc() {
 }
 function renderDiario(corpo) {
   ILHAS.forEach((def, idx) => {
+    if (idx > P.ilhasLib) return; // mostra só até a próxima ilha fechada
     const npc = NPCS[idx], e = estadoMissoes(idx), total = npc.missoes.length;
     const lib = idx < P.ilhasLib;
     let html = `<div class="itnome">${def.nome}</div><div class="peq">${npc.nome}, ${npc.titulo.toLowerCase()} · ${Math.min(e.i, total)} de ${total} missões</div>`;

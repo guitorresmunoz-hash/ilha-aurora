@@ -105,8 +105,9 @@ function atualizarMusica() {
   if (!som.ctx || !som.ligado || som.ctx.state !== 'running' || !ilha) return;
   const c = som.ctx, agora = c.currentTime;
   if (som.prox < agora) som.prox = agora + 0.05;
+  const prop = ilha.def.som; // ilhas altas trazem [escala, nota raiz]
   const chave = ilha.def.abismo ? 'abismo' : ilha.idx in ESCALAS ? ilha.idx : 0;
-  const esc = ESCALAS[chave], raiz = RAIZ[chave];
+  const esc = prop ? prop[0] : ESCALAS[chave], raiz = prop ? prop[1] : RAIZ[chave];
   const noite = typeof eNoite === 'function' && eNoite();
   const batida = noite || ilha.def.abismo ? 0.42 : 0.32;
   const nota = (grau, oit) => raiz * Math.pow(2, (esc[((grau % esc.length) + esc.length) % esc.length] + 12 * (oit + Math.floor(grau / esc.length))) / 12);
