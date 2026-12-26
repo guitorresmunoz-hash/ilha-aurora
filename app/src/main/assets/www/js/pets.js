@@ -277,7 +277,7 @@ function renderPets(corpo) {
     c.querySelector('.petRet').appendChild(retratoPet(id, pt.nv, 120));
     PET_FORMAS.forEach((n) => { const f = el('div', '', pt.nv >= n ? 'on' : ''); f.appendChild(retratoPet(id, n, 62)); f.appendChild(el('span', `Nv ${n}`)); c.querySelector('.petFormas').appendChild(f); });
     const bs = el('div', '', 'botoes');
-    for (const mat in COMIDA_PET) if (qtdMat(mat) > 0) bs.appendChild(botao(`${MATERIAIS[mat].ic} ${MATERIAIS[mat].nome} (${qtdMat(mat)})<br><small>+${COMIDA_PET[mat]} XP</small>`, () => { alimentarPet(mat); redesenharPainel(); }, false, teto && pt.xp >= nec));
+    for (const mat in COMIDA_PET) if (qtdMat(mat) > 0) bs.appendChild(botao(`${icMat(mat)} ${MATERIAIS[mat].nome} (${qtdMat(mat)})<br><small>+${COMIDA_PET[mat]} XP</small>`, () => { alimentarPet(mat); redesenharPainel(); }, false, teto && pt.xp >= nec));
     if (!bs.children.length) c.appendChild(el('div', 'Cozinhe peixes na fogueira para alimentar seu pet e dar XP a ele.', 'peq'));
     bs.appendChild(botao('Descansar', () => { chamarPet(null); redesenharPainel(); }, true));
     c.appendChild(bs); corpo.appendChild(c);

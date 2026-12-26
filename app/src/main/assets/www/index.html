@@ -218,6 +218,52 @@
   .petFormas > div:not(.on) canvas, .petFalta canvas { filter: brightness(0) invert(.32); }
   #btPet .icPx { filter: brightness(1.7); }
 
+  /* itens e inventários em blocos: peças de pedra com quinas em degrau */
+  .icVx { width: 1.7em; height: 1.7em; vertical-align: middle; pointer-events: none; margin: -.35em 0; }
+  .bt > .icVx { width: 78%; height: 78%; margin: 0; }
+  #ouroHud { white-space: nowrap; } #ouroHud .icVx { width: 24px; height: 24px; margin: -6px -3px -4px 0; }
+  .topo h2 .icVx { width: 44px; height: 44px; margin: -10px 8px -8px -2px; }
+  #aviso .icVx { width: 104px; height: 104px; margin: 0; filter: drop-shadow(0 0 14px currentColor); }
+  #painel { --r: #3f5fa6; --c1: #1b3264; --c2: #16294f; --borda: #050d1e; }
+  #painel .corpo { background: linear-gradient(#07142600, #071426cc), var(--pedra) 0 0 / 128px; image-rendering: pixelated; }
+  #painel .corpo > .peq { margin: 0 4px 12px; color: #b9caf2; }
+  #painel .cartao, #painel .lin, #painel .slot, #painel .lin .ic, #painel button { border: 0; border-radius: 0; }
+  #painel .cartao, #painel .lin { margin: 3px 3px 13px; background: var(--c1); box-shadow: 0 -3px 0 var(--rq, #3f5fa6), 0 3px 0 #0d1c3c, -3px 0 0 var(--rq, #35518f), 3px 0 0 #14284f, 0 6px 0 var(--borda), inset 0 0 0 3px #ffffff08; }
+  #painel .lin { background: linear-gradient(90deg, #203a72, var(--c2)); margin-bottom: 12px; }
+  #painel button { box-shadow: 0 -3px 0 #c79bff, 0 3px 0 #3c1a8c, -3px 0 0 #8f55f0, 3px 0 0 #5326b0, 0 6px 0 var(--borda); background: #7a3fe8; margin: 3px; }
+  #painel button.sec, #painel .abas button { box-shadow: 0 -3px 0 #5f82cc, 0 3px 0 #0e1f42, -3px 0 0 #35518f, 3px 0 0 #1a3060, 0 6px 0 var(--borda); background: #24427a; }
+  #painel .abas button.on { box-shadow: 0 -3px 0 #c79bff, 0 3px 0 #3c1a8c, -3px 0 0 #8f55f0, 3px 0 0 #5326b0, 0 6px 0 var(--borda); background: #7a3fe8; }
+  #painel button:active { transform: translateY(3px); }
+  #painel .abas { padding: 12px 12px 4px; gap: 10px; }
+  #painel .abas button { font: 400 20px/1 "Jersey 15", system-ui, sans-serif; letter-spacing: .5px; padding: 9px 4px 10px; }
+  #painel .itnome { font: 400 23px/1.05 "Jersey 15", system-ui, sans-serif; letter-spacing: .4px; }
+  /* espaço cavado na pedra; a raridade acende a borda e o fundo */
+  #painel .slot, #painel .lin .ic { background: #0d1b3a; box-shadow: inset 0 4px 0 #040a18, inset 4px 0 0 #071029, inset 0 -3px 0 #22396c, inset -3px 0 0 #1a2e5a, 0 0 0 2px #2c4680; }
+  #painel .r1 { --r: #60a5fa; --rq: #60a5fa; --f: #17356e; } #painel .r2 { --r: #facc15; --rq: #d8b01c; --f: #4a3d14; } #painel .r3 { --r: #c084fc; --rq: #b070f0; --f: #41206e; } #painel .r4 { --r: #4ade80; --rq: #3cc878; --f: #12503c; }
+  #painel .slot:is(.r1, .r2, .r3, .r4), #painel .lin .ic:is(.r1, .r2, .r3, .r4) { background: radial-gradient(circle, var(--f), #0b1732 85%); box-shadow: inset 0 3px 0 #0006, inset 0 -3px 0 #ffffff14, 0 0 0 2px var(--r), 0 0 9px -1px var(--r); }
+  #painel .grade { grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 8px; padding: 9px; background: #12234a; margin: 3px 3px 14px; box-shadow: 0 -3px 0 #3f5fa6, 0 3px 0 #0d1c3c, -3px 0 0 #35518f, 3px 0 0 #14284f, 0 6px 0 var(--borda); }
+  #painel .slot .icVx { width: 88%; height: 88%; margin: 0; }
+  #painel .slot small { bottom: 0; right: 4px; font: 400 17px/1 "Jersey 15", system-ui, sans-serif; color: #fff; text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000; }
+  #painel .slot .tr { position: absolute; left: 4px; top: 3px; font: 400 14px/1 "Jersey 15", system-ui, sans-serif; color: var(--r); text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000; }
+  #painel .slot.r0 .tr { color: #c9d8ff; }
+  #painel .slot.sel { outline: 3px solid var(--ciano); outline-offset: 1px; transform: none; z-index: 1; }
+  #painel .slot.sel .icVx { animation: pular .7s steps(4) infinite alternate; }
+  @keyframes pular { to { transform: translateY(-4px) scale(1.06); } }
+  #painel .lin { padding: 9px; } #painel .lin .ic { width: 50px; height: 50px; }
+  #painel .lin .ic .icVx { width: 46px; height: 46px; margin: 0; }
+  #painel .lin .ic.marcado { outline: 3px solid var(--ciano); outline-offset: 1px; }
+  .conta { display: flex; justify-content: space-between; align-items: baseline; flex: 1; font: 400 19px/1 "Jersey 15", system-ui, sans-serif; color: #c9d8ff; margin: 0 4px 10px; }
+  .contas { display: flex; gap: 22px; }
+  .itCab { display: flex; gap: 13px; align-items: center; margin-bottom: 9px; } .itCab > .slot { width: 72px; height: 72px; flex: none; }
+  .itCab .peq { margin-top: 3px; line-height: 1.35; }
+  #painel .cartao.preso { position: sticky; bottom: -3px; z-index: 2; max-height: 58vh; overflow-y: auto; touch-action: pan-y; }
+  @media (max-height: 480px) { #painel .cartao.preso { position: static; max-height: none; } }
+  /* equipado: personagem no meio, peças dos lados */
+  .boneco { display: flex; justify-content: space-between; align-items: center; padding: 12px; margin: 3px 3px 14px; background: radial-gradient(circle at 50% 55%, #35529c, #14264f 62%); box-shadow: 0 -3px 0 #3f5fa6, 0 3px 0 #0d1c3c, -3px 0 0 #35518f, 3px 0 0 #14284f, 0 6px 0 #050d1e; }
+  .coluna { display: flex; flex-direction: column; gap: 9px; } .encaixe { text-align: center; font: 400 15px/1 "Jersey 15", system-ui, sans-serif; color: #b9caf2; }
+  .encaixe .slot { width: 62px; height: 62px; margin: 0 auto 5px; } .encaixe .vazio .icVx { filter: brightness(0) invert(.3) sepia(1) hue-rotate(185deg) saturate(2.2); opacity: .55; }
+  .retrato { text-align: center; } .retrato canvas { position: static; margin: 0 auto; } .retrato b { display: block; font: 400 23px/1 "Jersey 15", system-ui, sans-serif; } .retrato span { font-size: 12px; color: #c9d8ff; }
+
   /* prêmios e tutorial */
   #btPremios { position: fixed; right: 12px; top: 186px; width: 46px; height: 42px; font-size: 21px; z-index: 3; display: none; border-color: #ffd75e; }
   #premBadge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; border-radius: 4px; background: #ff3d6a; color: #fff; font-size: 13px; display: none; align-items: center; justify-content: center; padding: 0 4px; }
@@ -245,7 +291,7 @@
   <div class="linha">
     <div id="nivelHud">Nv 1</div>
     <div class="barra"><div id="hpBar"></div><span id="hpTxt"></span></div>
-    <div id="ouroHud">0 🪙</div>
+    <div id="ouroHud"><span id="ouroTxt">0</span> 🪙</div>
   </div>
   <div class="barra" style="height:5px;margin-top:5px"><div id="xpBar"></div></div>
   <div class="linha" style="justify-content:space-between"><div id="ilhaHud"></div><div id="eventoHud"></div></div>
@@ -260,19 +306,19 @@
 
 <div id="acoes">
   <div style="display:flex;gap:8px">
-    <button class="bt" id="btMochila">🎒</button>
+    <button class="bt" id="btMochila"></button>
     <button class="bt" id="btAuto"><b>AUTO</b></button>
-    <button class="bt" id="btPerso">📜<span id="ptsBadge"></span></button>
+    <button class="bt" id="btPerso"><span id="ptsBadge"></span></button>
   </div>
   <div style="display:flex;gap:8px;align-items:flex-end">
-    <button class="bt" id="btCura">🧪<small id="curaQtd">0</small></button>
+    <button class="bt" id="btCura"><small id="curaQtd">0</small></button>
     <button class="bt" id="btHab"><span id="habIc">🌀</span><div class="cd" id="habCd"></div></button>
   </div>
 </div>
 
 <div id="barraHab"></div>
 <button class="bt" id="btAtacar">⚔️</button>
-<button class="bt" id="btPremios">🎁<span id="premBadge"></span></button>
+<button class="bt" id="btPremios"><span id="premBadge"></span></button>
 <div id="tutorial"></div>
 <div id="lado">
   <button class="bt" id="btPet">🐾<span id="petBadge">!</span></button>
@@ -298,6 +344,7 @@
 <script src="js/itens.js"></script>
 <script src="js/voxel.js"></script>
 <script src="js/voxel_altas.js"></script>
+<script src="js/voxel_itens.js"></script>
 <script src="js/mundo.js"></script>
 <script src="js/rede.js"></script>
 <script src="js/jogo.js"></script>

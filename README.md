@@ -53,6 +53,8 @@ e viaje de barco para ilhas cada vez mais perigosas.
   e dá bônus. Ele ganha XP junto com você, até o seu nível de Combate, e muda de forma nos níveis 10 e 25,
   quando aprende e melhora uma habilidade própria. Golenzinho, Dragonete e Aurorinha aparecem ao vencer a
   Sentinela, o Wyrm e o Guardião da Aurora. Peixes cozidos dão XP extra ao pet.
+- **Itens em blocos:** equipamentos, materiais, peixes e comidas têm modelos no mesmo estilo do mundo (`js/voxel_itens.js`).
+  A cor do equipamento vem do tier, a joia vem da raridade, e a peça ganha enfeites nos tiers 4, 8 e 12.
 - **Baú (📦):** perto da doca, guarda materiais e equipamentos. É o mesmo em todas as ilhas e pode ser ampliado com ouro.
 - **Tutorial:** personagens novos começam com o Vovô Tobias ensinando a andar, lutar, coletar, forjar e equipar. Dá para pular.
 - **Missões diárias (🎁):** 3 missões por dia. Completar as três abre o baú do dia, que melhora por 7 dias seguidos.

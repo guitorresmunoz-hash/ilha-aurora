@@ -91,7 +91,6 @@ function ajustarConjunto(item, tier) {
 function nomeItem(item) {
   return item.nomeProprio || baseItem(item.tipo, item.tier).nome;
 }
-function iconeItem(item) { return IC_SLOT[item.tipo]; }
 function corItem(item) { return RARIDADES[item.raridade].cor; }
 function valorItem(item) { return Math.floor((4 + item.tier * item.tier * 6) * [1, 2, 4, 8, 10][item.raridade]); }
 
@@ -101,8 +100,7 @@ function txtAfixo(a) {
 }
 function htmlItem(item, comparar) {
   const b = baseItem(item.tipo, item.tier);
-  let h = `<div class="itnome" style="color:${corItem(item)}">${iconeItem(item)} ${nomeItem(item)}</div>`;
-  h += `<div class="peq">${RARIDADES[item.raridade].nome} · ${NOME_SLOT[b.slot]} · ${item.conjunto ? `Tier ${item.tier} · ` : ''}Nível de item ${item.ilvl} · Requer nível ${b.nivelReq}</div>`;
+  let h = cabecalho(icItem(item), nomeItem(item), corItem(item), `<b style="color:${corItem(item)}">${RARIDADES[item.raridade].nome}</b> · ${NOME_SLOT[b.slot]} · Tier ${item.tier}<br>Nível de item ${item.ilvl} · Requer nível ${b.nivelReq}`, item.raridade);
   if (b.base.dano) h += `<div>Dano base: ${Math.round(b.base.dano)}</div>`;
   if (b.base.defesa) h += `<div>Defesa base: ${b.base.defesa}</div>`;
   if (b.base.vida) h += `<div>Vida base: ${b.base.vida}</div>`;

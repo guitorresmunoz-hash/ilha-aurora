@@ -328,7 +328,7 @@ function recompensas(m) {
   sortearPet(m);
   const ouro = Math.round(rndInt(d.ouro[0], d.ouro[1]) * ATR.ouro);
   P.ouro += ouro;
-  texto(m.x, m.y - 0.5, `+${ouro} 🪙`, '#fbbf24');
+  texto(m.x, m.y - 0.5, `+${ouro}`, '#fbbf24', 1, vxIcone('moeda'));
   tocarSom('moeda');
   const tier = d.tier || ilha.def.tier;
   // drop específico do monstro
@@ -337,7 +337,7 @@ function recompensas(m) {
     addMat('cristal', qc); log(`+${qc} ${MATERIAIS.cristal.nome}`, '#2dd4bf');
     const slot = escolher(SLOTS);
     const it = itemConjunto(slot, tier, P.classe);
-    if (addItem(it)) { log(`Peça de conjunto: ${it.nomeProprio}!`, '#4ade80'); aviso(`🟩 ${it.nomeProprio}!`, '#4ade80'); }
+    if (addItem(it)) { log(`Peça de conjunto: ${it.nomeProprio}!`, '#4ade80'); aviso(`${it.nomeProprio}!`, '#4ade80', icItem(it)); }
     addMat('essencia', 3);
   } else if (m.chefe) {
     addMat(d.drop, 6); addMat('essencia', rndInt(3, 5));
@@ -351,7 +351,7 @@ function recompensas(m) {
     }
     chefeAbismo(m);
   } else {
-    if (Math.random() < 0.6 + ATR.sorte) { const q = Math.random() < 0.25 ? 2 : 1; if (addMat(d.drop, q)) texto(m.x, m.y - 1, `+${q} ${MATERIAIS[d.drop].ic}`, '#a7f3d0'); }
+    if (Math.random() < 0.6 + ATR.sorte) { const q = Math.random() < 0.25 ? 2 : 1; if (addMat(d.drop, q)) texto(m.x, m.y - 1, `+${q}`, '#a7f3d0', 1, vxMat(d.drop)); }
     const bonusAb = ilha.def.abismo ? 1.5 : 1;
     if (Math.random() < (0.12 + ATR.sorte * 0.5) * bonusAb) { addMat('essencia', 1); log('+1 Essência Arcana', '#c4b5fd'); }
     if (Math.random() < Math.min(0.35, (0.05 + ATR.sorte * 0.3) * bonusAb)) { const it = itemAleatorio(tier, P.classe); if (addItem(it)) log(`Drop: ${nomeItem(it)} (${RARIDADES[it.raridade].nome})`, corItem(it)); }
@@ -553,7 +553,7 @@ function atualizar(dt) {
       if (P.coleta.p >= 1) {
         P.coleta.p = 0;
         if (addMat(d.item, 1)) {
-          texto(o.x + 0.5, o.y + 0.5, `+1 ${MATERIAIS[d.item].ic}`, '#a7f3d0');
+          texto(o.x + 0.5, o.y + 0.5, '+1', '#a7f3d0', 1, vxMat(d.item));
           ganharXp(d.hab, d.xp);
           progressoMissao('coletar', d.item);
           efeitoColeta(o);
@@ -712,9 +712,9 @@ function textoXp(hab, qtd) {
   if (textos.length > 60) textos.shift();
   textos.push({ x: P.x, y: P.y, dy: -30 - juntos * 17, txt: `+${fmt(qtd)} XP ${HABILIDADES[hab].ic}`, cor: COR_XP[hab] || '#93c5fd', t: 1.3, esc: 0.9, xp: true, seguir: true });
 }
-function texto(x, y, txt, cor, esc) {
+function texto(x, y, txt, cor, esc, icone) {
   if (textos.length > 60) textos.shift();
-  textos.push({ x, y, dy: 0, txt, cor, t: 1, esc: esc || 1 });
+  textos.push({ x, y, dy: 0, txt, cor, t: 1, esc: esc || 1, icone });
 }
 
 // ---------------------------------------------------------------------
