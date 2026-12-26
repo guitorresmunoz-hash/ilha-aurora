@@ -271,7 +271,7 @@ function abrirPersonagem() {
       corpo.appendChild(el('div', `<b>Nível total: ${total}</b>`, 'cartao'));
       corpo.appendChild(el('div', `<b>Dicas</b><div class="peq">Toque no chão para andar, num monstro para atacar e numa árvore, rocha ou cardume para coletar.
         Peixes precisam ser cozidos na 🔥 fogueira. Na 🔨 Forja você cria e reforja equipamentos, e o ⛵ Barco leva para outras ilhas depois de vencer o chefe.
-        De tempos em tempos abre uma ✨ Fenda Aurora com cristais e um Guardião que solta peças do ${CONJUNTO.nome}. Quando elas ficarem fracas, suba o tier delas em 🔨 Forja, Reforjar.</div>`, 'cartao'));
+        De tempos em tempos abre uma ✨ Fenda Aurora com cristais e um Guardião que solta peças do ${CONJUNTO.nome}. Quando elas ficarem fracas, suba o tier delas e sorteie adicionais em 🔨 Forja, Reforjar.</div>`, 'cartao'));
     } else {
       corpo.appendChild(el('div', '<div class="peq">O progresso é salvo automaticamente neste aparelho.</div>', 'cartao'));
       corpo.appendChild(blocoControles());
@@ -363,7 +363,7 @@ function renderForja(corpo, pa) {
     const lista = [];
     P.inv.forEach((e, i) => { if (e.item) lista.push({ it: e.item, onde: 'mochila', i }); });
     for (const s of SLOTS) if (P.equip[s]) lista.push({ it: P.equip[s], onde: 'equipado', s });
-    corpo.appendChild(el('div', `Reforjar sorteia todos os bônus de novo e pode <b>subir a raridade</b>. Você tem ${icMat('essencia')} ${qtdMat('essencia')} essências e ${icMat('cristal')} ${qtdMat('cristal')} cristais. As peças do <b style="color:#4ade80">${CONJUNTO.nome}</b> não têm sorteio: elas <b>sobem de tier</b>.`, 'peq'));
+    corpo.appendChild(el('div', `Reforjar sorteia todos os bônus de novo e pode <b>subir a raridade</b>. Você tem ${icMat('essencia')} ${qtdMat('essencia')} essências e ${icMat('cristal')} ${qtdMat('cristal')} cristais. As peças do <b style="color:#4ade80">${CONJUNTO.nome}</b> <b>sobem de tier</b> e ganham <b>adicionais</b> sorteados, sem perder os bônus próprios.`, 'peq'));
     if (!lista.length) corpo.appendChild(el('div', 'Nenhum equipamento para reforjar.', 'cartao'));
     for (const x of lista) {
       const it = x.it;
@@ -440,9 +440,32 @@ function cartaoReforja(it, pa) {
   return c;
 }
 
+// custo de materiais e ouro, em verde o que já dá para pagar
+function htmlCusto(custo) {
+  return `<div style="margin-top:8px">Custo: ${Object.entries(custo.mats).map(([m, q]) => `<span class="${qtdMat(m) >= q ? 'ok' : 'falta'}">${icMat(m)} ${MATERIAIS[m].nome} ${qtdMat(m)}/${q}</span>`).join(' · ')} · <span class="${P.ouro >= custo.ouro ? 'ok' : 'falta'}">${fmt(custo.ouro)} 🪙</span></div>`;
+}
+const podePagar = (custo) => P.ouro >= custo.ouro && Object.entries(custo.mats).every(([m, q]) => qtdMat(m) >= q);
+function pagar(custo) { for (const [m, q] of Object.entries(custo.mats)) tirarMat(m, q); P.ouro -= custo.ouro; }
+
+// Adicionais da peça do conjunto: sorteados à parte, os bônus próprios não mudam
+function blocoAdicionais(it) {
+  const tem = extrasConjunto(it).length > 0, custo = custoAdicionais(it), [a, b] = RARIDADES[3].afixos, fixos = it.afixos.length - extrasConjunto(it).length;
+  const d = el('div', `<div style="margin-top:12px"><b>Adicionais</b></div><div class="peq">${tem ? 'Sorteia de novo só os adicionais. Os atuais serão trocados.' : `Sorteia de ${a - fixos} a ${b - fixos} adicionais, para a peça ter tantos bônus quanto um item Épico.`} Os bônus próprios da peça não mudam, e os adicionais ficam quando ela sobe de tier.</div>${htmlCusto(custo)}`);
+  const bs = el('div', '', 'botoes');
+  bs.appendChild(botao(tem ? '🔨 Trocar adicionais' : '🔨 Sortear adicionais', () => {
+    if (!podePagar(custo)) return;
+    pagar(custo); sortearAdicionais(it);
+    tocarSom('forja'); registrarFeito('reforjar'); ganharXp('forja', 30 * it.tier + 40);
+    aviso(`${nomeItem(it)}: ${extrasConjunto(it).length} adicionais!`, corItem(it), icItem(it)); log(`Reforja: ${nomeItem(it)} recebeu ${extrasConjunto(it).length} adicionais.`, corItem(it));
+    recalcular(); salvar(); redesenharPainel();
+  }, false, !podePagar(custo)));
+  d.appendChild(bs);
+  return d;
+}
 // Peça do Conjunto da Aurora: sobe de tier para acompanhar as ilhas novas
 function cartaoConjunto(it, pa) {
   const c = el('div', htmlItem(it), 'cartao'), max = tierMaxForja();
+  c.appendChild(blocoAdicionais(it));
   if (it.tier >= max) {
     const prox = it.tier + 1;
     c.appendChild(el('div', TIER_MAT[prox] ? `Para subir ao tier ${prox}, chegue ao nível ${NV_TIER[prox]} de Combate e libere ${ILHAS[prox - 1].nome}.` : 'Esta peça já está no tier máximo.', 'peq'));
@@ -455,29 +478,29 @@ function cartaoConjunto(it, pa) {
     for (let i = it.tier + 1; i <= max; i++) { const b = botao(`T${i}`, () => { pa.tierC = i; redesenharPainel(); }, i !== t); b.style.cssText = 'flex:0 0 auto;padding:8px 12px'; bt.appendChild(b); }
     c.appendChild(bt);
   }
-  const novo = ajustarConjunto({ tipo: it.tipo }, t), bA = baseItem(it.tipo, it.tier).base, bN = baseItem(it.tipo, t).base;
+  const novo = ajustarConjunto({ ...it }, t), bA = baseItem(it.tipo, it.tier).base, bN = baseItem(it.tipo, t).base;
   const linha = (nome, a, b) => `<div>${nome}: ${a} ➜ <b class="ok">${b}</b></div>`;
   const nomes = { dano: 'Dano base', defesa: 'Defesa base', vida: 'Vida base' };
-  let h = `<div style="margin-top:8px"><b>Tier ${it.tier} ➜ Tier ${t}</b></div>`;
+  let h = `<div style="margin-top:12px"><b>Tier ${it.tier} ➜ Tier ${t}</b></div>`;
   for (const k in bN) h += linha(nomes[k], fmt(Math.round(bA[k])), fmt(Math.round(bN[k])));
   for (const a of novo.afixos) {
     const velho = it.afixos.find((x) => x.k === a.k);
     h += linha(AFIXOS[a.k].nome.replace(/^\+#%? /, ''), velho ? txtAfixo(velho).match(/^\+[\d.,]+%?/)[0] : 0, txtAfixo(a).match(/^\+[\d.,]+%?/)[0]);
   }
-  const custo = custoConjunto(it, t), mats = Object.entries(custo.mats);
-  h += `<div style="margin-top:8px">Custo: ${mats.map(([m, q]) => `<span class="${qtdMat(m) >= q ? 'ok' : 'falta'}">${icMat(m)} ${MATERIAIS[m].nome} ${qtdMat(m)}/${q}</span>`).join(' · ')} · <span class="${P.ouro >= custo.ouro ? 'ok' : 'falta'}">${fmt(custo.ouro)} 🪙</span></div>`;
+  const custo = custoConjunto(it, t);
+  h += htmlCusto(custo);
   c.appendChild(el('div', h));
   const bs = el('div', '', 'botoes');
   bs.appendChild(botao(`🔨 Subir para o tier ${t}`, () => {
-    for (const [m, q] of mats) tirarMat(m, q);
-    P.ouro -= custo.ouro;
+    if (!podePagar(custo)) return;
+    pagar(custo);
     ajustarConjunto(it, t);
     tocarSom('forja');
     registrarFeito('reforjar');
     ganharXp('forja', 20 * t * t + 10);
     aviso(`${nomeItem(it)}: tier ${t}!`, corItem(it), icItem(it)); log(`Reforja: ${nomeItem(it)} subiu para o tier ${t}!`, corItem(it));
     recalcular(); salvar(); redesenharPainel();
-  }, false, P.ouro < custo.ouro || mats.some(([m, q]) => qtdMat(m) < q)));
+  }, false, !podePagar(custo)));
   c.appendChild(bs);
   return c;
 }

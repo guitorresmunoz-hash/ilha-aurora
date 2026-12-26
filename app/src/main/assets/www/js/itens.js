@@ -25,24 +25,27 @@ function sortearTierAfixo(ilvl, cristal) {
   return disponiveis[0];
 }
 
-function sortearAfixos(item, cristal) {
-  const r = RARIDADES[item.raridade], A = atrSorteio();
+function sortearAfixos(item, cristal) { item.afixos = listaAfixos(item.raridade, item.ilvl, cristal, []); }
+// Lista de bônus sorteados para uma raridade; os bônus em `fixos` contam no total e não se repetem
+function listaAfixos(raridade, ilvl, cristal, fixos) {
+  const r = RARIDADES[raridade], A = atrSorteio();
   let qtd = rndInt(r.afixos[0], r.afixos[1]);
   // Inteligência: chance de vir um status a mais (até o máximo da raridade)
   if (qtd < r.afixos[1] && Math.random() < Math.min(0.6, A.int * 0.02)) qtd++;
-  const chaves = Object.keys(AFIXOS);
+  qtd -= fixos.length;
+  const chaves = Object.keys(AFIXOS).filter((k) => !fixos.includes(k));
   const lista = [];
   while (lista.length < qtd && chaves.length) {
     const k = chaves.splice((Math.random() * chaves.length) | 0, 1)[0];
-    const t = sortearTierAfixo(item.ilvl, cristal);
+    const t = sortearTierAfixo(ilvl, cristal);
     const [a, b] = AFIXOS[k].v[t];
     // Sorte: valores puxam para o máximo do tier
     const q = Math.pow(Math.random(), 1 / (1 + A.sor * 0.03));
-    const e = escalaAfixo(k, item.ilvl);
+    const e = escalaAfixo(k, ilvl);
     const v = AFIXOS[k].dec ? Math.round((a + (b - a) * q) * e * 10) / 10 : Math.round(Math.min(b, a + Math.floor((b - a + 1) * q)) * e);
     lista.push({ k, t: 5 - t, v }); // t guardado como T1..T5
   }
-  item.afixos = lista;
+  return lista;
 }
 
 function novoItem(tipo, tier, raridade, ilvl, sorte) {
@@ -75,16 +78,25 @@ function itemConjunto(slot, tier, classe) {
   const item = { id: ++proxIdItem, tipo, raridade: 4, conjunto: true, nomeProprio: CONJUNTO.pecas[slot].nome };
   return ajustarConjunto(item, tier);
 }
-// Põe a peça de conjunto no tier pedido: nível do item e bônus fixos daquele tier
+// Adicionais sorteados da peça de conjunto (os bônus fixos têm t = 0)
+const extrasConjunto = (item) => (item.afixos || []).filter((a) => a.t > 0);
+// Põe a peça de conjunto no tier pedido: nível do item e bônus fixos daquele tier.
+// Os adicionais já sorteados ficam na peça e crescem junto com o nível do item.
 function ajustarConjunto(item, tier) {
   const p = CONJUNTO.pecas[baseItem(item.tipo, tier).slot];
-  item.tier = tier; item.ilvl = NV_TIER[tier] + 9; item.afixos = [];
+  const antes = item.ilvl, ilvl = NV_TIER[tier] + 9;
+  const extras = extrasConjunto(item).map((a) => {
+    const v = a.v * escalaAfixo(a.k, ilvl) / escalaAfixo(a.k, antes);
+    return { k: a.k, t: a.t, v: AFIXOS[a.k].dec ? Math.round(v * 10) / 10 : Math.round(v) };
+  });
+  item.tier = tier; item.ilvl = ilvl; item.afixos = [];
   const base = [0, 1, 1.8, 2.8, 3.8][Math.min(4, tier)] + Math.max(0, tier - 4) * 0.08;
   for (const k in p.afixos) {
     const mult = base * escalaAfixo(k, item.ilvl);
     const v = AFIXOS[k].dec ? Math.round(p.afixos[k] * mult * 10) / 10 : Math.round(p.afixos[k] * mult);
     item.afixos.push({ k, t: 0, v });
   }
+  item.afixos.push(...extras);
   return item;
 }
 
@@ -142,6 +154,16 @@ function custoConjunto(item, tier) {
   mats.essencia = 10 + tier * 2;
   mats.cristal = Math.min(3, tier - item.tier);
   return { mats, ouro: custoReforja({ raridade: 3, tier }).ouro };
+}
+// Adicionais do Conjunto da Aurora: os bônus fixos ficam e a peça completa a quantidade de um
+// item Épico. Custa bem mais que a reforja de um Épico, e os cristais já melhoram o sorteio.
+function custoAdicionais(item) {
+  const c = custoReforja({ raridade: 3, tier: item.tier });
+  return { mats: { essencia: c.essencia * 3, cristal: 2 }, ouro: c.ouro * 3 };
+}
+function sortearAdicionais(item) {
+  const fixos = item.afixos.filter((a) => !a.t);
+  item.afixos = [...fixos, ...listaAfixos(3, item.ilvl, true, fixos.map((a) => a.k))];
 }
 const CHANCE_SUBIR = [0.30, 0.18, 0.08, 0];
 
