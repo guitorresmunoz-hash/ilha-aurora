@@ -132,6 +132,12 @@ function receber(bruto) {
       if (m && !m.morto) aplicarDano(m, Math.max(0, Math.min(1e7, +o.d || 0)), de);
       break;
     }
+    case 'atordoar': {
+      if (rede.modo !== 'host' || o.i !== ilha.idx || !(o.s > 0)) break;
+      const m = ilha.mobs.find((q) => q.uid === o.u);
+      if (m) atordoar(m, Math.min(3, o.s), !!o.g);
+      break;
+    }
     case 'morte': {
       if (rede.modo !== 'cliente') break;
       const m = ilha.mobs.find((q) => q.uid === o.u);
@@ -162,7 +168,7 @@ function receber(bruto) {
       if (rede.modo === 'cliente' && evento) encerrarEvento();
       break;
     case 'efeito':
-      if (o.i === ilha.idx) { if (['guerreiro', 'mago', 'arqueiro'].includes(o.tipo)) ilha.efeitos.push({ tipo: o.tipo, x: o.x, y: o.y, t: 0.5, r: o.r }); efeitoHabilidade(o.tipo, o.x, o.y, o.r, o); if (o.tipo === 'nevasca') (ilha.zonas || (ilha.zonas = [])).push({ tipo: 'nevasca', x: o.x, y: o.y, r: o.r, t: 4, tick: 99, dano: 0 }); }
+      if (o.i === ilha.idx) { if (!Number.isFinite(o.x) || !Number.isFinite(o.y)) break; if (['guerreiro', 'mago', 'arqueiro'].includes(o.tipo)) ilha.efeitos.push({ tipo: o.tipo, x: o.x, y: o.y, t: 0.5, r: o.r }); efeitoHabilidade(o.tipo, o.x, o.y, o.r, o); if (temChave(ZONAS, o.tipo) && (!ZONAS[o.tipo].segue || rede.jogadores[de])) porZona(o.tipo, o.x, o.y, Math.min(5, +o.r || 0), 0, ZONAS[o.tipo].segue ? rede.jogadores[de] : null, false); }
       break;
     case 'chat': {
       const r = rede.jogadores[de];
@@ -228,6 +234,7 @@ function animarMobRede(m, dt) {
   m.flash = Math.max(0, m.flash - dt);
   m.fase += dt * 6;
   if (m.animAtq) m.animAtq = Math.max(0, m.animAtq - dt);
+  for (const k of ['atordoado', 'congelado', 'lento']) if (m[k] > 0) m[k] -= dt;
   if (m.nx == null) return;
   if (Math.hypot(m.nx - m.x, m.ny - m.y) > 4) { m.x = m.nx; m.y = m.ny; return; }
   const k = Math.min(1, dt * 10);

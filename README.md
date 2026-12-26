@@ -17,11 +17,16 @@ e viaje de barco para ilhas cada vez mais perigosas.
 ## O que tem no jogo
 
 - **Classes:** Guerreiro (corpo a corpo, resistente), Mago (dano mágico à distância),
-  Arqueiro (ataques rápidos e críticos) e Clérigo (meia distância, cura a si e aos amigos), cada uma com 4 habilidades liberadas nos níveis 1, 10, 20 e 30 de Combate:
-  - Guerreiro: Redemoinho, Investida (atordoa), Grito de Guerra (+dano e defesa) e Golpe Sísmico (onda em linha).
-  - Mago: Meteoro, Raio em Cadeia, Escudo Arcano (absorve dano) e Nevasca (área que deixa lento).
-  - Arqueiro: Chuva de Flechas, Tiro Perfurante, Disparo Triplo e Armadilha de Gelo (congela).
-  - Clérigo: Luz Sagrada (dano em volta e cura), Martelo Divino (atordoa), Bênção (+dano, defesa e cura) e Julgamento (até 6 inimigos).
+  Arqueiro (ataques rápidos e críticos) e Clérigo (meia distância, cura a si e aos amigos), cada uma com 8 habilidades liberadas nos níveis 1, 10, 20, 30, 50, 90, 130 e 180 de Combate:
+  - Guerreiro: Redemoinho, Investida (atordoa), Grito de Guerra (+dano e defesa), Golpe Sísmico (onda em linha),
+    Salto Esmagador, Sede de Sangue (ataque rápido e roubo de vida), Muralha (menos dano recebido) e Fúria dos Titãs (ondas em volta).
+  - Mago: Meteoro, Raio em Cadeia, Escudo Arcano (absorve dano), Nevasca (área que deixa lento),
+    Passo Arcano (teleporte), Orbe do Vazio (puxa os monstros), Distorção do Tempo (zera recargas) e Chuva de Meteoros.
+  - Arqueiro: Chuva de Flechas, Tiro Perfurante, Disparo Triplo, Armadilha de Gelo (congela),
+    Flecha Explosiva (deixa fogo no chão), Olhar do Falcão (crítico e velocidade), Marca do Caçador (+30% de dano no alvo) e Tempestade de Flechas.
+  - Clérigo: Luz Sagrada (dano em volta e cura), Martelo Divino (atordoa), Bênção (+dano, defesa e cura), Julgamento (até 6 inimigos),
+    Solo Sagrado (fere e cura numa área), Lança de Luz, Anjo da Guarda (evita uma queda) e Ira Celestial.
+  - A barra tem 3 espaços, mais um no nível 50 e outro no 90. Em 📜 Habilidades dá para escolher quais ficam nela; o AUTO usa só as da barra.
 - **Árvore de passivas:** 76 pontos numa árvore única, 1 ponto por nível de Combate. Cada classe começa num canto e pode
   chegar à área das outras. Os 8 losangos dourados são os mais fortes e cobram um preço.
 - **14 ilhas, do nível 1 ao 205:** Ilha da Alvorada (Nv 1–10), Ilha Brumosa (Nv 11–21), Ilha Ígnea (Nv 22–32) e Ilha Áurea (Nv 33–43),
@@ -96,7 +101,8 @@ e viaje de barco para ilhas cada vez mais perigosas.
 | `app/src/main/assets/www/js/mundo.js` | Geração das ilhas, mapa isométrico e caminhos |
 | `app/src/main/assets/www/js/jogo.js` | Personagem, atributos, combate, coleta e eventos |
 | `app/src/main/assets/www/js/abismo.js` | Abismo da Aurora: andares, escala dos monstros e portal |
-| `app/src/main/assets/www/js/habilidades.js` | As 4 habilidades de cada classe, barra de atalhos, escudo, buffs e zonas |
+| `app/src/main/assets/www/js/habilidades.js` | Habilidades de classe dos níveis 1 a 30, barra de atalhos e escudo |
+| `app/src/main/assets/www/js/habilidades_altas.js` | Habilidades dos níveis 50 a 180, bônus temporários, zonas no chão e escolha da barra |
 | `app/src/main/assets/www/js/pets.js` | Pets: bônus, evolução, combate, modelos e tela |
 | `app/src/main/assets/www/js/progresso.js` | Missões diárias, baú, conquistas e código de backup |
 | `app/src/main/assets/www/js/passivas.js` | Árvore de passivas e a tela dela |

@@ -224,7 +224,7 @@ function abrirPersonagem() {
         corpo.appendChild(bs);
       }
     } else if (pa.aba === 'hab') {
-      corpo.appendChild(el('div', `<b>Habilidades de classe</b><div class="peq" style="margin-bottom:6px">Liberadas pelo nível de Combate. Use pelos botões ao lado do botão grande.</div>${htmlHabilidadesClasse()}`, 'cartao'));
+      renderHabilidadesClasse(corpo, pa);
       let total = 0;
       for (const h in HABILIDADES) {
         const d = P.hab[h], pct = (d.xp / xpPara(d.nv)) * 100;
@@ -570,7 +570,7 @@ function cenaInicio() {
 
 function iniciarJogo(p) {
   P = migrarSave(p);
-  P.auto = null;
+  P.auto = null; P.bf = {};
   recalcular();
   if (P.hp <= 0) P.hp = ATR.vidaMax;
   P.caminho = []; P.alvo = null;
