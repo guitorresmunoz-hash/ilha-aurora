@@ -86,7 +86,8 @@ e viaje de barco para ilhas cada vez mais perigosas.
 - **Fenda Aurora (evento):** de tempos em tempos se abre em uma ilha, com cristais raros e o
   Guardião da Aurora, que solta peças do **Conjunto da Aurora** (bônus por 2, 4 e 7 peças).
   Na Reforja, essas peças sobem de tier (sem sorteio) até o melhor tier que o jogador alcança,
-  gastando materiais daquele tier, essência, cristais e ouro.
+  gastando materiais daquele tier, essência, cristais e ouro. Elas também podem receber adicionais
+  sorteados, até a quantidade de bônus de um Épico, por um custo maior que a reforja comum.
 
 ## Como jogar
 
