@@ -64,20 +64,8 @@ function avisarEfeito(tipo, x, y, r, extra) {
   if (rede.modo) redeEnviar(Object.assign({ t: 'efeito', tipo, x, y, r, i: ilha.idx, ox: P.x, oy: P.y }, extra));
 }
 
-// usa a habilidade de índice i da classe; devolve true se usou
-function usarHab(i) {
-  if (!rodando || P.hp <= 0) return false;
-  const h = habsClasse()[i];
-  if (!h) return false;
-  if (!habLiberada(h)) { log(`${h.ic} ${h.nome}: libera no nível ${h.nv} de Combate. ${h.desc}`, '#fde68a'); return false; }
-  if (cdDe(h) > 0) return false;
-  const base = ATR.dano * multDano();
-  let alvo = null;
-  const precisaAlvo = !h.semAlvo && !['redemoinho', 'grito', 'escudo', 'luz', 'bencao'].includes(h.id);
-  if (precisaAlvo) {
-    alvo = alvoHab(h.longe ? h.longe : h.id === 'investida' ? 4 : h.id === 'perfurante' || h.id === 'sismico' ? 2 : 0);
-    if (!alvo) { log('Nenhum alvo ao alcance.', '#94a3b8'); return false; }
-  }
+// solta a habilidade, sem checar recarga (a Conjuração Dupla chama de novo)
+function lancarHab(h, alvo, base) {
   switch (h.id) {
     case 'redemoinho':
       for (const m of vivosPerto(P.x, P.y, 2.2)) ferirMob(m, base * 1.8);
@@ -133,7 +121,7 @@ function usarHab(i) {
       break;
     }
     case 'escudo':
-      P.escudo = Math.round(ATR.vidaMax * 0.35); P.escudoT = 10;
+      porEscudo(ATR.vidaMax * 0.35, 10);
       aviso('🔮 Escudo Arcano', '#c4b5fd');
       avisarEfeito('escudo', P.x, P.y, 1.2);
       break;
@@ -149,8 +137,7 @@ function usarHab(i) {
     case 'triplo': {
       const outros = vivosPerto(alvo.x, alvo.y, 4).filter((m) => m !== alvo)
         .sort((a, b) => Math.hypot(a.x - alvo.x, a.y - alvo.y) - Math.hypot(b.x - alvo.x, b.y - alvo.y));
-      const alvos = [alvo, outros[0] || alvo, outros[1] || alvo];
-      alvos.forEach((m, k) => projeteis.push({ x: P.x + (k - 1) * 0.15, y: P.y - (k - 1) * 0.15, alvo: m, dano: base, tipo: 'flecha', vel: 13 + k }));
+      for (let k = 0; k < 3 + ATR.tiros; k++) projeteis.push({ x: P.x + (k - 1) * 0.15, y: P.y - (k - 1) * 0.15, alvo: (k && outros[k - 1]) || alvo, dano: base * (k < 3 ? 1 : 0.5), tipo: 'flecha', vel: 13 + k });
       tocarSom('flecha');
       break;
     }
@@ -184,6 +171,23 @@ function usarHab(i) {
       break;
     default: h.usar(alvo, base);
   }
+}
+
+// usa a habilidade de índice i da classe; devolve true se usou
+function usarHab(i) {
+  if (!rodando || P.hp <= 0) return false;
+  const h = habsClasse()[i];
+  if (!h) return false;
+  if (!habLiberada(h)) { log(`${h.ic} ${h.nome}: libera no nível ${h.nv} de Combate. ${h.desc}`, '#fde68a'); return false; }
+  if (cdDe(h) > 0) return false;
+  let alvo = null;
+  const precisaAlvo = !h.semAlvo && !['redemoinho', 'grito', 'escudo', 'luz', 'bencao'].includes(h.id);
+  if (precisaAlvo) {
+    alvo = alvoHab(h.longe ? h.longe : h.id === 'investida' ? 4 : h.id === 'perfurante' || h.id === 'sismico' ? 2 : 0);
+    if (!alvo) { log('Nenhum alvo ao alcance.', '#94a3b8'); return false; }
+  }
+  lancarHab(h, alvo, baseHab());
+  aposHabilidade(h, alvo);
   registrarFeito('habilidade', h.id);
   if (!P.cds) P.cds = {};
   P.cds[h.id] = h.cd * ATR.cdHab;
@@ -204,6 +208,8 @@ function atualizarHabilidades(dt) {
 }
 function curarJogador(q) {
   if (P.hp <= 0) return;
+  q = Math.round(q * Math.max(0, 1 + ATR.curaPct / 100));
+  transbordarCura(P.hp + q - ATR.vidaMax);
   P.hp = Math.min(ATR.vidaMax, P.hp + q); texto(P.x, P.y, `+${q}`, '#4ade80');
 }
 // o escudo absorve o dano antes da vida; devolve o que sobrou

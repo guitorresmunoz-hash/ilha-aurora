@@ -27,8 +27,10 @@ e viaje de barco para ilhas cada vez mais perigosas.
   - Clérigo: Luz Sagrada (dano em volta e cura), Martelo Divino (atordoa), Bênção (+dano, defesa e cura), Julgamento (até 6 inimigos),
     Solo Sagrado (fere e cura numa área), Lança de Luz, Anjo da Guarda (evita uma queda) e Ira Celestial.
   - A barra tem 3 espaços, mais um no nível 50 e outro no 90. Em 📜 Habilidades dá para escolher quais ficam nela; o AUTO usa só as da barra.
-- **Árvore de passivas:** 76 pontos numa árvore única, 1 ponto por nível de Combate. Cada classe começa num canto e pode
-  chegar à área das outras. Os 8 losangos dourados são os mais fortes e cobram um preço.
+- **Árvore de passivas:** 512 pontos numa árvore única, no estilo do Path of Exile, com 1 ponto por nível de Combate. Cada classe
+  começa num canto e pode chegar à área das outras. No centro das rodas ficam 28 **Mestres**, que mudam o jeito de lutar
+  (projétil adicional, ricochete, conjuração dupla, golpe duplo, veneno, fúria, renascer...), e os 20 losangos dourados são
+  fortes, mas cobram um preço. A lista ⭐ Mestres mostra quantos pontos faltam até cada um.
 - **14 ilhas, do nível 1 ao 205:** Ilha da Alvorada (Nv 1–10), Ilha Brumosa (Nv 11–21), Ilha Ígnea (Nv 22–32) e Ilha Áurea (Nv 33–43),
   com a cidade de Solara e equipamentos de Solarita.
   Depois vêm Ilha Esmeralda (44–59), Deserto de Âmbar (60–75), Ilha Glacial (76–91), Recife Perdido (92–107),
@@ -107,7 +109,9 @@ e viaje de barco para ilhas cada vez mais perigosas.
 | `app/src/main/assets/www/js/habilidades_altas.js` | Habilidades dos níveis 50 a 180, bônus temporários, zonas no chão e escolha da barra |
 | `app/src/main/assets/www/js/pets.js` | Pets: bônus, evolução, combate, modelos e tela |
 | `app/src/main/assets/www/js/progresso.js` | Missões diárias, baú, conquistas e código de backup |
-| `app/src/main/assets/www/js/passivas.js` | Árvore de passivas e a tela dela |
+| `app/src/main/assets/www/js/passivas.js` | Miolo da árvore de passivas, regras e maestria |
+| `app/src/main/assets/www/js/passivas_mestre.js` | Rodas de fora da árvore, Mestres e os efeitos deles em combate |
+| `app/src/main/assets/www/js/arvore_tela.js` | Tela da árvore de passivas |
 | `app/src/main/assets/www/js/bau.js` | Baú de itens |
 | `app/src/main/assets/www/js/tutorial.js` | Tutorial do Vovô Tobias |
 | `app/src/main/assets/www/js/golpes.js` | Golpes avisados dos chefes e controle direcional |

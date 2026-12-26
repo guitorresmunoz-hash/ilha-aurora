@@ -245,6 +245,7 @@ function limparSave(s) {
   for (const a in ATRIBUTOS) p.atr[a] = int(s.atr && s.atr[a], 0, 9999);
   p.bauEsp = int(Math.round(int(s.bauEsp, BAU_INICIAL, BAU_MAX) / 10) * 10, BAU_INICIAL, BAU_MAX); p.bau = limparMochila(s.bau, p.bauEsp);
   p.passivas = limparPassivas(s.passivas, p.classe, p.hab.combate.nv);
+  p.arvV = s.arvV === 2 ? 2 : 0;
   p.maestria = limparMaestria(s.maestria, p.hab.combate.nv - 1 - Object.keys(p.passivas).length);
   p.barra = limparBarra(s.barra, p.classe);
   p.inv = limparMochila(s.inv, MAX_INV); p.equip = {};

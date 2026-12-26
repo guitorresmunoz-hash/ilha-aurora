@@ -142,8 +142,10 @@ function atualizarPet(dt) {
       e.preso = 0;
       if (e.cd <= 0) {
         e.cd = d.intervalo; e.animAtq = 0.25;
-        if (d.tiro) projeteis.push({ x: e.x, y: e.y, alvo: m, dano, tipo: 'magia', cor: d.tiro, vel: 9 });
-        else ferirMob(m, dano);
+        for (let k = chanceM(ATR.petDuplo) ? 2 : 1; k > 0; k--) {
+          if (d.tiro) projeteis.push({ x: e.x, y: e.y, alvo: m, dano, tipo: 'magia', cor: d.tiro, vel: 7 + k * 2 });
+          else ferirMob(m, dano);
+        }
       }
     }
   } else {
@@ -154,7 +156,7 @@ function atualizarPet(dt) {
     e.cdHab = d.hab.cd; e.animAtq = 0.3; texto(e.x, e.y, d.hab.nome, '#dcb8ff', 0.8);
   }
 }
-function curarPeloPet(frac) { const c = Math.round(ATR.vidaMax * frac); P.hp = Math.min(ATR.vidaMax, P.hp + c); texto(P.x, P.y, `+${c}`, '#4ade80'); }
+function curarPeloPet(frac) { curarJogador(Math.round(ATR.vidaMax * frac)); }
 // devolve true se a habilidade foi usada
 function habilidadePet(id, f, dano, m, e) {
   const perto = (x, y, r) => ilha.mobs.filter((o) => !o.morto && !o.remover && Math.hypot(o.x - x, o.y - y) < r);

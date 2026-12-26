@@ -34,7 +34,7 @@ function novoPersonagem(nome, classe) {
   const p = {
     nome, classe, ouro: 20, ilha: 0, ilhasLib: 1,
     hab: {}, inv: [], equip: {}, hp: 0, x: 0, y: 0, atr: {}, pontos: 3, missoes: {}, abismo: 0, pets: {}, petAtivo: null,
-    passivas: {}, maestria: {}, bau: [], bauEsp: BAU_INICIAL,
+    passivas: {}, maestria: {}, arvV: 2, bau: [], bauEsp: BAU_INICIAL,
     stats: Object.assign({}, STATS_BASE), conq: {}, diario: null, tut: 0, barra: limparBarra(null, classe),
   };
   for (const h in HABILIDADES) p.hab[h] = { nv: 1, xp: 0 };
@@ -73,7 +73,7 @@ function migrarSave(p) {
 const rendeAtr = (v) => (v <= 150 ? v : 150 + 100 * (1 - Math.exp((150 - v) / 100)));
 function atributos() {
   const cls = CLASSES[P.classe];
-  const s = { vida: 0, dano: 0, danoPct: 0, velAtq: 0, crit: 0, defesa: 0, regen: 0, velMov: 0, coleta: 0, xpPct: 0,
+  const s = { ...zerosMestre(), vida: 0, dano: 0, danoPct: 0, velAtq: 0, crit: 0, defesa: 0, regen: 0, velMov: 0, coleta: 0, xpPct: 0,
     vidaPct: 0, defPct: 0, critDano: 0, cdPct: 0, roubo: 0, danoPet: 0, ouroPct: 0, dropPct: 0 };
   let armaDano = 2, pecasConj = 0;
   for (const slot of SLOTS) {
@@ -94,12 +94,12 @@ function atributos() {
   let danoAtr = 0;
   for (const k of ['forca', 'destreza', 'inteligencia']) danoAtr += A[k] * (k === prim ? 1 : 0.4);
   return {
-    vidaMax: Math.round((cls.vida + cls.vidaNv * (nv - 1) + s.vida + A.vitalidade * 8 * eN) * (1 + s.vidaPct / 100)),
-    dano: (armaDano + s.dano + nv * 0.6 + danoAtr * eN) * (1 + s.danoPct / 100),
-    defesa: Math.round((s.defesa + P.hab.defesa.nv * 0.6) * (1 + s.defPct / 100)),
+    vidaMax: Math.round((cls.vida + cls.vidaNv * (nv - 1) + s.vida + A.vitalidade * 8 * eN) * Math.max(0.3, 1 + s.vidaPct / 100)),
+    dano: (armaDano + s.dano + nv * 0.6 + danoAtr * eN) * Math.max(0.3, 1 + s.danoPct / 100),
+    defesa: Math.round((s.defesa + P.hab.defesa.nv * 0.6) * Math.max(0.3, 1 + s.defPct / 100)),
     crit: Math.round(((cls.critBase || 5) + s.crit + sor * 0.4) * 10) / 10,
-    intervalo: cls.intervalo / (1 + (s.velAtq + agi) / 100),
-    regen: 0.4 + s.regen + A.vitalidade * 0.08 * eN,
+    intervalo: cls.intervalo / Math.max(0.3, 1 + (s.velAtq + agi) / 100),
+    regen: Math.max(0, 0.4 + s.regen + A.vitalidade * 0.08 * eN),
     velMov: 3.3 * (1 + (s.velMov + agi * 0.3) / 100),
     coleta: 1 + (s.coleta + agi * 1.5) / 100,
     forjaVel: 1 + A.destreza * 0.03,
@@ -111,6 +111,8 @@ function atributos() {
     ouro: 1 + s.ouroPct / 100,
     sorte: sor * 0.01 + s.dropPct / 100,
     pecasConj,
+    somaPct: Math.max(30, 100 + s.danoPct),
+    ...efeitosMestre(s),
   };
 }
 let ATR = null;
@@ -186,7 +188,7 @@ function entrarIlha(idx, naDoca) {
   for (const s of ilha.spawns) criarMob(s);
   tempoIlha = 0; proxEvento = 150; evento = null;
   P.caminho = []; P.alvo = null; P.coleta = null; predioSel = null;
-  projeteis = []; textos = [];
+  projeteis = []; textos = []; limparMestres();
   const c = iso(P.x, P.y); cam.x = c.x; cam.y = c.y;
   if (rede.modo === 'host') enviarMundo();
   aviso(`${ilha.def.nome}`, ilha.def.abismo ? '#c4b5fd' : '#5eead4');
@@ -277,13 +279,18 @@ function danoCausado(base, def) {
   const d = base * rnd(0.85, 1.15) * (crit ? ATR.critMult : 1) * (100 / (100 + def * 4));
   return { d: Math.max(1, Math.round(d)), crit };
 }
-function ferirMob(m, base) {
+// eco: dano secundário (explosão, ricochete...), que não dispara os efeitos dos Mestres
+function ferirMob(m, base, eco) {
   if (m.morto) return;
-  const { d, crit } = danoCausado(base * (m.marca > 0 ? 1.3 : 1), m.d.def), roubo = ATR.roubo + rouboExtra();
+  const { d, crit } = danoCausado(base * (m.marca > 0 ? 1.3 : 1) * multMestre(m), m.d.def), roubo = ATR.roubo + rouboExtra();
   tocarSom(crit ? 'critico' : 'acerto');
   efeitoAcerto(m.x, m.y, crit);
   texto(m.x, m.y, crit ? d + '!' : d, crit ? '#fde047' : '#fff', (m.chefe ? 1.6 : 1) * (crit ? 1.35 : 1));
   if (roubo > 0 && P.hp > 0) P.hp = Math.min(ATR.vidaMax, P.hp + Math.min(d, m.hp) * roubo);
+  causarDano(m, d);
+  if (!eco) aposAcerto(m, d, crit);
+}
+function causarDano(m, d) {
   if (rede.modo === 'cliente') { // quem decide é o anfitrião
     m.hp = Math.max(0, m.hp - d); m.flash = 0.12;
     redeEnviar({ t: 'dano', u: m.uid, d });
@@ -349,6 +356,7 @@ function recompensas(m) {
     if (Math.random() < (0.12 + ATR.sorte * 0.5) * bonusAb) { addMat('essencia', 1); log('+1 Essência Arcana', '#c4b5fd'); }
     if (Math.random() < Math.min(0.35, (0.05 + ATR.sorte * 0.3) * bonusAb)) { const it = itemAleatorio(tier, P.classe); if (addItem(it)) log(`Drop: ${nomeItem(it)} (${RARIDADES[it.raridade].nome})`, corItem(it)); }
   }
+  if (ATR.explode > 0) explodirEm(m.x, m.y, 2.2, ATR.explode, m);
   salvar();
 }
 
@@ -361,8 +369,7 @@ function atacar(m, mult, area, centro) {
     return;
   }
   tocarSom(cls.projetil || 'espada');
-  if (cls.projetil) projeteis.push({ x: P.x, y: P.y, alvo: m, dano: base, tipo: cls.projetil, cor: cls.corProjetil, vel: 12 });
-  else ferirMob(m, base);
+  ataqueComum(m, base);
 }
 
 function usarHabilidade() { return usarHab(0); }
@@ -393,7 +400,7 @@ function morrer() {
   tocarSom('queda');
   P.x = ilha.doca.x + 0.5; P.y = ilha.doca.y + 0.5;
   P.hp = ATR.vidaMax; P.caminho = []; P.alvo = null; P.coleta = null;
-  limparEfeitosHab();
+  limparEfeitosHab(); limparMestres();
   desligarAuto('🤖 Auto desligado porque você caiu.');
   for (const m of ilha.mobs) if (m.estado === 'caçando' && m.alvoId === meuId()) m.estado = 'voltando';
   salvar();
@@ -593,10 +600,11 @@ function atualizar(dt) {
   // ----- projéteis -----
   for (const p of projeteis) {
     const m = p.alvo, dx = m.x - p.x, dy = m.y - p.y, d = Math.hypot(dx, dy), s = p.vel * dt;
-    if (m.morto || d <= s) { if (!m.morto) ferirMob(m, p.dano); p.fim = true; }
+    if (m.morto || d <= s) { if (p.comum) acertarAtaque(m, p.dano, true); else if (!m.morto) ferirMob(m, p.dano, p.eco); p.fim = true; }
     else { (p.rastro || (p.rastro = [])).push([p.x, p.y]); if (p.rastro.length > 6) p.rastro.shift(); p.x += (dx / d) * s; p.y += (dy / d) * s; }
   }
   projeteis = projeteis.filter((p) => !p.fim);
+  atualizarMestres(dt);
 
   // ----- evento -----
   if (rede.modo !== 'cliente') {
@@ -642,7 +650,9 @@ function alvosMobs() {
 }
 function levarDano(bruto) {
   if (P.hp <= 0) return;
-  const d0 = Math.max(1, Math.round(bruto * rnd(0.85, 1.15) * (100 / (100 + ATR.defesa * multDefesa() * 2)) * (temBf('muralha') ? 0.4 : 1)));
+  if (chanceM(ATR.esquiva)) { texto(P.x, P.y, 'Esquivou!', '#7ee6f2'); return; }
+  const d0 = Math.max(1, Math.round(bruto * rnd(0.85, 1.15) * (100 / (100 + ATR.defesa * multDefesa() * 2)) * (temBf('muralha') ? 0.4 : 1) * defesaMestre()));
+  contraAtacar();
   if (temBf('muralha')) revidarMuralha();
   const d = absorverEscudo(d0);
   if (d <= 0) { efeitoAcerto(P.x, P.y, false, '196,181,253'); return; }
@@ -652,7 +662,7 @@ function levarDano(bruto) {
   efeitoAcerto(P.x, P.y, false, '248,113,113');
   texto(P.x, P.y, '-' + d, '#f87171');
   ganharXp('defesa', Math.max(1, Math.round(d * 0.5)));
-  if (P.hp <= 0 && !salvarDaQueda()) morrer();
+  if (P.hp <= 0 && !salvarDaQueda() && !renascerMestre()) morrer();
 }
 function atualizarMob(m, dt, alvos) {
   if (m.morto) {

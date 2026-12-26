@@ -1,6 +1,8 @@
 'use strict';
 // =====================================================================
-//  Árvore de passivas: uma só para todas as classes. Cada classe começa
+//  Árvore de passivas: uma só para todas as classes. Aqui ficam o miolo e as
+//  regras; as rodas de fora e os Mestres estão em passivas_mestre.js e a tela
+//  em arvore_tela.js. Cada classe começa
 //  num canto e pode atravessar os anéis até a área das outras.
 //  1 ponto por nível de Combate a partir do 2. No save: P.passivas = { id: 1 }
 // =====================================================================
@@ -128,69 +130,4 @@ function limparPassivas(o, classe, nv) {
   const fila = [inicioPassiva(classe)];
   while (fila.length) for (const v of NOS[fila.shift()].liga) if (pede.includes(v) && !r[v]) { r[v] = 1; fila.push(v); }
   return r;
-}
-
-const textoPassiva = (af) => Object.keys(af).map((k) => `<div style="color:${af[k] < 0 ? '#ff9a9a' : '#a5d8ff'}">${af[k] > 0 ? '+' : ''}${String(af[k]).replace('.', ',')}${NOME_PASSIVA[k][1]} ${NOME_PASSIVA[k][0]}</div>`).join('');
-function renderPassivas(corpo, pa) {
-  const livres = pontosPassiva(), n = passivasGastas() + maestriaGasta();
-  corpo.appendChild(el('div', `<b>Pontos de passiva: <span style="color:#fde047">${livres}</span></b> <span class="peq">1 por nível de Combate. Arraste para ver a árvore.</span>`, 'peq'));
-  const cx = el('div', '', 'arvore'), L = 780, cv2 = document.createElement('canvas'), R = Math.min(2, DPR);
-  cv2.width = cv2.height = L * R; cv2.style.width = cv2.style.height = L + 'px';
-  cx.appendChild(cv2); corpo.appendChild(cx);
-  const cam2 = pa.noSel ? caminhoPassiva(pa.noSel) : [];
-  desenharArvore(cv2.getContext('2d'), R, pa.noSel, cam2);
-  // começa mostrando a área da sua classe
-  if (!pa.rolArv) { const i = NOS[inicioPassiva(P.classe)], q = (v) => 390 + (v - 390) * 3.2; pa.rolArv = [q(i.x) - (W - 24) / 2, q(i.y) - 170]; }
-  [cx.scrollLeft, cx.scrollTop] = pa.rolArv;
-  cx.onscroll = () => { pa.rolArv = [cx.scrollLeft, cx.scrollTop]; };
-  cv2.onclick = (e) => {
-    const b = cv2.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
-    const m = Object.values(NOS).map((q) => ({ q, d: Math.hypot(q.x - x, q.y - y) })).sort((a, c) => a.d - c.d)[0];
-    if (m.d < 26) { pa.noSel = m.q.id; tocarSom('botao'); redesenharPainel(); }
-  };
-  const s = pa.noSel && NOS[pa.noSel];
-  const c = el('div', '', 'cartao');
-  if (!s) c.innerHTML = '<div class="peq">Toque num ponto da árvore para ver o que ele faz. Os losangos dourados são os mais fortes, mas cobram um preço.</div>';
-  else if (s.tipo === 'inicio') c.innerHTML = `<div class="itnome">Início: ${CLASSES[s.classe].nome}</div>`;
-  else {
-    c.innerHTML = `<div class="itnome" style="color:${s.cor}">${s.nome}</div>${textoPassiva(s.af)}`;
-    const tem = temPassiva(s.id), q = cam2.length, bs = el('div', '', 'botoes');
-    bs.appendChild(botao(tem ? 'Aprendida' : q > livres ? `Faltam ${q - livres} ponto${q - livres > 1 ? 's' : ''}` : `Aprender${q > 1 ? ` o caminho (${q} pontos)` : ''}`, () => aprenderPassiva(s.id), false, tem || !q || q > livres));
-    c.appendChild(bs);
-  }
-  corpo.appendChild(c);
-  renderMaestria(corpo);
-  if (n) {
-    const custo = 100 + n * 20, bs = el('div', '', 'botoes');
-    bs.appendChild(botao(`Refazer a árvore (${fmt(custo)} 🪙)`, () => {
-      if (P.ouro < custo) { log('Ouro insuficiente.', '#f87171'); return; }
-      if (!confirm(`Devolver os ${n} pontos por ${custo} de ouro?`)) return;
-      P.ouro -= custo; P.passivas = {}; P.maestria = {}; recalcular(); salvar(); redesenharPainel();
-    }, true));
-    corpo.appendChild(bs);
-  }
-}
-function desenharArvore(g, R, sel, cam2) {
-  g.scale(R, R);
-  const f = g.createRadialGradient(390, 390, 20, 390, 390, 400); f.addColorStop(0, '#2a2270'); f.addColorStop(1, '#081226');
-  g.fillStyle = f; g.fillRect(0, 0, 780, 780);
-  const vai = new Set(cam2);
-  for (const id in NOS) for (const v of NOS[id].liga) if (id < v) {
-    const a = NOS[id], b = NOS[v], on = temPassiva(id) && temPassiva(v), cam = (vai.has(id) || temPassiva(id)) && (vai.has(v) || temPassiva(v));
-    g.strokeStyle = on ? '#ffd75e' : cam ? '#7ee6f2' : '#34508c'; g.lineWidth = on ? 5 : 3;
-    g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
-  }
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  for (const id in NOS) {
-    const n = NOS[id], on = temPassiva(id), r = { inicio: 24, p: 14, n: 20, k: 23 }[n.tipo];
-    g.beginPath();
-    if (n.tipo === 'k') { g.moveTo(n.x, n.y - r); g.lineTo(n.x + r, n.y); g.lineTo(n.x, n.y + r); g.lineTo(n.x - r, n.y); g.closePath(); }
-    else if (n.tipo === 'n') { const k = r * 0.42; g.moveTo(n.x - k, n.y - r); g.lineTo(n.x + k, n.y - r); g.lineTo(n.x + r, n.y - k); g.lineTo(n.x + r, n.y + k); g.lineTo(n.x + k, n.y + r); g.lineTo(n.x - k, n.y + r); g.lineTo(n.x - r, n.y + k); g.lineTo(n.x - r, n.y - k); g.closePath(); }
-    else g.arc(n.x, n.y, r, 0, Math.PI * 2);
-    g.fillStyle = on ? corEsc(n.cor, 0.55) : vai.has(id) ? '#1d4a66' : '#0d1c3c'; g.fill();
-    g.lineWidth = id === sel ? 4 : 2.5; g.strokeStyle = id === sel ? '#ffffff' : on ? '#ffe9a0' : n.tipo === 'k' ? '#c9a24a' : n.cor; g.stroke();
-    g.globalAlpha = on || id === sel || vai.has(id) ? 1 : 0.6;
-    g.font = `${{ inicio: 24, p: 14, n: 19, k: 18 }[n.tipo]}px system-ui`; g.fillStyle = '#fff';
-    g.fillText(n.classe ? CLASSES[n.classe].ic : NOME_PASSIVA[Object.keys(n.af)[0]][2], n.x, n.y + 1); g.globalAlpha = 1;
-  }
 }
