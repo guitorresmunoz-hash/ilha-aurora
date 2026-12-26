@@ -246,6 +246,7 @@ function limparSave(s) {
   p.bauEsp = int(Math.round(int(s.bauEsp, BAU_INICIAL, BAU_MAX) / 10) * 10, BAU_INICIAL, BAU_MAX); p.bau = limparMochila(s.bau, p.bauEsp);
   p.passivas = limparPassivas(s.passivas, p.classe, p.hab.combate.nv);
   p.maestria = limparMaestria(s.maestria, p.hab.combate.nv - 1 - Object.keys(p.passivas).length);
+  p.barra = limparBarra(s.barra, p.classe);
   p.inv = limparMochila(s.inv, MAX_INV); p.equip = {};
   for (const slot of SLOTS) { const it = s.equip && limparItem(s.equip[slot]); if (it && baseItem(it.tipo, it.tier).slot === slot) p.equip[slot] = it; }
   for (const k in s.missoes || {}) if (NPCS[k] && s.missoes[k]) { // caçadas repetíveis são sorteadas de novo

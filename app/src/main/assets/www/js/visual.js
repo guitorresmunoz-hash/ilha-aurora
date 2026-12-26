@@ -57,6 +57,7 @@ function efeitoHabilidade(tipo, x, y, raio, extra) {
     anel(q, 24, '255,226,130', 0.45);
     for (let k = 0; k < 5; k++) particulas.push({ tipo: 'brilho', x: q.x + (Math.random() - 0.5) * 26, y: q.y - Math.random() * 20, vx: 0, vy: -50, t: 0.7, t0: 0.7 });
   };
+  if (temChave(EFEITOS_ALTOS, tipo)) { EFEITOS_ALTOS[tipo](p, o, r, { anel, linha, coluna }); return; }
   if (tipo === 'martelo') { coluna(p); tremerTela(6); return; }
   if (tipo === 'julgamento') { for (const [a, b] of ex.pts || [[x, y]]) coluna(iso(a, b)); tremerTela(5); return; }
   if (tipo === 'luz' || tipo === 'bencao') {
@@ -204,13 +205,7 @@ function atualizarVisual(dt) {
   }
   if (P.tremor) P.tremor = Math.max(0, P.tremor - dt);
   abalo = Math.max(0, abalo - dt * 30);
-  for (const z of ilha.zonas || []) {
-    const c = iso(z.x, z.y), rr = z.r * TW / 2;
-    for (let k = 0; k < 3; k++) {
-      const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * rr;
-      particulas.push({ tipo: 'neve', x: c.x + Math.cos(a) * d + 15, y: c.y + Math.sin(a) * d * 0.5 - 60, vx: -25, vy: 100, t: 0.6, t0: 0.6 });
-    }
-  }
+  for (const z of ilha.zonas || []) particulasZona(z);
 }
 
 // ---------------------------------------------------------------------
@@ -258,12 +253,8 @@ function desenhar(tr) {
     ctx.strokeStyle = `rgba(255,255,255,${marcaToque.t})`; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.ellipse(p.x, p.y, 15 * k, 7.5 * k, 0, 0, Math.PI * 2); ctx.stroke();
   }
-  // zonas (nevasca) no chão
-  for (const z of ilha.zonas || []) {
-    const c = iso(z.x, z.y), rr = z.r * TW / 2, a = Math.min(1, z.t) * (0.35 + Math.sin(tr / 150) * 0.05);
-    ctx.fillStyle = `rgba(191,219,254,${a.toFixed(3)})`; ctx.beginPath(); ctx.ellipse(c.x, c.y, rr, rr / 2, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = `rgba(255,255,255,${(a * 1.5).toFixed(3)})`; ctx.lineWidth = 2; ctx.stroke();
-  }
+  // zonas no chão
+  for (const z of ilha.zonas || []) desenharZona(z, tr);
   // efeitos de habilidade no chão
   for (const e of ilha.efeitos) {
     const p = iso(e.x, e.y), r = e.r * TW / 2 * 1.1;
@@ -633,6 +624,7 @@ function desenharMob(m, tr) {
   if (m.hp < m.hpMax || m.chefe || (P.alvo && P.alvo.m === m)) barraBloco(p.x, topo - 6, 34 * Math.min(esc, 1.8), m.hp / m.hpMax, m.chefe ? '#c04dff' : '#ff4a6a');
   if (m.chefe) rotulo(`${m.d.nome} · Nv ${m.d.nv}`, p.x, topo - 11);
   if (m.atordoado > 0 && !(m.congelado > 0)) { ctx.font = '12px system-ui'; ctx.textAlign = 'center'; for (let k = 0; k < 3; k++) { const a = tr / 200 + k * 2.1; ctx.fillText('⭐', p.x + Math.cos(a) * 12, topo - 2 + Math.sin(a) * 4); } }
+  if (m.marca > 0) { const y = topo - (m.chefe ? 32 : 16) + Math.sin(tr / 200) * 2; ctx.fillStyle = '#ff4a5e'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(p.x - 7, y - 10); ctx.lineTo(p.x + 7, y - 10); ctx.lineTo(p.x, y); ctx.closePath(); ctx.fill(); ctx.stroke(); }
   if (P.alvo && P.alvo.m === m) {
     ctx.strokeStyle = `rgba(253,224,71,${0.7 + Math.sin(tr / 150) * 0.3})`; ctx.lineWidth = 2.5;
     ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.ellipse(p.x, p.y, 16 * esc, 8 * esc, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
@@ -697,6 +689,7 @@ function desenharJogador(tr, r) {
     ctx.beginPath(); ctx.ellipse(p.x, p.y, 18, 9, 0, 0, Math.PI * 2); ctx.stroke();
     if (Math.random() < 0.3) particulas.push({ tipo: 'fogo', x: p.x + (Math.random() - 0.5) * 20, y: p.y - Math.random() * 10, vx: 0, vy: -40, t: 0.4, t0: 0.4, r: 3 });
   }
+  if (!r) desenharAuras(p, t);
   if (j.fala && j.falaT > 0) balao(p.x, p.y - 90 - pulo, j.fala, Math.min(1, j.falaT));
   // barra de coleta acima do jogador quando pescando
   if (!r && P.coleta && P.coleta.o.forma === 'pesca') {

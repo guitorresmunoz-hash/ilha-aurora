@@ -35,7 +35,7 @@ function novoPersonagem(nome, classe) {
     nome, classe, ouro: 20, ilha: 0, ilhasLib: 1,
     hab: {}, inv: [], equip: {}, hp: 0, x: 0, y: 0, atr: {}, pontos: 3, missoes: {}, abismo: 0, pets: {}, petAtivo: null,
     passivas: {}, maestria: {}, bau: [], bauEsp: BAU_INICIAL,
-    stats: Object.assign({}, STATS_BASE), conq: {}, diario: null, tut: 0,
+    stats: Object.assign({}, STATS_BASE), conq: {}, diario: null, tut: 0, barra: limparBarra(null, classe),
   };
   for (const h in HABILIDADES) p.hab[h] = { nv: 1, xp: 0 };
   for (const a in ATRIBUTOS) p.atr[a] = 0;
@@ -62,6 +62,7 @@ function migrarSave(p) {
   if (!p.conq) p.conq = {};
   if (!p.passivas) p.passivas = {};
   if (!p.maestria) p.maestria = {};
+  p.barra = limparBarra(p.barra, p.classe);
   if (!p.bau) { p.bau = []; p.bauEsp = BAU_INICIAL; }
   if (p.abismo > 0 && p.ilhasLib < 4) p.ilhasLib = 4; // já venceu o Wyrm: a Ilha Áurea está aberta
   if (p.tut == null) p.tut = TUT_FIM; // quem já jogava não precisa do tutorial
@@ -128,7 +129,7 @@ function ganharXp(hab, qtd) {
     log(`${HABILIDADES[hab].nome} subiu para o nível ${h.nv}. +${subiu} ponto de atributo${hab === 'combate' ? ' e de passiva' : ''} (toque em 📜).`, '#fde047');
     efeitoNivel();
     if (hab === 'defesa') recalcular();
-    if (hab === 'combate') { recalcular(); P.hp = ATR.vidaMax; }
+    if (hab === 'combate') { recalcular(); P.hp = ATR.vidaMax; anunciarHabs(h.nv - subiu, h.nv); }
   }
   xpDoJogadorParaPet(hab, qtd);
 }
@@ -272,17 +273,17 @@ function encerrarEvento(silencioso) {
 //  Combate
 // ---------------------------------------------------------------------
 function danoCausado(base, def) {
-  const crit = Math.random() * 100 < ATR.crit;
+  const crit = Math.random() * 100 < ATR.crit + critExtra();
   const d = base * rnd(0.85, 1.15) * (crit ? ATR.critMult : 1) * (100 / (100 + def * 4));
   return { d: Math.max(1, Math.round(d)), crit };
 }
 function ferirMob(m, base) {
   if (m.morto) return;
-  const { d, crit } = danoCausado(base, m.d.def);
+  const { d, crit } = danoCausado(base * (m.marca > 0 ? 1.3 : 1), m.d.def), roubo = ATR.roubo + rouboExtra();
   tocarSom(crit ? 'critico' : 'acerto');
   efeitoAcerto(m.x, m.y, crit);
   texto(m.x, m.y, crit ? d + '!' : d, crit ? '#fde047' : '#fff', (m.chefe ? 1.6 : 1) * (crit ? 1.35 : 1));
-  if (ATR.roubo > 0 && P.hp > 0) P.hp = Math.min(ATR.vidaMax, P.hp + Math.min(d, m.hp) * ATR.roubo);
+  if (roubo > 0 && P.hp > 0) P.hp = Math.min(ATR.vidaMax, P.hp + Math.min(d, m.hp) * roubo);
   if (rede.modo === 'cliente') { // quem decide é o anfitrião
     m.hp = Math.max(0, m.hp - d); m.flash = 0.12;
     redeEnviar({ t: 'dano', u: m.uid, d });
@@ -392,6 +393,7 @@ function morrer() {
   tocarSom('queda');
   P.x = ilha.doca.x + 0.5; P.y = ilha.doca.y + 0.5;
   P.hp = ATR.vidaMax; P.caminho = []; P.alvo = null; P.coleta = null;
+  limparEfeitosHab();
   desligarAuto('🤖 Auto desligado porque você caiu.');
   for (const m of ilha.mobs) if (m.estado === 'caçando' && m.alvoId === meuId()) m.estado = 'voltando';
   salvar();
@@ -528,7 +530,7 @@ function atualizar(dt) {
       const d = Math.hypot(m.x - P.x, m.y - P.y), alc = CLASSES[P.classe].alcance;
       if (d <= alc) {
         P.caminho = [];
-        if (P.cdAtq <= 0) { P.cdAtq = ATR.intervalo; atacar(m); P.animAtq = 0.2; }
+        if (P.cdAtq <= 0) { P.cdAtq = ATR.intervalo / multVelAtq(); atacar(m); P.animAtq = 0.2; }
       } else if (!direcional.ativo && direcional.pausa <= 0) {
         P.repath = (P.repath || 0) - dt;
         if (P.repath <= 0 || !P.caminho.length) { P.repath = 0.4; if (!irAoLado(Math.floor(m.x), Math.floor(m.y))) irPara(Math.floor(m.x), Math.floor(m.y)); }
@@ -640,7 +642,8 @@ function alvosMobs() {
 }
 function levarDano(bruto) {
   if (P.hp <= 0) return;
-  const d0 = Math.max(1, Math.round(bruto * rnd(0.85, 1.15) * (100 / (100 + ATR.defesa * multDefesa() * 2))));
+  const d0 = Math.max(1, Math.round(bruto * rnd(0.85, 1.15) * (100 / (100 + ATR.defesa * multDefesa() * 2)) * (temBf('muralha') ? 0.4 : 1)));
+  if (temBf('muralha')) revidarMuralha();
   const d = absorverEscudo(d0);
   if (d <= 0) { efeitoAcerto(P.x, P.y, false, '196,181,253'); return; }
   P.hp -= d; P.semDano = 0; P.tremor = 0.15;
@@ -649,7 +652,7 @@ function levarDano(bruto) {
   efeitoAcerto(P.x, P.y, false, '248,113,113');
   texto(P.x, P.y, '-' + d, '#f87171');
   ganharXp('defesa', Math.max(1, Math.round(d * 0.5)));
-  if (P.hp <= 0) morrer();
+  if (P.hp <= 0 && !salvarDaQueda()) morrer();
 }
 function atualizarMob(m, dt, alvos) {
   if (m.morto) {

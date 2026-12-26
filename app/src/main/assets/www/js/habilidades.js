@@ -1,6 +1,7 @@
 'use strict';
 // =====================================================================
-//  Habilidades de classe: 4 por classe, liberadas pelo nível de Combate.
+//  Habilidades de classe, liberadas pelo nível de Combate: aqui as dos
+//  níveis 1 a 30; as do 50 ao 180 estão em habilidades_altas.js.
 //  A primeira é a do botão grande; as outras ficam na barra de atalhos.
 // =====================================================================
 
@@ -35,7 +36,7 @@ function habLiberada(h) { return P.hab.combate.nv >= h.nv; }
 function cdDe(h) { return (P.cds && P.cds[h.id]) || 0; }
 
 // bônus temporários
-function multDano() { return (P.buffGrito > 0 ? 1.35 : 1) * (P.bencao > 0 ? 1.2 : 1); }
+function multDano() { return (P.buffGrito > 0 ? 1.35 : 1) * (P.bencao > 0 ? 1.2 : 1) * (temBf('tempo') ? 1.2 : 1); }
 function multDefesa() { return (P.buffGrito > 0 ? 1.4 : 1) * (P.bencao > 0 ? 1.25 : 1); }
 
 function alvoHab(alcanceExtra) {
@@ -72,9 +73,9 @@ function usarHab(i) {
   if (cdDe(h) > 0) return false;
   const base = ATR.dano * multDano();
   let alvo = null;
-  const precisaAlvo = !['redemoinho', 'grito', 'escudo', 'luz', 'bencao'].includes(h.id);
+  const precisaAlvo = !h.semAlvo && !['redemoinho', 'grito', 'escudo', 'luz', 'bencao'].includes(h.id);
   if (precisaAlvo) {
-    alvo = alvoHab(h.id === 'investida' ? 4 : h.id === 'perfurante' || h.id === 'sismico' ? 2 : 0);
+    alvo = alvoHab(h.longe ? h.longe : h.id === 'investida' ? 4 : h.id === 'perfurante' || h.id === 'sismico' ? 2 : 0);
     if (!alvo) { log('Nenhum alvo ao alcance.', '#94a3b8'); return false; }
   }
   switch (h.id) {
@@ -103,7 +104,7 @@ function usarHab(i) {
       }
       P.caminho = [];
       ferirMob(alvo, base * 1.5);
-      alvo.atordoado = 2;
+      atordoar(alvo, 2);
       avisarEfeito('investida', alvo.x, alvo.y, 1, { ox, oy });
       break;
     }
@@ -137,8 +138,7 @@ function usarHab(i) {
       avisarEfeito('escudo', P.x, P.y, 1.2);
       break;
     case 'nevasca':
-      (ilha.zonas || (ilha.zonas = [])).push({ tipo: 'nevasca', x: alvo.x, y: alvo.y, r: 2.5, t: 4, tick: 0, dano: base * 0.45 });
-      avisarEfeito('nevasca', alvo.x, alvo.y, 2.5);
+      criarZona('nevasca', alvo.x, alvo.y, 2.5, base * 0.45);
       break;
     case 'perfurante': {
       const dx = alvo.x - P.x, dy = alvo.y - P.y, dd = Math.hypot(dx, dy) || 1;
@@ -164,7 +164,7 @@ function usarHab(i) {
     }
     case 'martelo':
       ferirMob(alvo, base * 2);
-      alvo.atordoado = Math.max(alvo.atordoado || 0, 1.5);
+      atordoar(alvo, 1.5);
       avisarEfeito('martelo', alvo.x, alvo.y, 1.2);
       break;
     case 'bencao':
@@ -179,17 +179,18 @@ function usarHab(i) {
       break;
     }
     case 'gelo':
-      for (const m of vivosPerto(alvo.x, alvo.y, 1.8)) { ferirMob(m, base * 1.6); m.atordoado = 3; m.congelado = 3; }
+      for (const m of vivosPerto(alvo.x, alvo.y, 1.8)) { ferirMob(m, base * 1.6); atordoar(m, 3, true); }
       avisarEfeito('gelo', alvo.x, alvo.y, 1.8);
       break;
+    default: h.usar(alvo, base);
   }
   registrarFeito('habilidade', h.id);
   if (!P.cds) P.cds = {};
   P.cds[h.id] = h.cd * ATR.cdHab;
   if (i === 0) P.cdHab = P.cds[h.id];
   P.animAtq = 0.2;
-  tocarSom(['grito', 'escudo', 'bencao'].includes(h.id) ? 'nivel' : 'habilidade');
-  if (alvo && !P.alvo) P.alvo = { m: alvo };
+  tocarSom(h.som || (['grito', 'escudo', 'bencao'].includes(h.id) ? 'nivel' : 'habilidade'));
+  if (alvo && !alvo.morto && !P.alvo) P.alvo = { m: alvo };
   return true;
 }
 
@@ -199,16 +200,7 @@ function atualizarHabilidades(dt) {
   if (P.buffGrito > 0) P.buffGrito -= dt;
   if (P.bencao > 0) { P.bencao -= dt; if (P.hp > 0) P.hp = Math.min(ATR.vidaMax, P.hp + ATR.vidaMax * 0.02 * dt); }
   if (P.escudoT > 0) { P.escudoT -= dt; if (P.escudoT <= 0) P.escudo = 0; }
-  if (ilha.zonas) {
-    for (const z of ilha.zonas) {
-      z.t -= dt; z.tick -= dt;
-      if (z.tick <= 0) {
-        z.tick = 0.5;
-        for (const m of vivosPerto(z.x, z.y, z.r)) { ferirMob(m, z.dano); m.lento = 1.5; }
-      }
-    }
-    ilha.zonas = ilha.zonas.filter((z) => z.t > 0);
-  }
+  atualizarHabsAltas(dt);
 }
 function curarJogador(q) {
   if (P.hp <= 0) return;
@@ -227,10 +219,10 @@ function absorverEscudo(d) {
 function autoHabilidades() {
   const m = P.alvo && P.alvo.m;
   if (!m || m.morto || Math.hypot(m.x - P.x, m.y - P.y) > CLASSES[P.classe].alcance + 0.5) return;
-  const lista = habsClasse();
+  const lista = habsClasse(), uso = habsEmUso();
   for (let i = lista.length - 1; i >= 0; i--) {
     const h = lista[i];
-    if (!habLiberada(h) || cdDe(h) > 0) continue;
+    if (!uso.includes(h) || !habLiberada(h) || cdDe(h) > 0 || (h.auto && !h.auto())) continue;
     if (h.id === 'luz' && !vivosPerto(P.x, P.y, 2.6).length && P.hp > ATR.vidaMax * 0.7) continue;
     if (h.id === 'escudo' && P.hp > ATR.vidaMax * 0.7) continue;
     if (usarHab(i)) return;
@@ -243,29 +235,25 @@ function autoHabilidades() {
 function montarBarraHab() {
   const barra = document.getElementById('barraHab');
   barra.innerHTML = '';
-  habsClasse().forEach((h, i) => {
-    if (i === 0) return;
-    const b = document.createElement('button');
-    b.className = 'bt btHabMini'; b.id = 'habMini' + i;
+  P.barra.forEach((id, k) => {
+    const h = habPorId(id), b = document.createElement('button');
+    b.className = 'bt btHabMini'; b.id = 'habMini' + (k + 1);
     b.innerHTML = `<span>${h.ic}</span><div class="cd"></div><i class="nvReq">${h.nv}</i>`;
-    b.onclick = () => usarHab(i);
+    b.onclick = () => usarHab(habsClasse().indexOf(h));
     barra.appendChild(b);
+    pixelarIcone(b.firstChild);
   });
 }
 function atualizarBarraHab() {
-  const lista = habsClasse();
+  const lista = [habsClasse()[0], ...P.barra.map(habPorId)], n = espacosLivres();
   for (let i = 0; i < lista.length; i++) {
     const h = lista[i], cd = cdDe(h);
     const b = i === 0 ? document.getElementById('btHab') : document.getElementById('habMini' + i);
     if (!b) continue;
+    if (i > 0) b.style.display = i <= n ? '' : 'none';
     const lib = habLiberada(h);
     b.classList.toggle('bloq', !lib);
     const c = i === 0 ? document.getElementById('habCd') : b.querySelector('.cd');
     if (lib && cd > 0) { c.style.display = 'flex'; c.textContent = Math.ceil(cd); } else c.style.display = 'none';
   }
-}
-// lista das habilidades no painel 📜
-function htmlHabilidadesClasse() {
-  return habsClasse().map((h) => `<div class="lin" style="${habLiberada(h) ? '' : 'opacity:.55'}"><div class="ic">${h.ic}</div><div class="info"><b>${h.nome}</b>
-    <span class="peq">· ${habLiberada(h) ? `recarga ${(h.cd * ATR.cdHab).toFixed(1).replace('.0', '').replace('.', ',')}s` : `🔒 nível ${h.nv} de Combate`}</span><div class="peq">${h.desc}</div></div></div>`).join('');
 }
