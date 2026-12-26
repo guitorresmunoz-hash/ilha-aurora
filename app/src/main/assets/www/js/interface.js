@@ -61,6 +61,7 @@ function abrirPainel(titulo, abas, abaInicial, render) {
   painelAtual = { titulo, abas, aba: abaInicial, render };
   $('painelTitulo').textContent = titulo;
   $('painel').classList.add('ativa');
+  soltarDirecional();
   if (!rede.modo) rodando = false; // em grupo o mundo não pode parar
   salvar();
   redesenharPainel();
@@ -237,6 +238,9 @@ function abrirPersonagem() {
         De tempos em tempos abre uma ✨ Fenda Aurora com cristais e um Guardião que solta peças do ${CONJUNTO.nome}.</div>`, 'cartao'));
     } else {
       corpo.appendChild(el('div', '<div class="peq">O progresso é salvo automaticamente neste aparelho.</div>', 'cartao'));
+      corpo.appendChild(blocoControles());
+      corpo.appendChild(blocoBackup());
+      corpo.appendChild(blocoRecuperar());
       const bs = el('div', '', 'botoes');
       bs.appendChild(botao('Apagar personagem e recomeçar', () => {
         if (confirm('Apagar este personagem? Isso não pode ser desfeito.')) { localStorage.removeItem(CHAVE_SAVE); location.reload(); }
@@ -379,6 +383,7 @@ function cartaoReforja(it, pa) {
     tirarMat('essencia', custo.essencia); P.ouro -= custo.ouro;
     if (usar) tirarMat('cristal', 1);
     const subiu = reforjar(it, nvForjaAtual(), usar);
+    registrarFeito('reforjar');
     ganharXp('forja', 15 * it.tier + 10 * it.raridade);
     if (subiu) { aviso(`⬆️ ${RARIDADES[it.raridade].nome}!`, corItem(it)); log(`Reforja: ${nomeItem(it)} subiu para ${RARIDADES[it.raridade].nome}!`, corItem(it)); }
     else log('Reforja: bônus sorteados de novo.', '#cbd5e1');
@@ -523,13 +528,16 @@ function telaInicio() {
   desenharClasses();
   t.appendChild(box);
   const criarB = botao(save ? 'Criar novo personagem' : 'Começar aventura', () => {
-    const n = nome.value.trim();
+    const n = nome.value.trim() && limparNome(nome.value);
     if (!n) { nome.focus(); nome.style.borderColor = '#f87171'; return; }
     if (save && !confirm('Isso vai substituir seu personagem atual. Continuar?')) return;
     iniciarJogo(novoPersonagem(n, classe));
   }, !!save);
   criarB.style.width = '100%'; criarB.style.maxWidth = '340px';
   t.appendChild(criarB);
+  const rec = botao('Tenho um código de backup', () => { const b = blocoRecuperar(); b.style.cssText = 'width:100%;max-width:340px;margin-top:12px'; rec.replaceWith(b); b.scrollIntoView(); }, true);
+  rec.style.cssText = 'width:100%;max-width:340px;margin-top:12px';
+  t.appendChild(rec);
 }
 
 // tela inicial: ilhota flutuante e os heróis em blocos
@@ -559,17 +567,14 @@ function iniciarJogo(p) {
   $('hud').style.display = 'block'; $('log').style.display = 'flex';
   $('acoes').style.display = 'flex';
   $('barraHab').style.display = 'flex';
-  $('lado').style.display = 'flex';
+  $('lado').style.display = 'flex'; $('btPremios').style.display = $('btAtacar').style.display = 'block';
   $('habIc').textContent = CLASSES[P.classe].habilidade.ic;
   montarBarraHab();
-  document.querySelectorAll('#btMochila, #btPerso, #btCura, #btPet, #habIc, #barraHab .bt > span, #btRede, #btChat').forEach(pixelarIcone);
+  document.querySelectorAll('#btMochila, #btPerso, #btCura, #btPet, #btPremios, #btAtacar, #habIc, #barraHab .bt > span, #btRede, #btChat').forEach(pixelarIcone);
   entrarIlha(P.ilha || 0, P.x === 0 && P.y === 0);
-  if (P.hab.combate.nv === 1 && P.hab.combate.xp === 0) {
-    log('Bem-vindo à Ilha Aurora! Toque num monstro para atacar.', '#5eead4');
-    log('Toque em árvores, rochas e cardumes para coletar.', '#5eead4');
-  }
+  conferirDia();
   petEnt = null;
-  if (!Object.keys(P.pets).length) log('🐾 Toque no botão de pets para escolher seu companheiro!', '#7ee6f2');
+  if (!Object.keys(P.pets).length && !passoTutorial()) log('🐾 Toque no botão de pets para escolher seu companheiro!', '#7ee6f2');
   salvar();
   rodando = true;
 }
@@ -578,10 +583,12 @@ $('btMochila').onclick = abrirMochila;
 $('btPerso').onclick = abrirPersonagem;
 $('btCura').onclick = usarCura;
 $('btHab').onclick = usarHabilidade;
+$('btAtacar').onclick = atacarPerto;
 $('btAuto').onclick = alternarAuto;
 $('btRede').onclick = abrirRede;
 $('btChat').onclick = abrirChat;
 $('btPet').onclick = abrirPets;
+$('btPremios').onclick = abrirPremios;
 $('btSom').onclick = alternarSom;
 atualizarBotaoSom();
 $('chatFechar').onclick = fecharChat;
@@ -639,6 +646,7 @@ function laco(agora) {
     desenhar(agora);
     atualizarHUD();
     atualizarMapa(agora);
+    atualizarPremiosHud(agora);
   }
   requestAnimationFrame(laco);
 }

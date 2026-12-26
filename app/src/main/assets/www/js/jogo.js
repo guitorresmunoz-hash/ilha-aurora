@@ -34,6 +34,7 @@ function novoPersonagem(nome, classe) {
   const p = {
     nome, classe, ouro: 20, ilha: 0, ilhasLib: 1,
     hab: {}, inv: [], equip: {}, hp: 0, x: 0, y: 0, atr: {}, pontos: 3, missoes: {}, abismo: 0, pets: {}, petAtivo: null,
+    stats: Object.assign({}, STATS_BASE), conq: {}, diario: null, tut: 0,
   };
   for (const h in HABILIDADES) p.hab[h] = { nv: 1, xp: 0 };
   for (const a in ATRIBUTOS) p.atr[a] = 0;
@@ -56,6 +57,9 @@ function migrarSave(p) {
   if (!p.missoes) p.missoes = {};
   if (p.abismo == null) p.abismo = 0;
   if (!p.pets) { p.pets = {}; p.petAtivo = null; }
+  p.stats = Object.assign({}, STATS_BASE, p.stats);
+  if (!p.conq) p.conq = {};
+  if (p.tut == null) p.tut = TUT_FIM; // quem já jogava não precisa do tutorial
   return p;
 }
 
@@ -284,6 +288,7 @@ function aplicarDano(m, d, quem) {
 }
 function matarMob(m) {
   m.morto = true; m.volta = m.chefe ? 180 : 25;
+  if (m.chefe) cancelarGolpes(m.uid);
   tocarSom('morteMob');
   efeitoMorte(m);
   if (P.alvo && P.alvo.m === m) P.alvo = null;
@@ -497,6 +502,7 @@ function atualizar(dt) {
   P.hp = Math.min(ATR.vidaMax, P.hp + ATR.regen * (P.semDano > 6 ? 4 : 1) * dt);
 
   atualizarAuto(dt);
+  andarDirecional(dt);
   // ----- jogador: alvo -----
   const a = P.alvo;
   if (a && a.m) {
@@ -507,7 +513,7 @@ function atualizar(dt) {
       if (d <= alc) {
         P.caminho = [];
         if (P.cdAtq <= 0) { P.cdAtq = ATR.intervalo; atacar(m); P.animAtq = 0.2; }
-      } else {
+      } else if (!direcional.ativo && direcional.pausa <= 0) {
         P.repath = (P.repath || 0) - dt;
         if (P.repath <= 0 || !P.caminho.length) { P.repath = 0.4; if (!irAoLado(Math.floor(m.x), Math.floor(m.y))) irPara(Math.floor(m.x), Math.floor(m.y)); }
       }
@@ -546,7 +552,7 @@ function atualizar(dt) {
     else { P.x += (dx / d) * passo; P.y += (dy / d) * passo; }
     const sdx = (dx - dy); if (Math.abs(sdx) > 0.01) P.dir = sdx > 0 ? 1 : -1;
     P.anda = (P.anda || 0) + dt * 10;
-  } else P.anda = 0;
+  } else P.anda = P.andaDir ? (P.anda || 0) + dt * 10 : 0;
 
   // ----- monstros -----
   if (rede.modo === 'cliente') for (const m of ilha.mobs) animarMobRede(m, dt);
@@ -555,8 +561,10 @@ function atualizar(dt) {
     for (const m of ilha.mobs) atualizarMob(m, dt, alvos);
   }
   ilha.mobs = ilha.mobs.filter((m) => !m.remover);
+  atualizarGolpes(dt);
 
   atualizarPet(dt);
+  atualizarTutorial();
 
   // ----- recursos que voltam -----
   for (const o of ilha.recursos) if (o.cargas <= 0 && o.volta < 1e8) {
@@ -631,12 +639,12 @@ function atualizarMob(m, dt, alvos) {
   if (m.morto) {
     if (m.spawn.evento) { m.remover = true; return; }
     m.volta -= dt;
-    if (m.volta <= 0) { m.morto = false; m.hp = m.hpMax; m.x = m.spawn.x; m.y = m.spawn.y; m.estado = 'parado'; }
+    if (m.volta <= 0) { m.morto = false; m.hp = m.hpMax; m.x = m.spawn.x; m.y = m.spawn.y; m.estado = 'parado'; m.cdGolpe = null; m.golpeT = 0; }
     return;
   }
   m.flash = Math.max(0, m.flash - dt);
   if (m.congelado > 0) m.congelado -= dt;
-  if (m.atordoado > 0) { m.atordoado -= dt; return; } // atordoado ou congelado: não age
+  if (m.atordoado > 0) { m.atordoado -= dt; if (m.golpeT > 0) { cancelarGolpes(m.uid); texto(m.x, m.y, 'Interrompido!', '#7ee6f2', 1.1); } return; } // atordoado ou congelado: não age
   m.fase += dt * 6;
   m.cdAtq = Math.max(0, m.cdAtq - dt);
   if (m.lento > 0) m.lento -= dt;
@@ -649,13 +657,15 @@ function atualizarMob(m, dt, alvos) {
     else if (m.estado === 'parado') { m.espera -= dt; if (m.espera <= 0) { m.estado = 'andando'; m.destino = { x: m.spawn.x + rnd(-2.5, 2.5), y: m.spawn.y + rnd(-2.5, 2.5) }; } }
     else if (moverMob(m, m.destino.x, m.destino.y, vel * 0.4, dt)) { m.estado = 'parado'; m.espera = rnd(2, 5); }
   } else if (m.estado === 'caçando') {
-    if (dS > (m.chefe ? 7 : 9) || !j) { m.estado = 'voltando'; return; }
+    if (dS > (m.chefe ? 12 : 9) || !j) { m.estado = 'voltando'; return; }
     m.alvoId = j.id;
+    if (m.chefe && golpeDoChefe(m, dt, j, dP)) return;
     if (dP > 0.9) moverMob(m, j.x, j.y, vel, dt);
     if (dP < 1.2 && m.cdAtq <= 0) {
       m.cdAtq = m.chefe ? 2.0 : 1.6; m.animAtq = 0.2;
-      if (j.local) levarDano(m.d.dano);
-      else redeEnviar({ t: 'acerto', para: j.id, d: m.d.dano });
+      const dano = m.d.dano * (GOLPES_CHEFE[m.mid] ? 0.55 : 1); // a força dos chefes está nos golpes avisados
+      if (j.local) levarDano(dano);
+      else redeEnviar({ t: 'acerto', para: j.id, d: dano });
     }
   } else if (m.estado === 'voltando') {
     m.hp = Math.min(m.hpMax, m.hp + m.hpMax * 0.2 * dt);
@@ -683,9 +693,14 @@ function texto(x, y, txt, cor, esc) {
 // ---------------------------------------------------------------------
 function telaParaMundo(sx, sy) { return { x: (sx - W / 2) / Z + cam.x, y: (sy - H / 2) / Z + cam.y }; }
 let toqueIni = null;
-cv.addEventListener('pointerdown', (e) => { toqueIni = { x: e.clientX, y: e.clientY }; });
+cv.addEventListener('pointerdown', (e) => { toqueIni = { id: e.pointerId, x: e.clientX, y: e.clientY }; iniciarDirecional(e); });
+cv.addEventListener('pointermove', (e) => moverDirecional(e));
+cv.addEventListener('pointercancel', (e) => { if (e.pointerId === direcional.id) soltarDirecional(); toqueIni = null; });
+window.addEventListener('blur', () => soltarDirecional());
 cv.addEventListener('pointerup', (e) => {
-  if (!toqueIni || !rodando) return;
+  const usouDir = e.pointerId === direcional.id && direcional.ativo;
+  if (e.pointerId === direcional.id) soltarDirecional();
+  if (usouDir || !toqueIni || toqueIni.id !== e.pointerId || !rodando) return;
   if (Math.hypot(e.clientX - toqueIni.x, e.clientY - toqueIni.y) > 14) return;
   toqueIni = null;
   tocar(e.clientX, e.clientY);

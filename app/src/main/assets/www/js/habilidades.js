@@ -153,6 +153,7 @@ function usarHab(i) {
       avisarEfeito('gelo', alvo.x, alvo.y, 1.8);
       break;
   }
+  registrarFeito('habilidade', h.id);
   if (!P.cds) P.cds = {};
   P.cds[h.id] = h.cd * ATR.cdHab;
   if (i === 0) P.cdHab = P.cds[h.id];

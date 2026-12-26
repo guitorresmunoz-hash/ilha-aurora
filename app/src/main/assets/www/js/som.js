@@ -72,6 +72,8 @@ const SONS = {
   forja: () => { [0, 0.22, 0.44].forEach((q) => { tom(1100, 0.15, 'square', 0.06, q); ruidoCurto(0.05, 0.3, 3000, q); }); },
   fogo: () => { ruidoCurto(0.25, 0.2, 500); },
   botao: () => { tom(660, 0.05, 'triangle', 0.06); },
+  aviso: () => { tom(520, 0.14, 'square', 0.07); tom(520, 0.14, 'square', 0.07, 0.2); },
+  estouro: () => { ruidoCurto(0.35, 0.45, 300); tom(90, 0.35, 'sawtooth', 0.14, 0, null, 0.5); },
   evento: () => { [440, 554, 659, 880].forEach((f, i) => tom(f, 0.6, 'sine', 0.1, i * 0.12)); },
   queda: () => { [392, 330, 262].forEach((f, i) => tom(f, 0.35, 'triangle', 0.14, i * 0.15)); },
   portal: () => { tom(200, 0.8, 'sine', 0.14, 0, null, 4); tom(300, 0.8, 'triangle', 0.06, 0.1, null, 3); },

@@ -116,6 +116,8 @@ function marcadorNpc(idx) {
 }
 
 function textoObjetivo(o) {
+  if (o.tipo === 'matar' && !o.mid) return 'Derrotar monstros';
+  if (o.tipo === 'chefe') return 'Derrotar um chefe';
   if (o.tipo === 'matar') return `Derrotar ${MONSTROS[o.mid].nome}`;
   if (o.tipo === 'coletar') return `Coletar ${MATERIAIS[o.item].nome}`;
   if (o.tipo === 'entregar') return `Entregar ${MATERIAIS[o.item].ic} ${MATERIAIS[o.item].nome}`;
@@ -135,6 +137,7 @@ function textoRecompensa(r) {
 
 // chamado pelo jogo quando algo acontece (tipo do objetivo e o id do monstro/item)
 function progressoMissao(tipo, id, qtd) {
+  registrarFeito(tipo, id, qtd);
   if (!P || !P.missoes) return;
   for (const k in P.missoes) {
     const idx = +k, e = P.missoes[k];
