@@ -112,6 +112,13 @@ const CONQUISTAS = [
   { id: 'nv10', ic: '⭐', nome: 'Aventureiro', desc: 'Chegue ao nível 10 de Combate', meta: 10, v: () => P.hab.combate.nv, rec: { ouro: 200, mats: { pocao: 5 } } },
   { id: 'nv20', ic: '⭐', nome: 'Veterano', desc: 'Chegue ao nível 20 de Combate', meta: 20, v: () => P.hab.combate.nv, rec: { ouro: 600, mats: { cristal: 2 } } },
   { id: 'nv30', ic: '⭐', nome: 'Herói', desc: 'Chegue ao nível 30 de Combate', meta: 30, v: () => P.hab.combate.nv, rec: { ouro: 1500, mats: { cristal: 3 }, pontos: 1 } },
+  { id: 'nv50', ic: '⭐', nome: 'Campeão', desc: 'Chegue ao nível 50 de Combate', meta: 50, v: () => P.hab.combate.nv, rec: { ouro: 5000, mats: { cristal: 5 }, pontos: 2 } },
+  { id: 'nv100', ic: '🌟', nome: 'Centurião', desc: 'Chegue ao nível 100 de Combate', meta: 100, v: () => P.hab.combate.nv, rec: { ouro: 20000, mats: { cristal: 10 }, pontos: 5 } },
+  { id: 'nv150', ic: '🌟', nome: 'Mito vivo', desc: 'Chegue ao nível 150 de Combate', meta: 150, v: () => P.hab.combate.nv, rec: { ouro: 50000, mats: { cristal: 15 }, pontos: 8 } },
+  { id: 'nv200', ic: '👑', nome: 'Além da aurora', desc: 'Chegue ao nível 200 de Combate', meta: 200, v: () => P.hab.combate.nv, rec: { ouro: 120000, mats: { cristal: 25 }, pontos: 15 } },
+  { id: 'ilh7', ic: '🧭', nome: 'Navegador', desc: 'Libere 7 ilhas', meta: 7, v: () => P.ilhasLib, rec: { ouro: 8000, mats: { cristal: 5 }, pontos: 2 } },
+  { id: 'ilh14', ic: '🧭', nome: 'Dono dos mares', desc: 'Libere todas as 14 ilhas', meta: 14, v: () => P.ilhasLib, rec: { ouro: 60000, mats: { cristal: 15 }, pontos: 8 } },
+  { id: 'prim', ic: '🌅', nome: 'A primeira luz', desc: 'Complete as missões da Coroa da Aurora', meta: 7, v: () => (P.missoes[13] ? P.missoes[13].i : 0), rec: { ouro: 150000, mats: { cristal: 30 }, pontos: 15 } },
   { id: 'tot', ic: '📚', nome: 'Faz de tudo', desc: 'Some 100 níveis nas habilidades', meta: 100, v: nivelTotal, rec: { ouro: 1000, mats: { cristal: 2 }, pontos: 2 } },
   { id: 'col1', ic: '⛏️', nome: 'Mãos calejadas', desc: 'Colete 100 recursos', meta: 100, v: () => P.stats.coletas, rec: { ouro: 150, mats: { essencia: 4 } } },
   { id: 'col2', ic: '⛏️', nome: 'Mestre coletor', desc: 'Colete 1.000 recursos', meta: 1000, v: () => P.stats.coletas, rec: { ouro: 1000, mats: { cristal: 3 }, pontos: 1 } },
@@ -213,8 +220,8 @@ const limparNome = (n) => String(n == null ? '' : n).replace(/[<>&"'`]/g, '').sl
 function limparItem(i) {
   if (!i || !temChave(NOME_BASE, i.tipo) || !TIER_MAT[i.tier] || !RARIDADES[i.raridade]) return null;
   const n = (v, a, b) => Math.max(a, Math.min(b, Number.isFinite(+v) ? +v : a));
-  const it = { id: ++proxIdItem, tipo: i.tipo, tier: +i.tier, raridade: +i.raridade, ilvl: Math.round(n(i.ilvl, 1, 60)), afixos: [] };
-  for (const a of Array.isArray(i.afixos) ? i.afixos.slice(0, 8) : []) if (a && temChave(AFIXOS, a.k)) it.afixos.push({ k: a.k, t: Math.round(n(a.t, 0, 5)), v: n(a.v, 0, 500) });
+  const it = { id: ++proxIdItem, tipo: i.tipo, tier: +i.tier, raridade: +i.raridade, ilvl: Math.round(n(i.ilvl, 1, NV_MAX)), afixos: [] };
+  for (const a of Array.isArray(i.afixos) ? i.afixos.slice(0, 8) : []) if (a && temChave(AFIXOS, a.k)) it.afixos.push({ k: a.k, t: Math.round(n(a.t, 0, 5)), v: n(a.v, 0, 5000) });
   if (i.conjunto) { const slot = baseItem(it.tipo, it.tier).slot; it.conjunto = true; it.nomeProprio = CONJUNTO.pecas[slot].nome; }
   return it;
 }
@@ -234,17 +241,18 @@ function limparSave(s) {
   p.ouro = int(s.ouro, 0, 1e12); p.ilhasLib = int(s.ilhasLib, 1, ILHAS.length); p.abismo = int(s.abismo, 0, 9999); p.pontos = int(s.pontos, 0, 9999);
   p.ilha = int(s.ilha, 0, 9999); if (p.ilha >= p.ilhasLib && !(ehAbismo(p.ilha) && andarDe(p.ilha) <= p.abismo)) p.ilha = 0;
   p.x = +s.x || 0; p.y = +s.y || 0; p.hp = Math.max(0, +s.hp || 0); p.relogio = +s.relogio || 60;
-  for (const h in HABILIDADES) if (s.hab[h]) p.hab[h] = { nv: int(s.hab[h].nv, 1, 99), xp: int(s.hab[h].xp, 0, 1e9) };
+  for (const h in HABILIDADES) if (s.hab[h]) p.hab[h] = { nv: int(s.hab[h].nv, 1, NV_MAX), xp: int(s.hab[h].xp, 0, 1e9) };
   for (const a in ATRIBUTOS) p.atr[a] = int(s.atr && s.atr[a], 0, 9999);
   p.bauEsp = int(Math.round(int(s.bauEsp, BAU_INICIAL, BAU_MAX) / 10) * 10, BAU_INICIAL, BAU_MAX); p.bau = limparMochila(s.bau, p.bauEsp);
   p.passivas = limparPassivas(s.passivas, p.classe, p.hab.combate.nv);
+  p.maestria = limparMaestria(s.maestria, p.hab.combate.nv - 1 - Object.keys(p.passivas).length);
   p.inv = limparMochila(s.inv, MAX_INV); p.equip = {};
   for (const slot of SLOTS) { const it = s.equip && limparItem(s.equip[slot]); if (it && baseItem(it.tipo, it.tier).slot === slot) p.equip[slot] = it; }
   for (const k in s.missoes || {}) if (NPCS[k] && s.missoes[k]) { // caçadas repetíveis são sorteadas de novo
     const e = s.missoes[k], i = int(e.i, 0, NPCS[k].missoes.length);
     p.missoes[k] = { i, prog: int(e.prog, 0, 1e6), aceita: !!e.aceita && i < NPCS[k].missoes.length };
   }
-  for (const id in s.pets || {}) if (temChave(PETS, id) && s.pets[id]) p.pets[id] = { nv: int(s.pets[id].nv, 1, 99), xp: int(s.pets[id].xp, 0, 1e9) };
+  for (const id in s.pets || {}) if (temChave(PETS, id) && s.pets[id]) p.pets[id] = { nv: int(s.pets[id].nv, 1, NV_MAX), xp: int(s.pets[id].xp, 0, 1e9) };
   p.petAtivo = temChave(p.pets, s.petAtivo) ? s.petAtivo : null;
   for (const k in STATS_BASE) p.stats[k] = int(s.stats && s.stats[k], 0, 1e9);
   for (const c of CONQUISTAS) if (s.conq && s.conq[c.id]) p.conq[c.id] = 1;

@@ -39,10 +39,12 @@ function gerarIlha(idx) {
   const c = N / 2;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const d = Math.hypot(i + 0.5 - c, j + 0.5 - c) / (N / 2);
-    const v = d + (n1(i, j) - 0.5) * 0.5;
+    const v = d + (n1(i, j) - 0.5) * (def.recorte || 0.5);
     terreno[j * N + i] = v < 0.70 ? GRAMA : v < 0.80 ? AREIA : AGUA;
     if (i < 1 || j < 1 || i >= N - 1 || j >= N - 1) terreno[j * N + i] = AGUA;
   }
+  // lagos no meio da ilha
+  if (def.lagos) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const d = Math.hypot(i + 0.5 - c, j + 0.5 - c) / (N / 2); if (d > 0.14 && d < 0.62 && n2(i, j) < def.lagos) terreno[j * N + i] = AGUA; }
   // mantém só a parte de terra ligada ao centro
   const ligado = inundar(N, (i, j) => terreno[j * N + i] !== AGUA, Math.floor(c), Math.floor(c));
   for (let k = 0; k < N * N; k++) if (!ligado[k]) terreno[k] = AGUA;
@@ -122,7 +124,7 @@ function gerarIlha(idx) {
     if (!terra(i, j) || bloqueio[j * N + i] || ilha.trilha[j * N + i] || distDoca(i, j) < 6 || naCidade(i, j) || Math.hypot(i - chefe.x, j - chefe.y) < 3) continue;
     const t = terreno[j * N + i];
     let rid = null;
-    if (t === GRAMA && n2(i, j) > 0.6 && r() < 0.42) rid = R.arvore;
+    if (t === GRAMA && n2(i, j) > (def.mata || 0.6) && r() < 0.42) rid = R.arvore;
     else if (r() < (t === AREIA ? 0.012 : 0.022)) rid = R.rocha;
     if (rid) addRecurso(ilha, rid, i, j);
   }
@@ -324,7 +326,7 @@ function prerenderChao(ilha) {
   // cor de cada pixel de textura: terra e água rasa em tabelas separadas
   const terra = new Uint32Array(T * T), agua = new Uint32Array(T * T);
   const tipo = (i, j) => (i < 0 || j < 0 || i >= N || j >= N ? AGUA : ilha.trilha && ilha.trilha[j * N + i] ? 9 : ilha.estrada[j * N + i] ? 7 : ilha.terreno[j * N + i]);
-  const terraBatida = lava ? [70, 50, 62] : ab ? [58, 46, 96] : ilha.idx === 1 ? [112, 100, 112] : [158, 98, 58];
+  const terraBatida = cor.terra ? cor.terra : lava ? [70, 50, 62] : ab ? [58, 46, 96] : ilha.idx === 1 ? [112, 100, 112] : [158, 98, 58];
   const relva = new Uint8Array(T * T); // onde nascem as folhas de grama
   const rasa = lava ? [255, 176, 60] : ab ? [150, 100, 255] : mix(cor.agua, [120, 245, 235], 0.62);
   for (let v = 0; v < T; v++) for (let u = 0; u < T; u++) {

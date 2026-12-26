@@ -38,7 +38,8 @@ function sortearAfixos(item, cristal) {
     const [a, b] = AFIXOS[k].v[t];
     // Sorte: valores puxam para o máximo do tier
     const q = Math.pow(Math.random(), 1 / (1 + A.sor * 0.03));
-    const v = AFIXOS[k].dec ? Math.round((a + (b - a) * q) * 10) / 10 : Math.min(b, a + Math.floor((b - a + 1) * q));
+    const e = escalaAfixo(k, item.ilvl);
+    const v = AFIXOS[k].dec ? Math.round((a + (b - a) * q) * e * 10) / 10 : Math.round(Math.min(b, a + Math.floor((b - a + 1) * q)) * e);
     lista.push({ k, t: 5 - t, v }); // t guardado como T1..T5
   }
   item.afixos = lista;
@@ -46,8 +47,8 @@ function sortearAfixos(item, cristal) {
 
 function novoItem(tipo, tier, raridade, ilvl, sorte) {
   const b = baseItem(tipo, tier);
-  const item = { id: ++proxIdItem, tipo, tier, raridade, ilvl: ilvl || tier * 10 - 9, afixos: [] };
-  item.ilvl = Math.max(1, Math.min(45, item.ilvl));
+  const item = { id: ++proxIdItem, tipo, tier, raridade, ilvl: ilvl || NV_TIER[tier], afixos: [] };
+  item.ilvl = Math.max(1, Math.min(NV_MAX, item.ilvl));
   sortearAfixos(item, sorte);
   return item;
 }
@@ -65,16 +66,17 @@ function itemAleatorio(tier, classe, raridadeMin) {
   const tipos = ['elmo', 'peito', 'luvas', 'botas', 'anel', 'amuleto', CLASSES[classe].arma, CLASSES[classe].arma];
   const tipo = escolher(tipos);
   let rar = Math.max(raridadeMin || 0, sortearRaridade(0));
-  const ilvl = tier * 10 - 9 + rndInt(0, 9);
+  const ilvl = NV_TIER[tier] + rndInt(0, 9);
   return novoItem(tipo, tier, rar, ilvl);
 }
 
 function itemConjunto(slot, tier, classe) {
   const tipo = slot === 'arma' ? CLASSES[classe].arma : slot;
   const p = CONJUNTO.pecas[slot];
-  const item = { id: ++proxIdItem, tipo, tier, raridade: 4, ilvl: tier * 10, conjunto: true, nomeProprio: p.nome, afixos: [] };
-  const mult = [0, 1, 1.8, 2.8, 3.8][tier];
+  const item = { id: ++proxIdItem, tipo, tier, raridade: 4, ilvl: NV_TIER[tier] + 9, conjunto: true, nomeProprio: p.nome, afixos: [] };
+  const base = [0, 1, 1.8, 2.8, 3.8][Math.min(4, tier)] + Math.max(0, tier - 4) * 0.08;
   for (const k in p.afixos) {
+    const mult = base * escalaAfixo(k, item.ilvl);
     const v = AFIXOS[k].dec ? Math.round(p.afixos[k] * mult * 10) / 10 : Math.round(p.afixos[k] * mult);
     item.afixos.push({ k, t: 0, v });
   }
@@ -114,7 +116,8 @@ function htmlItem(item, comparar) {
 // Chance de criar com cada raridade, conforme o nível de Forja
 function chancesCriar(nvForja, destreza) {
   const bonus = nvForja * 0.006 + (destreza || 0) * 0.004;
-  return { incomum: 0.28 + bonus * 1.5, raro: 0.06 + bonus, epico: 0.01 + bonus * 0.4 };
+  const epico = Math.min(0.4, 0.01 + bonus * 0.4), raro = Math.min(1 - epico, 0.06 + bonus), incomum = Math.min(1 - epico - raro, 0.28 + bonus * 1.5);
+  return { incomum, raro, epico };
 }
 
 const CUSTO_REFORJA = [
@@ -123,6 +126,11 @@ const CUSTO_REFORJA = [
   { essencia: 8,  ouro: 150 },
   { essencia: 14, ouro: 350 },
 ];
+// nos tiers altos a reforja custa mais ouro
+function custoReforja(item) {
+  const c = CUSTO_REFORJA[Math.min(3, item.raridade)];
+  return { essencia: c.essencia, ouro: c.ouro * Math.max(1, (item.tier - 3) * 2) };
+}
 const CHANCE_SUBIR = [0.30, 0.18, 0.08, 0];
 
 function chanceSubir(item, nvForja, usarCristal) {
@@ -138,7 +146,7 @@ function reforjar(item, nvForja, usarCristal) {
   const subiu = Math.random() < chanceSubir(item, nvForja, usarCristal);
   if (subiu) item.raridade++;
   // a forja também pode subir um pouco o nível do item (até o limite do tier)
-  item.ilvl = Math.min(item.tier * 10 + 5, item.ilvl + rndInt(0, 2));
+  item.ilvl = Math.min(NV_TIER[item.tier] + 14, item.ilvl + rndInt(0, 2));
   sortearAfixos(item, usarCristal);
   return subiu;
 }

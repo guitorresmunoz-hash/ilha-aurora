@@ -98,6 +98,18 @@ const NOME_TIER = { 1: 'de Cobre', 2: 'de Ferro', 3: 'de Obsidiana', 4: 'de Sola
 const NOME_BASE = { espada: 'Espada', cajado: 'Cajado', arco: 'Arco', maca: 'Maça', elmo: 'Elmo', peito: 'Peitoral', luvas: 'Luvas', botas: 'Botas', anel: 'Anel', amuleto: 'Amuleto' };
 const NOME_TIER_MADEIRA = { 1: 'de Carvalho', 2: 'Sombrio', 3: 'de Brasa', 4: 'Dourado' };
 
+// Nível de Combate mínimo de cada tier (os tiers 5 em diante vêm de ilhas_altas.js)
+const NV_TIER = { 1: 1, 2: 11, 3: 21, 4: 31 };
+const NV_MAX = 250; // nível máximo de todas as habilidades
+function tierDoNivel(nv) { let r = 1; for (const t in NV_TIER) if (nv >= NV_TIER[t]) r = +t; return r; }
+// Curva de poder das armas; até o tier 4 bate com a tabela de baseItem
+const curvaArma = (nv) => { const x = (nv - 1) / 10; return 3 * x * x + 7 * x + 6; };
+// Acima do nível 45, os bônus de valor fixo crescem com o nível do item, senão perderiam o sentido
+const escalaAlta = (nv) => (nv <= 45 ? 1 : curvaArma(nv) / curvaArma(45));
+const escalaDefesa = (nv) => (nv <= 45 ? 1 : nv / 45);
+const CURA_ALTA = (nv) => 330 * escalaAlta(nv + 8) * Math.pow((nv + 8) / 52, 0.4); // vida que a comida da ilha recupera
+const escalaAfixo = (k, ilvl) => (k === 'defesa' ? escalaDefesa(ilvl) : k === 'vida' || k === 'dano' || k === 'regen' ? escalaAlta(ilvl) : 1);
+
 // Receita e atributo base de cada peça, por tier
 function baseItem(tipo, tier) {
   const m = TIER_MAT[tier];
@@ -116,15 +128,16 @@ function baseItem(tipo, tier) {
     anel:    { [m.metal]: 2, [m.c]: 3 },
     amuleto: { [m.b]: 2, [m.c]: 3 },
   };
-  const base = {};
-  if (slot === 'arma') base.dano = [0, 6, 16, 32, 54][tier] * (tipo === 'cajado' ? 1.25 : tipo === 'arco' ? 0.9 : tipo === 'maca' ? 1.05 : 1);
-  if (tipo === 'elmo') base.defesa = [0, 3, 8, 16, 26][tier];
-  if (tipo === 'peito') base.defesa = [0, 6, 15, 30, 48][tier];
-  if (tipo === 'luvas') base.defesa = [0, 2, 5, 10, 16][tier];
-  if (tipo === 'botas') base.defesa = [0, 2, 5, 10, 16][tier];
-  if (tipo === 'anel') base.vida = [0, 8, 20, 40, 65][tier];
-  if (tipo === 'amuleto') base.vida = [0, 12, 28, 55, 90][tier];
-  return { tipo, slot, tier, nome, receita: receitas[tipo], base, nivelReq: (tier - 1) * 10 + 1 };
+  const nv = NV_TIER[tier], alto = tier > 4, base = {};
+  const porTier = (l, f) => (alto ? Math.round(l[4] * f) : l[tier]), fV = curvaArma(nv) / curvaArma(31), fD = nv / 31;
+  if (slot === 'arma') base.dano = porTier([0, 6, 16, 32, 54], fV) * (tipo === 'cajado' ? 1.25 : tipo === 'arco' ? 0.9 : tipo === 'maca' ? 1.05 : 1);
+  if (tipo === 'elmo') base.defesa = porTier([0, 3, 8, 16, 26], fD);
+  if (tipo === 'peito') base.defesa = porTier([0, 6, 15, 30, 48], fD);
+  if (tipo === 'luvas') base.defesa = porTier([0, 2, 5, 10, 16], fD);
+  if (tipo === 'botas') base.defesa = porTier([0, 2, 5, 10, 16], fD);
+  if (tipo === 'anel') base.vida = porTier([0, 8, 20, 40, 65], fV);
+  if (tipo === 'amuleto') base.vida = porTier([0, 12, 28, 55, 90], fV);
+  return { tipo, slot, tier, nome, receita: receitas[tipo], base, nivelReq: nv };
 }
 
 // ---------------------------------------------------------------------

@@ -269,7 +269,9 @@ function chanceQueimar(rec) { return Math.max(0.03, 0.3 - (P.hab.cozinha.nv - re
 function abrirCozinha() {
   abrirPainel('🔥 Fogueira', [['coz', 'Cozinhar']], 'coz', (corpo) => {
     corpo.appendChild(el('div', `Cozinha nível ${P.hab.cozinha.nv}. Quanto maior o nível, menor a chance de queimar.`, 'peq'));
-    for (const rec of COZINHA) {
+    // só o que você tem na mochila e as receitas perto do seu nível, da mais nova para a mais antiga
+    const abertas = COZINHA.filter((r) => r.nv <= P.hab.cozinha.nv).length;
+    for (const rec of COZINHA.filter((r, i) => qtdMat(r.cru) || Math.abs(i - abertas + 0.5) < 3).reverse()) {
       const cru = MATERIAIS[rec.cru], pr = MATERIAIS[rec.pronto], tem = qtdMat(rec.cru), pode = P.hab.cozinha.nv >= rec.nv;
       const l = el('div', `<div class="ic">${pr.ic}</div><div class="info"><b>${pr.nome}</b> <span class="peq">Nv ${rec.nv}</span>
         <div style="font-size:13px">${cru.ic} ${cru.nome}: <span class="${tem ? 'ok' : 'falta'}">${tem}</span> · ${pr.desc}</div>
@@ -304,8 +306,13 @@ function renderForja(corpo, pa) {
   if (pa.aba === 'criar') {
     const ch = chancesCriar(nvForjaAtual(), P.atr.destreza);
     corpo.appendChild(el('div', `Forja nível ${nvF} · Destreza ${P.atr.destreza} (forja ${Math.round((ATR.forjaVel - 1) * 100)}% mais rápida). Chance ao criar: <span style="color:#60a5fa">Incomum ${(ch.incomum * 100).toFixed(0)}%</span> · <span style="color:#facc15">Raro ${(ch.raro * 100).toFixed(1)}%</span> · <span style="color:#c084fc">Épico ${(ch.epico * 100).toFixed(1)}%</span>`, 'peq'));
+    // um tier por vez; começa no melhor que dá para equipar
     const tiers = Object.keys(TIER_MAT).map(Number).filter((t) => t <= P.ilhasLib);
-    for (const t of tiers) {
+    if (!pa.tierF) pa.tierF = Math.min(P.ilhasLib, tierDoNivel(P.hab.combate.nv));
+    const bt = el('div', '', 'botoes'); bt.style.flexWrap = 'wrap';
+    for (const t of tiers) { const b = botao(`T${t}`, () => { pa.tierF = t; redesenharPainel(); }, t !== pa.tierF); b.style.cssText = 'flex:0 0 auto;padding:8px 12px'; bt.appendChild(b); }
+    if (tiers.length > 1) corpo.appendChild(bt);
+    for (const t of [pa.tierF]) {
       corpo.appendChild(el('h3', `Tier ${t} ${NOME_TIER[t]}`, ''));
       const tipos = [CLASSES[P.classe].arma, 'elmo', 'peito', 'luvas', 'botas', 'anel', 'amuleto'];
       for (const tipo of tipos) {
@@ -342,7 +349,7 @@ function criar(tipo, tier) {
   for (const [m, q] of Object.entries(b.receita)) tirarMat(m, q);
   tocarSom('forja');
   // tempo de forja: a Destreza deixa mais rápido
-  const dur = (1.2 + tier * 0.9) / ATR.forjaVel;
+  const dur = (1.2 + Math.min(tier, 6) * 0.9) / ATR.forjaVel;
   forjando = { nome: b.nome };
   const barra = $('forjaBar');
   barra.style.display = 'block';
@@ -358,7 +365,7 @@ let forjando = null;
 function terminarCriacao(tipo, tier) {
   const ch = chancesCriar(nvForjaAtual(), P.atr.destreza), r = Math.random();
   const rar = r < ch.epico ? 3 : r < ch.epico + ch.raro ? 2 : r < ch.epico + ch.raro + ch.incomum ? 1 : 0;
-  const ilvl = tier * 10 - 9 + Math.min(9, Math.floor(nvForjaAtual() / 3) + rndInt(0, 3));
+  const ilvl = NV_TIER[tier] + Math.min(9, Math.floor(nvForjaAtual() / 3) + rndInt(0, 3));
   const it = novoItem(tipo, tier, rar, ilvl);
   addItem(it);
   ganharXp('forja', 20 * tier * tier + 10);
@@ -370,10 +377,10 @@ function terminarCriacao(tipo, tier) {
 function cartaoReforja(it, pa) {
   const c = el('div', htmlItem(it), 'cartao');
   if (it.raridade >= 3 && it.afixos.length === 0) return c;
-  const custo = CUSTO_REFORJA[Math.min(3, it.raridade)];
+  const custo = custoReforja(it);
   const usar = !!pa.cristal && qtdMat('cristal') > 0;
   const chance = chanceSubir(it, nvForjaAtual(), usar);
-  const info = el('div', `<div style="margin-top:8px">Custo: ${MATERIAIS.essencia.ic} <span class="${qtdMat('essencia') >= custo.essencia ? 'ok' : 'falta'}">${custo.essencia}</span> + <span class="${P.ouro >= custo.ouro ? 'ok' : 'falta'}">${custo.ouro} 🪙</span></div>
+  const info = el('div', `<div style="margin-top:8px">Custo: ${MATERIAIS.essencia.ic} <span class="${qtdMat('essencia') >= custo.essencia ? 'ok' : 'falta'}">${custo.essencia}</span> + <span class="${P.ouro >= custo.ouro ? 'ok' : 'falta'}">${fmt(custo.ouro)} 🪙</span></div>
     <div>${it.raridade < 3 ? `Chance de subir para <b style="color:${RARIDADES[it.raridade + 1].cor}">${RARIDADES[it.raridade + 1].nome}</b>: ${(chance * 100).toFixed(0)}%` : 'Raridade máxima: só sorteia os bônus de novo.'}</div>`);
   c.appendChild(info);
   const lbl = el('label', `<input type="checkbox" ${usar ? 'checked' : ''} ${qtdMat('cristal') ? '' : 'disabled'} style="width:auto;margin-right:6px"> Usar 1 ${MATERIAIS.cristal.ic} Cristal Aurora (dobra a chance e melhora os tiers)`);
@@ -487,6 +494,7 @@ function abrirBarco() {
     if (pa.aba === 'abismo') { linhasAbismo(corpo); return; }
     const cli = rede.modo === 'cliente';
     if (cli) corpo.appendChild(el('div', '🌐 Você está num grupo: só o anfitrião escolhe a ilha, e todos viajam juntos.', 'cartao'));
+    if (P.ilhasLib < ILHAS.length) corpo.appendChild(el('div', `Ilhas abertas: <b>${P.ilhasLib} de ${ILHAS.length}</b>. Vença o chefe da mais nova para abrir a próxima.`, 'cartao'));
     ILHAS.forEach((d, i) => {
       const lib = i < P.ilhasLib, aqui = i === ilha.idx;
       const l = el('div', `<div class="ic">${lib ? '🏝️' : '🔒'}</div><div class="info"><b>${d.nome}</b><div class="peq">Níveis ${d.nivel} · Chefe: ${MONSTROS[d.chefe].nome}${lib ? '' : ' · derrote o chefe da ilha anterior'}</div></div>`, 'lin');

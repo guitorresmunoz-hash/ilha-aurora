@@ -29,6 +29,7 @@ const PETS = {
 };
 const NOME_BONUS_PET = { vida: ['Vida', ''], regen: ['Vida por segundo', ''], danoPct: ['Dano', '%'], defesa: ['Defesa', ''], crit: ['Crítico', '%'], xpPct: ['Experiência', '%'], coleta: ['Velocidade de coleta', '%'] };
 const COMIDA_PET = { peixeAssado: 60, trutaGrelhada: 220, lavaFlambado: 600, douradoReal: 1400 }; // XP ao alimentar
+ILHAS_ALTAS.forEach((a) => { COMIDA_PET[a.peixe.pronto] = Math.round(xpPara(a.nv) * 0.25 / 100) * 100; });
 
 let petEnt = null; // posição e recargas do pet no mundo (não vai para o save)
 
@@ -79,7 +80,7 @@ function xpDoJogadorParaPet(hab, qtd) {
   darXpPet(P.petAtivo, Math.max(1, Math.round(qtd * (hab === 'combate' ? 1 : 0.5) * atrasado)));
 }
 function darXpPet(id, qtd) {
-  const pt = P.pets[id], antes = pt.nv, max = Math.min(99, P.hab.combate.nv);
+  const pt = P.pets[id], antes = pt.nv, max = Math.min(NV_MAX, P.hab.combate.nv);
   pt.xp += qtd;
   while (pt.nv < max && pt.xp >= xpPet(pt.nv)) { pt.xp -= xpPet(pt.nv); pt.nv++; }
   if (pt.nv >= max) pt.xp = Math.min(pt.xp, xpPet(pt.nv)); // espera o jogador subir

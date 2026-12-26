@@ -70,8 +70,37 @@ const NOS = {}; // id: { x, y, af, tipo: 'inicio' | 'p' | 'n' | 'k', nome, cor, 
 const inicioPassiva = (classe) => Object.values(NOS).find((n) => n.classe === classe).id;
 const temPassiva = (id) => !!P.passivas[id] || NOS[id].classe === P.classe;
 const passivasGastas = () => Object.keys(P.passivas).length;
-const pontosPassiva = () => Math.max(0, P.hab.combate.nv - 1 - passivasGastas());
-function somarPassivas(s) { for (const id in P.passivas) { const n = NOS[id]; if (n) for (const k in n.af) s[k] += n.af[k]; } }
+// Maestria: depois do nível 45, os pontos também podem ir para bônus que se repetem.
+// No save: P.maestria = { id: pontos }
+const MAESTRIA_NV = 45, MAESTRIA_MAX = 60;
+const MAESTRIAS = {
+  furia: { nome: 'Fúria', ic: '⚔️', af: { danoPct: 1 } },
+  vigor: { nome: 'Vigor', ic: '❤️', af: { vidaPct: 1 } },
+  guarda: { nome: 'Guarda', ic: '🛡️', af: { defPct: 1 } },
+  fortuna: { nome: 'Fortuna', ic: '🍀', af: { ouroPct: 1, xpPct: 0.5 } },
+};
+const maestriaGasta = () => Object.values(P.maestria).reduce((a, b) => a + b, 0);
+const pontosPassiva = () => Math.max(0, P.hab.combate.nv - 1 - passivasGastas() - maestriaGasta());
+function limparMaestria(o, livres) {
+  const r = {};
+  for (const id in MAESTRIAS) { const q = Math.floor(Math.max(0, Math.min(MAESTRIA_MAX, livres, +(o && o[id]) || 0))); if (q) { r[id] = q; livres -= q; } }
+  return r;
+}
+function renderMaestria(corpo) {
+  const livres = pontosPassiva(), lib = P.hab.combate.nv >= MAESTRIA_NV;
+  corpo.appendChild(el('div', `<b>Maestria</b><div class="peq">${lib ? `Use aqui os pontos que sobrarem da árvore. Até ${MAESTRIA_MAX} em cada uma.` : `Libera no nível ${MAESTRIA_NV} de Combate: bônus que dá para aprender várias vezes.`}</div>`, 'cartao'));
+  if (!lib) return;
+  for (const id in MAESTRIAS) {
+    const d = MAESTRIAS[id], q = P.maestria[id] || 0;
+    const por = (n) => { n = Math.min(n, pontosPassiva(), MAESTRIA_MAX - (P.maestria[id] || 0)); if (n <= 0) return; P.maestria[id] = (P.maestria[id] || 0) + n; tocarSom('nivel'); recalcular(); salvar(); redesenharPainel(); };
+    const l = el('div', `<div class="ic">${d.ic}</div><div class="info"><b>${d.nome}</b> <span class="peq">${q} / ${MAESTRIA_MAX}</span>${textoPassiva(d.af)}</div>`, 'lin');
+    for (const n of [1, 10]) l.appendChild(botao(`+${n}`, () => por(n), n === 10, !livres || q >= MAESTRIA_MAX));
+    corpo.appendChild(l);
+  }
+}
+function somarPassivas(s) { for (const id in P.passivas) { const n = NOS[id]; if (n) for (const k in n.af) s[k] += n.af[k]; }
+  for (const id in P.maestria) if (MAESTRIAS[id]) for (const k in MAESTRIAS[id].af) s[k] += MAESTRIAS[id].af[k] * P.maestria[id];
+}
 // caminho mais curto do que já foi aprendido até o ponto escolhido (sem passar pelo início de outra classe)
 function caminhoPassiva(alvo) {
   if (temPassiva(alvo) || NOS[alvo].tipo === 'inicio') return [];
@@ -103,7 +132,7 @@ function limparPassivas(o, classe, nv) {
 
 const textoPassiva = (af) => Object.keys(af).map((k) => `<div style="color:${af[k] < 0 ? '#ff9a9a' : '#a5d8ff'}">${af[k] > 0 ? '+' : ''}${String(af[k]).replace('.', ',')}${NOME_PASSIVA[k][1]} ${NOME_PASSIVA[k][0]}</div>`).join('');
 function renderPassivas(corpo, pa) {
-  const livres = pontosPassiva(), n = passivasGastas();
+  const livres = pontosPassiva(), n = passivasGastas() + maestriaGasta();
   corpo.appendChild(el('div', `<b>Pontos de passiva: <span style="color:#fde047">${livres}</span></b> <span class="peq">1 por nível de Combate. Arraste para ver a árvore.</span>`, 'peq'));
   const cx = el('div', '', 'arvore'), L = 780, cv2 = document.createElement('canvas'), R = Math.min(2, DPR);
   cv2.width = cv2.height = L * R; cv2.style.width = cv2.style.height = L + 'px';
@@ -130,12 +159,13 @@ function renderPassivas(corpo, pa) {
     c.appendChild(bs);
   }
   corpo.appendChild(c);
+  renderMaestria(corpo);
   if (n) {
     const custo = 100 + n * 20, bs = el('div', '', 'botoes');
     bs.appendChild(botao(`Refazer a árvore (${fmt(custo)} 🪙)`, () => {
       if (P.ouro < custo) { log('Ouro insuficiente.', '#f87171'); return; }
       if (!confirm(`Devolver os ${n} pontos por ${custo} de ouro?`)) return;
-      P.ouro -= custo; P.passivas = {}; recalcular(); salvar(); redesenharPainel();
+      P.ouro -= custo; P.passivas = {}; P.maestria = {}; recalcular(); salvar(); redesenharPainel();
     }, true));
     corpo.appendChild(bs);
   }

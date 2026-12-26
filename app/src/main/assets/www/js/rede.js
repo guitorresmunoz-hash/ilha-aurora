@@ -129,7 +129,7 @@ function receber(bruto) {
       const r = rede.jogadores[de];
       if (!r || r.i !== ilha.idx) break;
       const m = ilha.mobs.find((q) => q.uid === o.u);
-      if (m && !m.morto) aplicarDano(m, Math.max(0, Math.min(100000, +o.d || 0)), de);
+      if (m && !m.morto) aplicarDano(m, Math.max(0, Math.min(1e7, +o.d || 0)), de);
       break;
     }
     case 'morte': {

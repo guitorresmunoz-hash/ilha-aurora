@@ -20,9 +20,11 @@ const andarDe = (idx) => idx - ABISMO_BASE + 1;
 const idxAndar = (n) => ABISMO_BASE + n - 1;
 function defIlha(idx) { return ehAbismo(idx) ? defAndar(andarDe(idx)) : ILHAS[idx]; }
 
+const tierAndar = (nv) => (nv < 40 ? 3 : Math.max(4, tierDoNivel(nv)));
 // monstro de base levado ao nível do andar
 function escalarMonstro(mid, nv, chefe) {
-  const b = MONSTROS[mid], f = nv / b.nv, ex = Math.pow(1.035, nv - 32);
+  // cada andar fica 3,5% mais forte; depois do nível 52, 1,2%, para acompanhar as ilhas altas
+  const b = MONSTROS[mid], f = nv / b.nv, ex = Math.pow(1.035, Math.min(nv, 52) - 32) * Math.pow(1.012, Math.max(0, nv - 52));
   const d = Object.assign({}, b, {
     nv: Math.round(nv),
     vida: Math.round(b.vida * Math.pow(f, 1.6) * ex),
@@ -30,7 +32,7 @@ function escalarMonstro(mid, nv, chefe) {
     def: Math.round(b.def * f + (nv - 32) * 0.6),
     xp: Math.round(b.xp * Math.pow(f, 1.5)),
     ouro: [Math.round(b.ouro[0] * f), Math.round(b.ouro[1] * f)],
-    tier: nv >= 40 ? 4 : 3, // a partir do andar 8 cai equipamento de Solarita
+    tier: tierAndar(nv), // a partir do andar 8 cai equipamento de Solarita
   });
   if (chefe) d.nome = `Eco: ${b.nome}`;
   return d;
@@ -54,7 +56,7 @@ function defAndar(n) {
     drop: MONSTROS[chefe].drop, escala: MONSTROS[chefe].escala,
   });
   const def = {
-    nome: `Abismo da Aurora · Andar ${n}`, nivel: `${32 + n}`, tier: n >= 8 ? 4 : 3, semente: 7000 + n * 13, abismo: n,
+    nome: `Abismo da Aurora · Andar ${n}`, nivel: `${32 + n}`, tier: tierAndar(32 + n), semente: 7000 + n * 13, abismo: n,
     cores: CORES_ABISMO[(n - 1) % CORES_ABISMO.length],
     monstros, chefe, defs,
     recursos: { arvore: 'arvore3', rocha: 'rocha3', pesca: 'pesca3' },
