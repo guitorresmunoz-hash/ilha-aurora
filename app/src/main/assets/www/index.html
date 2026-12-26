@@ -187,7 +187,7 @@
   .classe .ic canvas { position: static; }
 
   /* habilidades: botões redondos com aro colorido em volta do principal */
-  #btHab, #btCura, .btHabMini { border-radius: 50% !important; border-width: 3px; }
+  #btHab, #btCura, #btAtacar, .btHabMini { border-radius: 50% !important; border-width: 3px; }
   #btHab .cd, #btCura .cd, .btHabMini .cd { border-radius: 50%; }
   #btHab { width: 78px; height: 78px; background: radial-gradient(circle, #2b2f6a, #0c1230); border-color: #e8ecff; box-shadow: 0 0 0 2px #050d1e, 0 0 0 4px #8a4dff, 0 0 18px #8a4dff88; }
   #btCura { border-color: #5cf0a0; background: radial-gradient(circle, #14443c, #081a24); }
@@ -198,7 +198,8 @@
   #habMini3 { right: 78px; bottom: 140px; border-color: #ff6ad0; }
   .bt .nvReq { right: 0; left: 0; bottom: 2px; text-align: center; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
   #lado { bottom: 206px; }
-  #log { bottom: 86px; width: 58%; }
+  #log { bottom: 192px; width: 58%; }
+  #btAtacar { position: fixed; right: 142px; bottom: 82px; width: 48px; height: 48px; font-size: 21px; z-index: 3; display: none; border-color: #ff6a7a; background: radial-gradient(circle, #4a1c34, #160a22); }
   #ilhaHud { font: 400 18px/1 "Jersey 15", system-ui, sans-serif; color: #fff; background: linear-gradient(#16264e, #0a1430); border: 2px solid #c9a24a; border-radius: 4px; box-shadow: 0 0 0 2px #050d1e; padding: 4px 9px 5px; margin: 7px 0 2px 2px; }
   #alvoHud { max-width: 190px; }
   #mapa { position: absolute; right: 12px; top: 84px; width: 92px; height: 92px; background: #071426d9; border: 2px solid #c9a24a; border-radius: 4px; box-shadow: 0 0 0 2px #050d1e; image-rendering: pixelated; }
@@ -213,6 +214,21 @@
   .petFormas > div.on { border-color: #7ee6f2; color: #fff; }
   .petFormas > div:not(.on) canvas, .petFalta canvas { filter: brightness(0) invert(.32); }
   #btPet .icPx { filter: brightness(1.7); }
+
+  /* prêmios e tutorial */
+  #btPremios { position: fixed; right: 12px; top: 186px; width: 46px; height: 42px; font-size: 21px; z-index: 3; display: none; border-color: #ffd75e; }
+  #premBadge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; border-radius: 4px; background: #ff3d6a; color: #fff; font-size: 13px; display: none; align-items: center; justify-content: center; padding: 0 4px; }
+  .semana { display: flex; gap: 5px; margin: 10px 0 8px; }
+  .semana div { flex: 1; height: 34px; border-radius: 4px; border: 1px solid #2c4680; background: #0a1732; color: #9db1de; display: flex; align-items: center; justify-content: center; font: 400 19px/1 "Jersey 15", system-ui, sans-serif; }
+  .semana .on { background: linear-gradient(#2fae8a, #0c5a5c); color: #fff; border-color: #a8fff0; }
+  .semana .hoje { border: 2px solid var(--ouro); color: var(--ouro); }
+  textarea { width: 100%; margin-top: 8px; padding: 8px; font: 12px/1.35 ui-monospace, monospace; color: #c9d8ff; background: #081530; border: 2px solid #24427a; border-radius: 4px; resize: none; word-break: break-all; touch-action: auto; user-select: text; -webkit-user-select: text; }
+  #tutorial { position: fixed; left: 10px; right: 116px; top: 102px; z-index: 4; display: none; gap: 8px; align-items: center; padding: 8px 10px; background: linear-gradient(#1b1546f2, #0a1230f2); border: 2px solid var(--ouro); border-radius: 4px; box-shadow: 0 0 0 2px #050d1e; font-size: 14px; line-height: 1.3; }
+  #tutorial canvas { position: static; flex: none; }
+  #tutorial b { font: 400 19px/1 "Jersey 15", system-ui, sans-serif; color: var(--ouro); }
+  #tutorial button { padding: 5px 12px; font-size: 12px; margin-top: 6px; }
+  .tutAlvo { animation: tutPulso .9s infinite !important; }
+  @keyframes tutPulso { 50% { box-shadow: 0 0 0 5px #ffd75e, 0 0 26px #ffd75e; } }
 </style>
 </head>
 <body>
@@ -248,6 +264,9 @@
 </div>
 
 <div id="barraHab"></div>
+<button class="bt" id="btAtacar">⚔️</button>
+<button class="bt" id="btPremios">🎁<span id="premBadge"></span></button>
+<div id="tutorial"></div>
 <div id="lado">
   <button class="bt" id="btPet">🐾<span id="petBadge">!</span></button>
   <button class="bt" id="btSom">🔊</button>
@@ -276,6 +295,9 @@
 <script src="js/missoes.js"></script>
 <script src="js/habilidades.js"></script>
 <script src="js/pets.js"></script>
+<script src="js/progresso.js"></script>
+<script src="js/tutorial.js"></script>
+<script src="js/golpes.js"></script>
 <script src="js/visual.js"></script>
 <script src="js/som.js"></script>
 <script src="js/interface.js"></script>

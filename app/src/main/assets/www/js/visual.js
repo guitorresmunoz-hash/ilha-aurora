@@ -159,7 +159,7 @@ function atualizarVisual(dt) {
   }
   // poeira ao andar
   acumPoeira += dt;
-  if (P.caminho && P.caminho.length && acumPoeira > 0.16) {
+  if (jogadorAndando() && acumPoeira > 0.16) {
     acumPoeira = 0;
     const p = iso(P.x, P.y);
     particulas.push({ tipo: 'poeira', x: p.x + (Math.random() - 0.5) * 8, y: p.y, vx: (Math.random() - 0.5) * 10, vy: -8, t: 0.6, t0: 0.6 });
@@ -261,6 +261,7 @@ function desenhar(tr) {
     ctx.strokeStyle = `rgba(255,255,255,${e.t.toFixed(3)})`; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.ellipse(p.x, p.y, r * (1.2 - e.t * 0.4), r / 2 * (1.2 - e.t * 0.4), 0, 0, Math.PI * 2); ctx.stroke();
   }
+  desenharGolpes(tr);
   // poeira (fica no chão, atrás dos personagens)
   for (const p of particulas) if (p.tipo === 'poeira') {
     ctx.fillStyle = `rgba(230,215,180,${(p.t / p.t0 * 0.5).toFixed(3)})`;
@@ -387,12 +388,14 @@ function desenhar(tr) {
     ctx.fillStyle = t.cor; ctx.fillText(t.txt, p.x, p.y - 36 + t.dy);
   }
   ctx.globalAlpha = 1;
+  desenharSetaTutorial(tr);
 
   // vinheta suave nas bordas
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.max(W, H) * 0.75);
   v.addColorStop(0, 'rgba(8,6,40,0)'); v.addColorStop(1, 'rgba(8,6,40,0.5)');
   ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  desenharDirecional();
 }
 
 function sombra(x, y, r) { ctx.fillStyle = 'rgba(6,10,34,.32)'; ctx.beginPath(); ctx.ellipse(x, y, r, r / 2, 0, 0, Math.PI * 2); ctx.fill(); }
@@ -611,7 +614,7 @@ function visualEquip() {
 function desenharJogador(tr, r) {
   const j = r || P;
   const p = iso(j.x, j.y), cls = CLASSES[j.classe];
-  const andando = r ? r.andando : (P.caminho && P.caminho.length);
+  const andando = r ? r.andando : jogadorAndando();
   const t = tr / 1000;
   const pulo = andando ? Math.abs(Math.sin(j.anda || 0)) * 3 : 0;
   const resp = andando ? 0 : Math.sin(t * 2.2) * 0.7;

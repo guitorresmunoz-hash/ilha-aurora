@@ -77,6 +77,7 @@ function receber(bruto) {
   try { o = JSON.parse(bruto.slice(k + 1)); } catch (e) { return; }
   if (o.t === 'mobs' || o.t === 'mundo') rede.silencio = 0;
   if (!P || !ilha) return;
+  if (o.t === 'p') { if (!temChave(CLASSES, o.c)) return; o.n = limparNome(o.n); o.v = Math.floor(+o.v) || 1; }
   switch (o.t) {
     case '_id':
       rede.id = o.id; rede.status = 'ok';
@@ -136,11 +137,18 @@ function receber(bruto) {
       const m = ilha.mobs.find((q) => q.uid === o.u);
       if (!m || m.morto) break;
       m.morto = true; m.hp = 0; m.volta = m.chefe ? 180 : 25;
+      if (m.chefe) cancelarGolpes(m.uid);
       efeitoMorte(m);
       if (P.alvo && P.alvo.m === m) P.alvo = null;
       if (o.ids && o.ids.includes(rede.id)) recompensas(m);
       break;
     }
+    case 'golpe':
+      if (rede.modo === 'cliente') golpeDaRede(o);
+      break;
+    case 'golpeFim':
+      if (rede.modo === 'cliente' && o.i === ilha.idx) cancelarGolpes(o.u);
+      break;
     case 'acerto':
       if (o.para === rede.id) levarDano(+o.d || 0);
       break;
@@ -169,7 +177,7 @@ function enviarEstado() {
   redeEnviar({
     t: 'p', n: P.nome, c: P.classe, v: P.hab.combate.nv,
     x: Math.round(P.x * 100) / 100, y: Math.round(P.y * 100) / 100, d: P.dir || 1,
-    a: P.caminho && P.caminho.length ? 1 : 0, k: P.animAtq > 0.1 ? 1 : 0,
+    a: jogadorAndando() ? 1 : 0, k: P.animAtq > 0.1 ? 1 : 0,
     h: Math.max(0, Math.ceil(P.hp)), hm: ATR.vidaMax, i: ilha.idx,
     pc: P.equip.peito ? corItem(P.equip.peito) : null, eq: visualEquip(),
     pt: petAtual() && petEnt ? [P.petAtivo, petAtual().nv, Math.round(petEnt.x * 100) / 100, Math.round(petEnt.y * 100) / 100] : null,

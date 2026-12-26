@@ -38,6 +38,12 @@ e viaje de barco para ilhas cada vez mais perigosas.
   e dá bônus. Ele ganha XP junto com você, até o seu nível de Combate, e muda de forma nos níveis 10 e 25,
   quando aprende e melhora uma habilidade própria. Golenzinho, Dragonete e Aurorinha aparecem ao vencer a
   Sentinela, o Wyrm e o Guardião da Aurora. Peixes cozidos dão XP extra ao pet.
+- **Tutorial:** personagens novos começam com o Vovô Tobias ensinando a andar, lutar, coletar, forjar e equipar. Dá para pular.
+- **Missões diárias (🎁):** 3 missões por dia. Completar as três abre o baú do dia, que melhora por 7 dias seguidos.
+- **Conquistas (🎁):** 21 metas com ouro, cristais e pontos de atributo.
+- **Golpes de chefe:** os chefes avisam os golpes fortes com uma área vermelha no chão. Saia a tempo, ou atordoe o chefe
+  para interromper. Com pouca vida, eles golpeiam mais vezes.
+- **Código de backup:** em 📜 Opções, o personagem vira um texto para copiar ou enviar. O mesmo código recupera tudo em outro celular.
 - **Atributos:** cada nível em qualquer habilidade dá 1 ponto para Força, Agilidade, Destreza,
   Inteligência, Vitalidade ou Sorte. Dá para redistribuir os pontos pagando ouro.
   - Agilidade: coleta mais rápida (e um pouco de velocidade de ataque e de movimento).
@@ -65,6 +71,7 @@ e viaje de barco para ilhas cada vez mais perigosas.
 ## Como jogar
 
 - Toque no chão para andar, num monstro para atacar e numa árvore, rocha ou cardume para coletar.
+- Arraste o dedo no chão (ou use a base no canto) para andar com o direcional. ⚔️ ataca o monstro mais perto.
 - 🎒 mochila e equipamento · 📜 habilidades e atributos · 🧪 comer/poção · botão grande: habilidade da classe.
 - 🔊 som ligado/desligado · 🌐 jogar junto no mesmo Wi-Fi · 💬 conversar com o grupo.
 - A 🔨 Forja, o 💰 Mercador, o ⛵ Barco e o NPC de missões ficam perto da doca de cada ilha.
@@ -80,6 +87,9 @@ e viaje de barco para ilhas cada vez mais perigosas.
 | `app/src/main/assets/www/js/abismo.js` | Abismo da Aurora: andares, escala dos monstros e portal |
 | `app/src/main/assets/www/js/habilidades.js` | As 4 habilidades de cada classe, barra de atalhos, escudo, buffs e zonas |
 | `app/src/main/assets/www/js/pets.js` | Pets: bônus, evolução, combate, modelos e tela |
+| `app/src/main/assets/www/js/progresso.js` | Missões diárias, baú, conquistas e código de backup |
+| `app/src/main/assets/www/js/tutorial.js` | Tutorial do Vovô Tobias |
+| `app/src/main/assets/www/js/golpes.js` | Golpes avisados dos chefes e controle direcional |
 | `app/src/main/assets/www/js/som.js` | Efeitos sonoros e música ambiente (Web Audio) |
 | `app/src/main/assets/www/js/missoes.js` | NPCs, missões de cada ilha, diário e caçadas repetíveis |
 | `app/src/main/assets/www/js/voxel.js` | Motor de blocos e modelos (personagens, monstros, árvores, prédios) |
