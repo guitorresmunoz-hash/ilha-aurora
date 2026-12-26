@@ -149,15 +149,16 @@ function textoObjetivo(o) {
   if (o.tipo === 'chefe') return 'Derrotar um chefe';
   if (o.tipo === 'matar') return `Derrotar ${MONSTROS[o.mid].nome}`;
   if (o.tipo === 'coletar') return `Coletar ${MATERIAIS[o.item].nome}`;
-  if (o.tipo === 'entregar') return `Entregar ${MATERIAIS[o.item].ic} ${MATERIAIS[o.item].nome}`;
+  if (o.tipo === 'entregar') return `Entregar ${MATERIAIS[o.item].nome}`;
   if (o.tipo === 'forjar') return 'Forjar equipamentos';
   if (o.tipo === 'cozinhar') return 'Cozinhar peixes';
   return '';
 }
-function textoRecompensa(r) {
+// html: com os ícones em blocos, para os painéis
+function textoRecompensa(r, html) {
   const l = [];
   if (r.ouro) l.push(`${fmt(r.ouro)} 🪙`);
-  for (const id in r.mats || {}) l.push(`${r.mats[id]}× ${MATERIAIS[id].ic} ${MATERIAIS[id].nome}`);
+  for (const id in r.mats || {}) l.push(`${r.mats[id]}× ${html ? icMat(id) + ' ' : ''}${MATERIAIS[id].nome}`);
   for (const h in r.xp || {}) l.push(`${fmt(r.xp[h])} XP de ${HABILIDADES[h].nome}`);
   if (r.item) l.push(`Equipamento ${RARIDADES[r.item].nome} ou melhor`);
   if (r.pontos) l.push(`${r.pontos} ponto${r.pontos > 1 ? 's' : ''} de atributo`);
@@ -231,7 +232,7 @@ function abrirNpc() {
     const c = el('div', `<div class="peq">${etapa}</div><div class="itnome">📜 ${ms.nome}</div>
       ${e.aceita || ms.repetivel ? '' : `<div style="margin:6px 0">${ms.fala}</div>`}
       <div style="margin-top:6px">${textoObjetivo(ms.obj)}: <span class="${prog >= ms.obj.qtd ? 'ok' : 'falta'}">${e.aceita ? prog : 0} / ${ms.obj.qtd}</span></div>
-      <div class="peq" style="margin-top:6px">Recompensa: ${textoRecompensa(ms.rec)}</div>`, 'cartao');
+      <div class="peq" style="margin-top:6px">Recompensa: ${textoRecompensa(ms.rec, true)}</div>`, 'cartao');
     const bt = el('div', undefined, 'botoes');
     if (!e.aceita) bt.appendChild(botao('Aceitar missão', () => aceitarMissao(idx)));
     else bt.appendChild(botao(pronta ? 'Entregar' : 'Em andamento...', () => entregarMissao(idx), false, !pronta));

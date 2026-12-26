@@ -159,17 +159,17 @@ function abrirPremios() {
 }
 function renderHoje(corpo) {
   const d = conferirDia(), dia = (d.bau ? d.seq - 1 : d.seq) % 7 + 1, pronto = bauPronto(d), feitas = d.lista.filter((m) => m.prog >= m.obj.qtd).length;
-  const c = el('div', `<div class="itnome">🎁 Baú do dia</div>
+  const c = el('div', `<div class="itnome">Baú do dia</div>
     <div class="peq">${d.bau ? 'Já aberto hoje. Amanhã tem outro, com um prêmio melhor!' : `Complete as 3 missões de hoje para abrir (${feitas} de 3).`}</div>
     <div class="semana">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<div class="${n < dia || (n === dia && d.bau) ? 'on' : n === dia ? 'hoje' : ''}">${n === 7 ? '👑' : n}</div>`).join('')}</div>
-    <div class="peq">Prêmio do dia ${dia}: ${textoRecompensa(premioBau(dia, d.tier))}. Pular um dia volta para o dia 1.</div>`, 'cartao');
+    <div class="peq">Prêmio do dia ${dia}: ${textoRecompensa(premioBau(dia, d.tier), true)}. Pular um dia volta para o dia 1.</div>`, 'cartao');
   const bs = el('div', '', 'botoes');
   bs.appendChild(botao(d.bau ? 'Aberto' : 'Abrir baú', abrirBauDoDia, false, !pronto));
   c.appendChild(bs); corpo.appendChild(c);
   for (const ms of d.lista) {
     const ok = ms.prog >= ms.obj.qtd;
     const l = el('div', `<div class="info"><b>${textoObjetivo(ms.obj)}</b> <span class="${ok ? 'ok' : 'falta'}">${ms.prog} / ${ms.obj.qtd}</span>${barraProg(ms.prog / ms.obj.qtd)}
-      <div class="peq" style="margin-top:4px">${textoRecompensa(ms.rec)}</div></div>`, 'lin');
+      <div class="peq" style="margin-top:4px">${textoRecompensa(ms.rec, true)}</div></div>`, 'lin');
     l.appendChild(botao(ms.pego ? 'Recebido' : 'Receber', () => receberDiaria(ms), false, ms.pego || !ok));
     corpo.appendChild(l);
   }
@@ -181,7 +181,7 @@ function renderConquistas(corpo) {
   for (const c of CONQUISTAS.slice().sort((a, b) => ordem(a) - ordem(b))) {
     const v = Math.min(c.meta, c.v()), tem = !!P.conq[c.id];
     const l = el('div', `<div class="ic">${tem ? '🏅' : c.ic}</div><div class="info"><b>${c.nome}</b><div class="peq">${c.desc} · ${fmt(v)} / ${fmt(c.meta)}</div>
-      ${tem ? '' : barraProg(v / c.meta)}<div class="peq" style="margin-top:4px">${textoRecompensa(c.rec)}</div></div>`, 'lin');
+      ${tem ? '' : barraProg(v / c.meta)}<div class="peq" style="margin-top:4px">${textoRecompensa(c.rec, true)}</div></div>`, 'lin');
     if (tem) l.style.opacity = '.6';
     else if (v >= c.meta) l.appendChild(botao('Receber', () => receberConquista(c)));
     corpo.appendChild(l);

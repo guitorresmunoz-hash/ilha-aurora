@@ -23,26 +23,22 @@ function moverEntrada(de, para, max, e, qtd) {
   return true;
 }
 function abrirBau() {
-  abrirPainel('📦 Baú', [['guardar', 'Guardar'], ['retirar', 'Retirar']], P.inv.length ? 'guardar' : 'retirar', (corpo, pa) => {
+  abrirPainel('Baú', [['guardar', 'Guardar'], ['retirar', 'Retirar']], P.inv.length ? 'guardar' : 'retirar', (corpo, pa) => {
     const guarda = pa.aba === 'guardar', de = guarda ? P.inv : P.bau, para = guarda ? P.bau : P.inv, max = guarda ? P.bauEsp : MAX_INV;
-    corpo.appendChild(el('div', `Baú: <b>${P.bau.length} / ${P.bauEsp}</b> · Mochila: <b>${P.inv.length} / ${MAX_INV}</b><div class="peq">O mesmo baú abre em todas as ilhas.</div>`, 'cartao'));
+    corpo.appendChild(el('div', contagem('Mochila', P.inv.length, MAX_INV) + contagem('Baú', P.bau.length, P.bauEsp), 'contas'));
     const mover = (e, q) => { if (!moverEntrada(de, para, max, e, q)) log(guarda ? 'Baú cheio!' : 'Mochila cheia!', '#f87171'); else tocarSom('botao'); salvar(); redesenharPainel(); };
     const bs = el('div', '', 'botoes'); bs.style.margin = '0 0 10px';
     if (guarda && P.inv.some((e) => e.mat && P.bau.some((x) => x.mat === e.mat))) bs.appendChild(botao('Juntar ao que já está no baú', () => { for (const e of P.inv.slice()) if (e.mat && P.bau.some((x) => x.mat === e.mat)) moverEntrada(P.inv, P.bau, P.bauEsp, e); tocarSom('botao'); salvar(); redesenharPainel(); }));
-    if (P.bauEsp < BAU_MAX) bs.appendChild(botao(`+10 espaços (${fmt(custoBau())} 🪙)`, () => { const c = custoBau(); if (P.ouro < c) return; P.ouro -= c; P.bauEsp += 10; tocarSom('moeda'); salvar(); redesenharPainel(); }, true, P.ouro < custoBau()));
+    if (P.bauEsp < BAU_MAX) bs.appendChild(botao(`+10 espaços<br>${fmt(custoBau())} 🪙`, () => { const c = custoBau(); if (P.ouro < c) return; P.ouro -= c; P.bauEsp += 10; tocarSom('moeda'); salvar(); redesenharPainel(); }, true, P.ouro < custoBau()));
     if (bs.children.length) corpo.appendChild(bs);
-    if (!de.length) { corpo.appendChild(el('div', guarda ? 'Sua mochila está vazia.' : 'O baú está vazio.', 'peq')); return; }
-    for (const e of de) {
-      const m = e.mat && MATERIAIS[e.mat];
-      const l = el('div', `<div class="ic">${m ? m.ic : iconeItem(e.item)}</div><div class="info"><b style="color:${m ? '#f2f5ff' : corItem(e.item)}">${m ? `${m.nome} ×${e.qtd}` : nomeItem(e.item)}</b>
-        ${m ? '' : `<div class="peq">${RARIDADES[e.item.raridade].nome} · Nível de item ${e.item.ilvl}</div>`}</div>`, 'lin');
-      if (m && e.qtd > 10) l.appendChild(botao('×10', () => mover(e, 10), true));
-      l.appendChild(botao(guarda ? 'Guardar' : 'Retirar', () => mover(e)));
-      corpo.appendChild(l);
-      if (!m) { // toque no nome mostra os bônus
-        l.querySelector('.info').onclick = () => { pa.selB = pa.selB === e.item.id ? null : e.item.id; redesenharPainel(); };
-        if (pa.selB === e.item.id) corpo.appendChild(el('div', htmlItem(e.item), 'cartao'));
-      }
-    }
+    // toque escolhe; um segundo toque no mesmo item já move tudo
+    corpo.appendChild(el('div', `Toque duas vezes para ${guarda ? 'guardar' : 'retirar'} tudo. O mesmo baú abre em todas as ilhas.`, 'peq'));
+    const sel = de.indexOf(pa.selB);
+    corpo.appendChild(gradeItens(de, guarda ? MAX_INV : P.bauEsp, sel, (i) => { if (pa.selB === de[i]) { pa.selB = null; mover(de[i]); } else { pa.selB = de[i]; redesenharPainel(); } }));
+    if (sel < 0) return;
+    const e = de[sel], c = el('div', e.mat ? cabecalhoMat(e.mat, e.qtd) : htmlItem(e.item), 'cartao preso' + (e.item ? ' r' + e.item.raridade : '')), bt = el('div', '', 'botoes');
+    if (e.mat) for (const q of [1, 10, 100]) if (e.qtd > q) bt.appendChild(botao(`×${q}`, () => mover(e, q), true));
+    bt.appendChild(botao((guarda ? 'Guardar' : 'Retirar') + (e.mat && e.qtd > 1 ? ' tudo' : ''), () => mover(e)));
+    c.appendChild(bt); corpo.appendChild(c);
   });
 }

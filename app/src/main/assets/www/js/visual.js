@@ -390,6 +390,7 @@ function desenhar(tr) {
     ctx.font = `400 ${Math.round(20 * t.esc * pop)}px ${FONTE}`;
     ctx.strokeStyle = 'rgba(7,14,34,.95)'; ctx.lineWidth = 3.5; ctx.strokeText(t.txt, p.x, p.y - 36 + t.dy);
     ctx.fillStyle = t.cor; ctx.fillText(t.txt, p.x, p.y - 36 + t.dy);
+    if (t.icone) { const l = 26 * t.esc * pop; ctx.drawImage(t.icone.cv, p.x + ctx.measureText(t.txt).width / 2 + 2, p.y - 42 + t.dy - l / 2, l, l); }
   }
   ctx.globalAlpha = 1;
   desenharSetaTutorial(tr);

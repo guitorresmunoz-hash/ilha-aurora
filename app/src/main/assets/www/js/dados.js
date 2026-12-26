@@ -93,7 +93,6 @@ const COMIDAS = ['peixeAssado', 'trutaGrelhada', 'lavaFlambado', 'douradoReal'];
 // ---------------------------------------------------------------------
 const SLOTS = ['arma', 'elmo', 'peito', 'luvas', 'botas', 'anel', 'amuleto'];
 const NOME_SLOT = { arma: 'Arma', elmo: 'Elmo', peito: 'Peitoral', luvas: 'Luvas', botas: 'Botas', anel: 'Anel', amuleto: 'Amuleto' };
-const IC_SLOT = { espada: '🗡️', cajado: '🪄', arco: '🏹', maca: '🔱', elmo: '⛑️', peito: '🥋', luvas: '🧤', botas: '👢', anel: '💍', amuleto: '📿' };
 const NOME_TIER = { 1: 'de Cobre', 2: 'de Ferro', 3: 'de Obsidiana', 4: 'de Solarita' };
 const NOME_BASE = { espada: 'Espada', cajado: 'Cajado', arco: 'Arco', maca: 'Maça', elmo: 'Elmo', peito: 'Peitoral', luvas: 'Luvas', botas: 'Botas', anel: 'Anel', amuleto: 'Amuleto' };
 const NOME_TIER_MADEIRA = { 1: 'de Carvalho', 2: 'Sombrio', 3: 'de Brasa', 4: 'Dourado' };
