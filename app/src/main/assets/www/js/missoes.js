@@ -75,6 +75,34 @@ const NPCS = [
         obj: { tipo: 'matar', mid: 'wyrm', qtd: 1 }, rec: { ouro: 1500, mats: { cristal: 3 }, item: 3, pontos: 2 } },
     ],
   },
+  {
+    nome: 'Sábia Helena', ic: '📖', titulo: 'Guardiã de Solara', cor: '#f0ead8', chapeu: '#d8a83a', capuz: true,
+    saudacao: 'Bem-vindo a Solara, a última cidade do céu. Nossos guardiões viraram contra nós.',
+    fim: 'Solara voltou a brilhar por sua causa. A cidade será sempre sua casa.',
+    missoes: [
+      { nome: 'Asas no céu', fala: 'As harpias atacam quem sai pelos portões. Derrote 8 delas.',
+        obj: { tipo: 'matar', mid: 'harpia', qtd: 8 }, rec: { ouro: 700, mats: { essencia: 6 } } },
+      { nome: 'Pedra do sol', fala: 'As luzes da cidade estão fracas. Traga 6 de Solarita.',
+        obj: { tipo: 'entregar', item: 'solarita', qtd: 6 }, rec: { ouro: 800, xp: { mineracao: 1000 } } },
+      { nome: 'Armaduras sem dono', fala: 'Os Cavaleiros Ocos ainda fazem a ronda, mas não reconhecem ninguém. Derrote 8.',
+        obj: { tipo: 'matar', mid: 'cavaleiro', qtd: 8 }, rec: { ouro: 900, item: 2 } },
+      { nome: 'Banquete na praça', fala: 'Vamos animar o povo! Traga 4 Dourados Reais.',
+        obj: { tipo: 'entregar', item: 'douradoReal', qtd: 4 }, rec: { ouro: 800, mats: { pocao: 6 }, xp: { cozinha: 900 } } },
+      { nome: 'Estátuas vivas', fala: 'Os Colossos de Mármore saíram dos pedestais. Derrote 6.',
+        obj: { tipo: 'matar', mid: 'colosso', qtd: 6 }, rec: { ouro: 1100, pontos: 1 } },
+      { nome: 'Aço de Solara', fala: 'Forje 3 equipamentos para a nova guarda.',
+        obj: { tipo: 'forjar', qtd: 3 }, rec: { ouro: 900, mats: { essencia: 8, cristal: 1 }, xp: { forja: 1000 } } },
+      { nome: 'O guardião caído', fala: 'O Serafim protegia a cidade antes de cair. Dê a ele o descanso que merece.',
+        obj: { tipo: 'matar', mid: 'serafim', qtd: 1 }, rec: { ouro: 4000, mats: { cristal: 5 }, item: 3, pontos: 3 } },
+    ],
+  },
+];
+// moradores que só enfeitam a cidade
+const MORADORES = [
+  { nome: 'morador0', cor: '#3a7ac8', chapeu: '#1e3a8a', bandana: true },
+  { nome: 'morador1', cor: '#c84a6a', chapeu: '#f0d8e0', capuz: true },
+  { nome: 'morador2', cor: '#4a9a5a', chapeu: '#7a4e30', barba: true },
+  { nome: 'morador3', cor: '#8a5ac8', chapeu: '#e8b04a', capuz: true },
 ];
 
 // ---------------------------------------------------------------------

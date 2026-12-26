@@ -71,12 +71,23 @@ function gerarIlha(idx) {
   }
   colocarPredio('fogueira', doca.x - 3, doca.y - 4);
   if (!def.abismo) colocarPredio('npc', doca.x + 1, doca.y - 3);
+  // baú do jogador e, na Ilha Áurea, a cidade em volta de uma praça
+  if (!def.abismo) colocarPredio('bau', doca.x - 5, doca.y);
+  const praca = def.cidade ? { x: doca.x - 8, y: doca.y - 8 } : null;
+  const naCidade = (i, j) => praca && Math.hypot(i - praca.x, j - praca.y) < 7.5;
+  if (praca) {
+    const por = (tipo, x, y, v) => { const n = ilha.predios.length; colocarPredio(tipo, praca.x + x, praca.y + y); if (ilha.predios.length > n) Object.assign(ilha.predios[n], { enfeite: true, v }); };
+    por('fonte', 0, 0);
+    [[-5, -1], [-1, -5], [-5, -5], [4, -5], [-5, 4]].forEach(([x, y], k) => por('casa', x, y, k % 3 + 1));
+  }
   // lampiões (decoração, não bloqueiam)
   ilha.decor = [];
   for (const [dx, dy] of [[-1, 0], [0, -1], [-2, -2], [-4, -2], [-2, -5]]) {
     const i = doca.x + dx, j = doca.y + dy;
     if (terra(i, j) && !bloqueio[j * N + i]) ilha.decor.push({ tipo: 'lampiao', x: i, y: j });
   }
+  if (praca) for (const [dx, dy] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) if (terra(praca.x + dx, praca.y + dy) && !bloqueio[(praca.y + dy) * N + praca.x + dx]) ilha.decor.push({ tipo: 'lampiao', x: praca.x + dx, y: praca.y + dy });
+  ilha.moradores = praca ? [[1.6, -0.6], [-1.4, 1.8], [-3, -2.6], [3.2, 1.2]].map(([x, y], n) => ({ x: praca.x + x + 0.5, y: praca.y + y + 0.5, n })).filter((m) => terra(Math.floor(m.x), Math.floor(m.y)) && !bloqueio[Math.floor(m.y) * N + Math.floor(m.x)]) : [];
   // trilhas de terra da doca até os prédios
   ilha.trilha = new Uint8Array(N * N);
   for (const p of ilha.predios) {
@@ -87,6 +98,7 @@ function gerarIlha(idx) {
       if (x !== p.x && (Math.abs(p.x - x) >= Math.abs(p.y - y) || y === p.y)) x += Math.sign(p.x - x); else y += Math.sign(p.y - y);
     }
   }
+  if (praca) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (terra(i, j) && Math.hypot(i - praca.x, j - praca.y) < 3.6) ilha.trilha[j * N + i] = 1;
   // barco na água ao lado da doca
   for (const [dx, dy] of [[1, 1], [1, 0], [0, 1], [2, 1], [1, 2]]) {
     if (!terra(doca.x + dx, doca.y + dy)) { ilha.predios.push({ tipo: 'barco', x: doca.x + dx, y: doca.y + dy }); break; }
@@ -107,7 +119,7 @@ function gerarIlha(idx) {
   // recursos
   const R = def.recursos;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    if (!terra(i, j) || bloqueio[j * N + i] || ilha.trilha[j * N + i] || distDoca(i, j) < 6 || Math.hypot(i - chefe.x, j - chefe.y) < 3) continue;
+    if (!terra(i, j) || bloqueio[j * N + i] || ilha.trilha[j * N + i] || distDoca(i, j) < 6 || naCidade(i, j) || Math.hypot(i - chefe.x, j - chefe.y) < 3) continue;
     const t = terreno[j * N + i];
     let rid = null;
     if (t === GRAMA && n2(i, j) > 0.6 && r() < 0.42) rid = R.arvore;
@@ -133,7 +145,7 @@ function gerarIlha(idx) {
     let feitos = 0;
     for (let k = 0; k < 5000 && feitos < qtd; k++) {
       const i = (r() * N) | 0, j = (r() * N) | 0, q = distDoca(i, j) / maxD;
-      if (!andavel(ilha, i, j) || q < zonas[zi][0] || q > zonas[zi][1]) continue;
+      if (!andavel(ilha, i, j) || (praca && Math.hypot(i - praca.x, j - praca.y) < 10) || q < zonas[zi][0] || q > zonas[zi][1]) continue;
       ilha.spawns.push({ mid, x: i + 0.5, y: j + 0.5, def: def.defs && def.defs[mid] }); feitos++;
     }
   });

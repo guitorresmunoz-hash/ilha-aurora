@@ -23,14 +23,20 @@ const HABS_CLASSE = {
     { id: 'triplo', nome: 'Disparo Triplo', ic: '🏹', nv: 20, cd: 5, desc: 'Três flechas de 100% no alvo e nos inimigos mais próximos.' },
     { id: 'gelo', nome: 'Armadilha de Gelo', ic: '🧊', nv: 30, cd: 12, desc: 'Explode no alvo: 160% e congela todos por perto por 3s.' },
   ],
+  clerigo: [
+    { id: 'luz', nome: 'Luz Sagrada', ic: '🌟', nv: 1, cd: 7, desc: 'Fere quem está em volta (130%) e cura 12% da vida, sua e dos amigos perto.' },
+    { id: 'martelo', nome: 'Martelo Divino', ic: '🔨', nv: 10, cd: 8, desc: 'Um martelo de luz cai no alvo: 200% e atordoa por 1,5s.' },
+    { id: 'bencao', nome: 'Bênção', ic: '🙏', nv: 20, cd: 22, desc: 'Por 10s: +20% de dano, +25% de defesa e cura 2% da vida por segundo.' },
+    { id: 'julgamento', nome: 'Julgamento', ic: '☀️', nv: 30, cd: 12, desc: 'Colunas de luz em até 6 inimigos perto do alvo (220%).' },
+  ],
 };
 function habsClasse() { return HABS_CLASSE[P.classe]; }
 function habLiberada(h) { return P.hab.combate.nv >= h.nv; }
 function cdDe(h) { return (P.cds && P.cds[h.id]) || 0; }
 
 // bônus temporários
-function multDano() { return P.buffGrito > 0 ? 1.35 : 1; }
-function multDefesa() { return P.buffGrito > 0 ? 1.4 : 1; }
+function multDano() { return (P.buffGrito > 0 ? 1.35 : 1) * (P.bencao > 0 ? 1.2 : 1); }
+function multDefesa() { return (P.buffGrito > 0 ? 1.4 : 1) * (P.bencao > 0 ? 1.25 : 1); }
 
 function alvoHab(alcanceExtra) {
   let alvo = P.alvo && P.alvo.m && !P.alvo.m.morto ? P.alvo.m : null;
@@ -66,7 +72,7 @@ function usarHab(i) {
   if (cdDe(h) > 0) return false;
   const base = ATR.dano * multDano();
   let alvo = null;
-  const precisaAlvo = !['redemoinho', 'grito', 'escudo'].includes(h.id);
+  const precisaAlvo = !['redemoinho', 'grito', 'escudo', 'luz', 'bencao'].includes(h.id);
   if (precisaAlvo) {
     alvo = alvoHab(h.id === 'investida' ? 4 : h.id === 'perfurante' || h.id === 'sismico' ? 2 : 0);
     if (!alvo) { log('Nenhum alvo ao alcance.', '#94a3b8'); return false; }
@@ -148,6 +154,30 @@ function usarHab(i) {
       tocarSom('flecha');
       break;
     }
+    case 'luz': {
+      for (const m of vivosPerto(P.x, P.y, 2.6)) ferirMob(m, base * 1.3);
+      const q = Math.round(ATR.vidaMax * 0.12);
+      curarJogador(q);
+      if (rede.modo) redeEnviar({ t: 'cura', i: ilha.idx, x: P.x, y: P.y, r: 4, q });
+      avisarEfeito('luz', P.x, P.y, 2.6);
+      break;
+    }
+    case 'martelo':
+      ferirMob(alvo, base * 2);
+      alvo.atordoado = Math.max(alvo.atordoado || 0, 1.5);
+      avisarEfeito('martelo', alvo.x, alvo.y, 1.2);
+      break;
+    case 'bencao':
+      P.bencao = 10;
+      aviso('🙏 Bênção!', '#ffe9a0');
+      avisarEfeito('bencao', P.x, P.y, 2);
+      break;
+    case 'julgamento': {
+      const alvos = vivosPerto(alvo.x, alvo.y, 4).sort((a, b) => Math.hypot(a.x - alvo.x, a.y - alvo.y) - Math.hypot(b.x - alvo.x, b.y - alvo.y)).slice(0, 6);
+      for (const m of alvos) ferirMob(m, base * 2.2);
+      avisarEfeito('julgamento', alvo.x, alvo.y, 1, { pts: alvos.map((m) => [Math.round(m.x * 100) / 100, Math.round(m.y * 100) / 100]) });
+      break;
+    }
     case 'gelo':
       for (const m of vivosPerto(alvo.x, alvo.y, 1.8)) { ferirMob(m, base * 1.6); m.atordoado = 3; m.congelado = 3; }
       avisarEfeito('gelo', alvo.x, alvo.y, 1.8);
@@ -158,7 +188,7 @@ function usarHab(i) {
   P.cds[h.id] = h.cd * ATR.cdHab;
   if (i === 0) P.cdHab = P.cds[h.id];
   P.animAtq = 0.2;
-  tocarSom(['grito', 'escudo'].includes(h.id) ? 'nivel' : 'habilidade');
+  tocarSom(['grito', 'escudo', 'bencao'].includes(h.id) ? 'nivel' : 'habilidade');
   if (alvo && !P.alvo) P.alvo = { m: alvo };
   return true;
 }
@@ -167,6 +197,7 @@ function usarHab(i) {
 function atualizarHabilidades(dt) {
   if (P.cds) for (const k in P.cds) P.cds[k] = Math.max(0, P.cds[k] - dt);
   if (P.buffGrito > 0) P.buffGrito -= dt;
+  if (P.bencao > 0) { P.bencao -= dt; if (P.hp > 0) P.hp = Math.min(ATR.vidaMax, P.hp + ATR.vidaMax * 0.02 * dt); }
   if (P.escudoT > 0) { P.escudoT -= dt; if (P.escudoT <= 0) P.escudo = 0; }
   if (ilha.zonas) {
     for (const z of ilha.zonas) {
@@ -178,6 +209,10 @@ function atualizarHabilidades(dt) {
     }
     ilha.zonas = ilha.zonas.filter((z) => z.t > 0);
   }
+}
+function curarJogador(q) {
+  if (P.hp <= 0) return;
+  P.hp = Math.min(ATR.vidaMax, P.hp + q); texto(P.x, P.y, `+${q}`, '#4ade80');
 }
 // o escudo absorve o dano antes da vida; devolve o que sobrou
 function absorverEscudo(d) {
@@ -196,6 +231,7 @@ function autoHabilidades() {
   for (let i = lista.length - 1; i >= 0; i--) {
     const h = lista[i];
     if (!habLiberada(h) || cdDe(h) > 0) continue;
+    if (h.id === 'luz' && !vivosPerto(P.x, P.y, 2.6).length && P.hp > ATR.vidaMax * 0.7) continue;
     if (h.id === 'escudo' && P.hp > ATR.vidaMax * 0.7) continue;
     if (usarHab(i)) return;
   }
@@ -231,5 +267,5 @@ function atualizarBarraHab() {
 // lista das habilidades no painel 📜
 function htmlHabilidadesClasse() {
   return habsClasse().map((h) => `<div class="lin" style="${habLiberada(h) ? '' : 'opacity:.55'}"><div class="ic">${h.ic}</div><div class="info"><b>${h.nome}</b>
-    <span class="peq">· ${habLiberada(h) ? `recarga ${h.cd}s` : `🔒 nível ${h.nv} de Combate`}</span><div class="peq">${h.desc}</div></div></div>`).join('');
+    <span class="peq">· ${habLiberada(h) ? `recarga ${(h.cd * ATR.cdHab).toFixed(1).replace('.0', '').replace('.', ',')}s` : `🔒 nível ${h.nv} de Combate`}</span><div class="peq">${h.desc}</div></div></div>`).join('');
 }

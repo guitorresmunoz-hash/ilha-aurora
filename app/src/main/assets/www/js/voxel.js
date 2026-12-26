@@ -179,8 +179,9 @@ const VISUAL_CLASSE = {
   guerreiro: { roupa: '#b3263a', roupa2: '#e8b04a', perna: '#3a3f5c', bota: '#5a3a2a', cabelo: '#6b3a22' },
   mago: { roupa: '#5b34c4', roupa2: '#7ee6f2', perna: '#3b2a7a', bota: '#2a2050', cabelo: '#e8ecff' },
   arqueiro: { roupa: '#1f8a5a', roupa2: '#d9b25f', perna: '#5a4630', bota: '#3f2d1e', cabelo: '#d98a3a' },
+  clerigo: { roupa: '#f4efe0', roupa2: '#ffd75e', perna: '#c8b88a', bota: '#8a6a3a', cabelo: '#e8b84a' },
 };
-const METAL = { 1: '#c9824a', 2: '#b9c6da', 3: '#4a3f73' };
+const METAL = { 1: '#c9824a', 2: '#b9c6da', 3: '#4a3f73', 4: '#f2d27a' };
 
 // o: { roupa, roupa2, perna, bota, cabelo, pele, passo (-2..2), atq, cls, eq, extra }
 function modeloHumano(o) {
@@ -231,11 +232,11 @@ function espadaVox(m, hx, hz, atq, lamina, fio) {
 }
 function modeloJogador(classe, passo, atq, pisca, eq) {
   const v = VISUAL_CLASSE[classe], arma = eq.a, r = arma ? arma.r : 0;
-  const lamina = arma ? ({ 1: '#e0a878', 2: '#d5e0f2', 3: '#6a5a9c' })[arma.t] || '#d5e0f2' : '#d5e0f2';
-  const energia = arma && r >= 1 ? arma.c : { guerreiro: '#ffffff', mago: '#b48cff', arqueiro: '#ffe9a8' }[classe];
+  const lamina = arma ? ({ 1: '#e0a878', 2: '#d5e0f2', 3: '#6a5a9c', 4: '#fff0b8' })[arma.t] || '#d5e0f2' : '#d5e0f2';
+  const energia = arma && r >= 1 ? arma.c : { guerreiro: '#ffffff', mago: '#b48cff', arqueiro: '#ffe9a8', clerigo: '#ffe07a' }[classe];
   return modeloHumano(Object.assign({}, v, {
-    pele: PELE, passo, atq, pisca, saia: classe === 'mago',
-    capa: eq.p && eq.p.r >= 2 ? eq.p.c : classe === 'guerreiro' ? '#7a1a34' : null,
+    pele: PELE, passo, atq, pisca, saia: classe === 'mago' || classe === 'clerigo',
+    capa: eq.p && eq.p.r >= 2 ? eq.p.c : classe === 'guerreiro' ? '#7a1a34' : classe === 'clerigo' ? '#3a6ad0' : null,
     placa: eq.p ? METAL[eq.p.t] : classe === 'guerreiro' ? '#8f9bb8' : null, placaBrilho: eq.p ? eq.p.c : null,
     ombro: eq.p ? METAL[eq.p.t] : classe === 'guerreiro' ? '#aab6cf' : null,
     luva: eq.l ? METAL[eq.l.t] : null, bota: eq.b ? METAL[eq.b.t] : v.bota, botaBrilho: eq.b ? eq.b.c : null,
@@ -259,12 +260,19 @@ function modeloJogador(classe, passo, atq, pisca, eq) {
         const z = atq ? 6 : 0, x = hx + (atq ? 1 : 1);
         m.b(x, 5, z, 1, 1, 21, '#7a4e30'); m.b(x - 1, 4, z + 20, 3, 3, 1, '#e8b04a');
         m.luz(x - 1, 4, z + 22, 3, 3, 4, energia); m.luz(x, 5, z + 21, 1, 1, 7, '#ffffff');
+      } else if (classe === 'clerigo') {
+        // tiara, auréola e maça de luz
+        m.b(-5, -5, 21, 10, 10, 1, '#ffd75e', 0.04); m.luz(4, -1, 21, 1, 2, 2, '#7ee6f2');
+        for (let k = 0; k < 20; k++) { const a = k / 20 * Math.PI * 2; m.luz(Math.round(Math.cos(a) * 5 - 0.5), Math.round(Math.sin(a) * 5 - 0.5), 28, 1, 1, 1, '#fff0a0'); }
+        m.b(2, -3, 2, 1, 2, 6, '#ffd75e'); m.b(2, 1, 2, 1, 2, 6, '#ffd75e');
+        if (atq) { m.b(hx, 5, hz, 10, 1, 1, '#8a6a3a'); m.b(hx + 9, 3, hz - 2, 5, 5, 5, lamina, 0.05); m.luz(hx + 10, 2, hz - 1, 3, 7, 3, energia); m.luz(hx + 14, 4, hz - 1, 1, 3, 3, '#ffffff'); }
+        else { m.b(hx, 5, hz - 3, 1, 1, 14, '#8a6a3a'); m.b(hx - 2, 3, hz + 10, 5, 5, 5, lamina, 0.05); m.luz(hx - 3, 4, hz + 11, 7, 3, 3, energia); m.luz(hx - 1, 2, hz + 11, 3, 7, 3, energia); m.luz(hx, 5, hz + 15, 1, 1, 2, '#ffffff'); }
       } else {
         // capuz e aljava
         const c = '#17694a';
         m.b(-5, -5, 21, 9, 10, 4, c); m.b(-5, -5, 15, 7, 1, 7, c); m.b(-5, 4, 15, 7, 1, 7, c); m.b(-6, -5, 15, 2, 10, 9, c); m.b(-8, -2, 20, 2, 4, 3, c);
         m.b(-5, -2, 8, 2, 3, 9, '#7a4e30'); m.b(-5, -2, 17, 1, 1, 3, '#ffffff'); m.b(-4, 0, 17, 1, 1, 3, '#ff7a90');
-        const x = hx + 1, md = arma ? ({ 1: '#9a5a2c', 2: '#4a5470', 3: '#8a3a24' })[arma.t] : '#9a5a2c', zc = hz + 1;
+        const x = hx + 1, md = arma ? ({ 1: '#9a5a2c', 2: '#4a5470', 3: '#8a3a24', 4: '#e8c060' })[arma.t] : '#9a5a2c', zc = hz + 1;
         // arco: curva para a frente
         for (let k = -8; k <= 8; k++) { const c2 = Math.round((1 - (k * k) / 64) * 4); m.b(x + c2 - 1, 5, zc + k, 2, 1, 1, md); if (Math.abs(k) >= 7) m.luz(x + c2 - 1, 5, zc + k, 2, 1, 1, energia); }
         for (let k = -7; k <= 7; k++) m.b(x - 1 - (atq ? Math.round((1 - Math.abs(k) / 7) * 3) : 0), 5, zc + k, 1, 1, 1, '#f5f0dc', 0);
@@ -363,6 +371,17 @@ const MODELO_MOB = {
       const x = atq ? 8 : 1, z = atq ? 12 : 8;
       if (atq) m.b(x, 4, z, 10, 2, 1, '#8a9ab8'); else { m.b(x, 4, z - 1, 1, 2, 2, '#5a3a2a'); m.b(x, 4, z + 1, 1, 2, 11, '#8a9ab8'); }
       m.b(-2, -8, 6, 6, 1, 8, '#5a4a5c'); m.b(0, -9, 9, 2, 1, 2, '#c8a04a');
+    } else if (mid === 'cavaleiro') { // armadura vazia
+      const o = c, e = corEsc(c, 0.65), v = '#10142c', x = atq ? 7 : 1;
+      m.b(-4, -4, 2, 1, 8, 13, '#7a2438', 0.08);
+      for (const [y, p] of [[-4, f], [1, -f]]) { m.b(-2 + p, y, 0, 5, 3, 2, e); m.b(-1 + p, y, 2, 3, 3, 5, o); }
+      m.b(-3, -4, 7, 6, 8, 8, o, 0.07); m.b(3, -1, 8, 1, 2, 6, '#fff0c0'); m.b(-3, -4, 7, 6, 8, 1, e);
+      m.b(-3, -8, 12, 6, 4, 4, e, 0.07); m.b(-3, 4, 12, 6, 4, 4, e, 0.07); m.b(-1, -7, 6, 3, 3, 6, o);
+      if (atq) m.b(1, 4, 11, 6, 3, 3, o); else m.b(-1, 4, 6, 3, 3, 6, o);
+      m.b(-4, -4, 16, 8, 8, 8, o, 0.07); m.b(4, -3, 18, 1, 6, 3, v, 0); for (const y of [-2, 1]) m.luz(4, y, 19, 1, 1, 1, '#7ee6f2');
+      m.b(-3, -1, 24, 6, 2, 3, '#c22a40'); m.b(-6, -1, 20, 3, 2, 6, '#a82038');
+      if (atq) { m.b(x, 5, 12, 14, 2, 1, '#e8ecff'); m.b(x, 3, 12, 1, 6, 1, e); } else { m.b(x, 5, 6, 1, 1, 3, '#5a3a2a'); m.b(x - 1, 4, 9, 3, 3, 1, e); m.b(x, 5, 10, 2, 1, 15, '#e8ecff', 0.04); }
+      m.b(-1, -10, 4, 5, 1, 9, e); m.b(0, -11, 6, 3, 1, 5, '#fff0c0');
     } else { // diabrete
       const e = corEsc(c, 1.2);
       for (const [y, p] of [[-3, f], [1, -f]]) m.b(-1 + p, y, 0, 3, 2, 5, c);
@@ -375,6 +394,35 @@ const MODELO_MOB = {
       m.b(-6, 0, 4, 4, 1, 1, c); m.b(-8, 0, 5, 2, 1, 3, c); m.luz(-9, -1, 8, 2, 3, 2, '#ff8a3a');
       const x = atq ? 6 : 1; m.b(x, 4, atq ? 9 : 1, 1, 1, atq ? 1 : 16, '#3a2430'); if (atq) m.luz(x + 1, 3, 8, 3, 3, 3, '#ff8a3a'); else m.luz(x - 1, 3, 17, 3, 3, 3, '#ff8a3a');
     }
+    return m;
+  },
+  harpia(c, f) {
+    const m = new Vox(46, 40), e = corEsc(c, 0.72), b = '#f4f6ff', p = '#e8b04a';
+    for (const y of [-3, 1]) { m.b(-1, y, 3, 2, 2, 5, p); m.b(-1, y, 2, 4, 2, 1, p); }
+    m.massa(-4, -4, 7, 8, 8, 9, c, 0.1, 0.4); m.b(3, -3, 8, 1, 6, 6, b); m.b(-9, -2, 8, 5, 4, 2, e); m.b(-13, -1, 7, 4, 2, 2, b);
+    m.massa(-2, -4, 16, 8, 8, 7, '#f0c09a', 0.05, 0.2); m.b(-4, -4, 17, 3, 8, 7, e); m.b(-3, -4, 22, 8, 8, 2, e); m.b(-4, -1, 24, 5, 2, 3, b);
+    for (const y of [-3, 1]) { m.b(5, y, 19, 1, 2, 2, '#ffffff', 0); m.b(5, y + (y < 0 ? 1 : 0), 19, 1, 1, 2, '#c22a40', 0); } m.b(6, -1, 17, 2, 2, 2, p);
+    for (const s of [-1, 1]) for (let k = 0; k < 14; k++) { // asas
+      const y = s > 0 ? 4 + k : -5 - k, z = 13 + Math.round(k * f * 0.35 + Math.sin(k / 14 * 3.1) * 3);
+      m.b(-3 - (k >> 2), y, z, 4, 1, 2, k % 2 ? c : e); m.b(-6 - (k >> 1), y, z - 4 + (k >> 2), 4 + (k >> 2), 1, 4, k > 9 ? b : c, 0.12);
+    }
+    return m;
+  },
+  serafim(c, f, atq) {
+    const m = new Vox(56, 60), ouro = '#ffd75e', som = '#5a3a8a', a = atq ? 3 : 0;
+    for (let z = 0; z < 14; z++) { const r = Math.round(3 + (14 - z) * 0.25); m.b(-r, -r, z + 3, r * 2, r * 2, 1, z < 3 ? som : corEsc(c, 0.8 + z * 0.015), 0.08); }
+    m.b(-3, -5, 17, 6, 10, 10, c, 0.06); m.b(3, -2, 18, 1, 4, 8, ouro); m.luz(4, -1, 21, 1, 2, 3, '#ff5a8a'); m.b(-4, -6, 25, 8, 12, 3, ouro, 0.06);
+    m.b(-1 + a, -8, 16, 3, 3, 10, c); m.b(-1 + a, 5, 16, 3, 3, 10, c);
+    m.b(-4, -4, 28, 8, 8, 8, '#e8dcf8', 0.04); m.b(-5, -5, 32, 9, 10, 5, '#f4f0ff', 0.08); m.b(-6, -4, 26, 3, 8, 8, '#f4f0ff', 0.08);
+    for (const y of [-3, 1]) m.luz(4, y, 31, 1, 2, 2, '#ff3a6a'); m.b(3, -4, 30, 1, 1, 6, som); m.b(3, 0, 28, 1, 1, 3, som);
+    for (let k = 0; k < 28; k++) { const t = k / 28 * Math.PI * 2; if (k % 9 === 4) continue; m.luz(Math.round(Math.cos(t) * 7 - 0.5), Math.round(Math.sin(t) * 7 - 0.5), 41, 1, 1, 2, ouro); } // auréola quebrada
+    for (const [z0, n, d] of [[27, 19, 1], [20, 15, 0.2], [13, 11, -0.5]]) for (const s of [-1, 1]) for (let k = 0; k < n; k++) { // seis asas
+      const y = s > 0 ? 5 + k : -6 - k, z = z0 + Math.round(k * (d + f * 0.12) * 0.7);
+      m.b(-6, y, z, 2, 1, 2, ouro); m.b(-8 - (k >> 3), y, z - 5 + (k >> 2), 2, 1, 6, k > n - 5 ? som : k % 3 === 2 ? '#d8ccf0' : '#ffffff', 0.05);
+    }
+    const x = atq ? 8 : 3; // lança de luz
+    if (atq) { m.b(2, 6, 21, 12, 1, 1, ouro); m.luz(14, 5, 20, 6, 3, 3, '#ff8ab0'); m.luz(20, 6, 21, 3, 1, 1, '#ffffff'); }
+    else { m.b(x, 6, 4, 1, 1, 32, ouro); m.luz(x - 1, 5, 36, 3, 3, 6, '#ff8ab0'); m.luz(x, 6, 42, 1, 1, 3, '#ffffff'); }
     return m;
   },
   aranha(c, f) {
@@ -392,7 +440,7 @@ const MODELO_MOB = {
   },
   golem(c, f, atq, ch, mid) {
     const m = new Vox(44, 46), e = corEsc(c, 0.8), a = atq ? 4 : 0;
-    const nuc = { golem: '#ffd75e', sentinela: '#d8f6ff', guardiao: '#eaffff', troll: '#ff7a2a' }[mid] || '#ffd75e';
+    const nuc = { golem: '#ffd75e', sentinela: '#d8f6ff', guardiao: '#eaffff', troll: '#ff7a2a', colosso: '#7ee6f2' }[mid] || '#ffd75e';
     for (const [y, s] of [[-6, f], [2, -f]]) m.massa(-3 + s, y, 0, 6, 5, 8, e, 0.12, 0.3, 3);
     m.massa(-5, -8, 7, 9, 16, 13, c, 0.12, 0.4, 5); m.massa(-6, -9, 16, 11, 18, 5, corEsc(c, 1.1), 0.12, 0.4, 7);
     m.b(3, -5, 9, 1, 3, 2, e); m.luz(4, -2, 12, 1, 4, 4, nuc); m.luz(5, -1, 13, 1, 2, 2, '#ffffff');
@@ -403,7 +451,8 @@ const MODELO_MOB = {
     else if (ch) {
       const k1 = mid === 'guardiao' ? '#5ef0d8' : '#8fe0ff', k2 = mid === 'guardiao' ? '#c79bff' : '#ffffff';
       for (const [x, y, z, h, k] of [[-5, -13, 20, 9, k1], [-3, -11, 20, 6, k2], [-5, 10, 20, 9, k1], [-3, 9, 20, 6, k2], [-7, -3, 20, 14, k1], [-7, 1, 20, 11, k2], [-2, -1, 29, 6, k1]]) { m.luz(x, y, z, 3, 3, h - 2, k); m.luz(x + 1, y + 1, z + h - 2, 1, 1, 3, '#ffffff'); }
-    } else { m.b(-6, -8, 21, 6, 4, 1, '#5a9a5a'); m.b(-4, 3, 21, 5, 5, 1, '#5a9a5a'); m.b(-3, -5, 29, 5, 4, 1, '#5a9a5a'); m.luz(-4, 5, 21, 2, 2, 4, '#b48cff'); }
+    } else if (mid === 'colosso') { const o = '#ffd75e'; m.b(-6, -9, 20, 11, 18, 1, o); m.b(-4, -6, 28, 9, 12, 2, o); for (const y of [-5, -1, 3]) m.b(3, y, 30, 1, 2, 3, o); m.b(-5, -8, 8, 9, 16, 1, o); }
+    else { m.b(-6, -8, 21, 6, 4, 1, '#5a9a5a'); m.b(-4, 3, 21, 5, 5, 1, '#5a9a5a'); m.b(-3, -5, 29, 5, 4, 1, '#5a9a5a'); m.luz(-4, 5, 21, 2, 2, 4, '#b48cff'); }
     return m;
   },
 };
@@ -418,7 +467,7 @@ function spriteMob(m, passo, atq, q) {
 function spriteArvore(rid, v, cor, vivo) {
   const n = (v * 4) | 0, frut = rid === 'arvore1' && v > 0.7;
   return spriteVox(`A${rid}${n}${vivo ? 1 : 0}${frut ? 1 : 0}`, () => {
-    const m = new Vox(24, 34), alt = 6 + n % 3, tr = { arvore1: '#7a4e30', arvore2: '#3d3a5c', arvore3: '#2c2028' }[rid] || '#7a4e30';
+    const m = new Vox(24, 34), alt = 6 + n % 3, tr = { arvore1: '#7a4e30', arvore2: '#3d3a5c', arvore3: '#2c2028', arvore4: '#f0e8e0' }[rid] || '#7a4e30';
     m.b(-2, -2, 0, 4, 4, 1, tr, 0.12); m.b(-1, -1, 1, 3, 3, vivo ? alt + 2 : 5, tr, 0.12); m.b(2, 0, 0, 1, 2, 1, tr); m.b(-3, -1, 0, 1, 1, 1, tr);
     if (!vivo) { m.b(-1, -1, 5, 3, 3, 1, '#d9a870', 0.06); return m; }
     if (rid === 'arvore2') { // pinheiro sombrio com pontas de cristal
@@ -433,7 +482,7 @@ function spriteArvore(rid, v, cor, vivo) {
       for (const [x, y, z] of [[4, -2, 5], [4, 3, 6], [-3, 5, 4], [2, 5, 6], [4, 1, 9]]) m.luz(x, y, alt + z, 1, 1, 1, '#ffe07a');
       return m;
     }
-    const c = ['#2b7d38', '#33883a', '#237048', '#3f9440'][n];
+    const c = (rid === 'arvore4' ? ['#f0a83a', '#e8883a', '#f4c04a', '#e87a5a'] : ['#2b7d38', '#33883a', '#237048', '#3f9440'])[n];
     m.massa(-6, -6, alt, 12, 12, 7, corEsc(c, 0.9), 0.24, 0.6, n); m.massa(-7 + n, -5, alt + 2, 5, 10, 4, c, 0.24, 0.6, n + 2);
     m.massa(-4, -5, alt + 7, 9, 9, 4, c, 0.24, 0.6, n + 5); m.massa(-3 + (n % 2), -3, alt + 11, 5, 5, 2, corEsc(c, 1.18), 0.12, 0.5, n);
     if (frut) for (const [x, y, z] of [[5, -3, 2], [5, 2, 4], [-3, 5, 3], [2, 5, 1], [4, 0, 8], [-1, 3, 9]]) { m.b(x, y, alt + z, 1, 1, 1, '#ff4a5e', 0.03); }
@@ -443,7 +492,7 @@ function spriteArvore(rid, v, cor, vivo) {
 function spriteRocha(rid, v, cheia) {
   const n = (v * 3) | 0;
   return spriteVox(`R${rid}${n}${cheia ? 1 : 0}`, () => {
-    const m = new Vox(24, 18), c = { rocha1: '#7f88a6', rocha2: '#6d7898', rocha3: '#4a4260' }[rid] || '#7f88a6', o = { rocha1: '#ff9d4d', rocha2: '#dbe8ff', rocha3: '#a56bff' }[rid];
+    const m = new Vox(24, 18), c = { rocha1: '#7f88a6', rocha2: '#6d7898', rocha3: '#4a4260', rocha4: '#d8d0e0' }[rid] || '#7f88a6', o = { rocha1: '#ff9d4d', rocha2: '#dbe8ff', rocha3: '#a56bff', rocha4: '#ffc21a' }[rid];
     if (!cheia) { m.massa(-5, -4, 0, 6, 6, 3, c, 0.12, 0.5, n); m.massa(2, 1, 0, 4, 4, 2, c, 0.12, 0.5, n + 1); m.massa(-1, 4, 0, 3, 3, 2, c, 0.12, 0.3); return m; }
     m.massa(-7, -6, 0, 13, 12, 6, c, 0.12, 0.5, n); m.massa(-5, -5 + n, 6, 8, 8, 4, corEsc(c, 1.1), 0.12, 0.5, n + 2); m.massa(-3, -3 + n, 10, 4, 4, 2, corEsc(c, 1.2), 0.1, 0.4); m.massa(4, 3, 0, 4, 5, 3, corEsc(c, 0.9), 0.12, 0.4);
     for (const [x, y, z, w, d, h] of [[5, -4, 2, 1, 2, 2], [5, 0, 3, 1, 3, 1], [-4, 5, 2, 3, 1, 2], [1, 5, 3, 2, 1, 1], [-3, 0, 10 - 1, 2, 2, 1], [2, -3, 6, 1, 2, 2]]) m.luz(x, y, z, w, d, h, o);
@@ -486,6 +535,19 @@ function spriteEnfeite(e, cores, abismo) {
 // ---------------------------------------------------------------------
 function telhadoVox(m, x, y, z, w, d, cor) { // duas águas, cumeeira ao longo de x
   for (let k = 0; k * 2 < d; k++) { const c = corEsc(cor, 0.88 + (k % 2) * 0.14); m.b(x, y + k, z + k, w, Math.max(1, d - k * 2), 1, c, 0.1); }
+}
+// casas de Solara: paredes claras, telhado colorido; v muda a frente
+function casaVox(cor, alt, v) {
+  const m = new Vox(44, 48), par = '#f6efe0', ouro = '#e8b04a', H1 = alt + 5;
+  m.b(-11, -10, 0, 21, 20, 1, '#b8b0c8', 0.1); m.b(-10, -9, 1, 19, 18, 2, '#c8c0d4', 0.12); m.b(-10, -9, 3, 19, 18, H1 - 2, par, 0.05);
+  for (let k = 0; k < 9; k++) m.b(-10, -9 + k, H1 + 1 + k, 19, 18 - k * 2, 1, par, 0.05);
+  for (const y of [-9, 8]) m.b(8, y, 3, 1, 1, H1 - 2, ouro, 0.05); m.b(-10, 8, 3, 1, 1, H1 - 2, ouro, 0.05); m.b(-10, -9, H1, 19, 18, 1, ouro, 0.05);
+  telhadoVox(m, -12, -12, H1, 23, 24, cor);
+  m.b(9, -2, 1, 1, 5, 8, '#6a4228'); m.b(9, -1, 2, 1, 3, 6, cor); for (const y of [-7, 5]) m.luz(9, y, 5, 1, 2, 3, '#ffe6a0');
+  for (const x of [-7, 2]) { m.luz(x, 9, 5, 3, 1, 4, '#ffe6a0'); m.b(x - 1, 9, 4, 5, 2, 1, ouro); if (v !== 1) m.b(x, 10, 5, 3, 1, 1, v ? '#ff7a9a' : '#ffffff'); }
+  if (v === 1) { m.b(-3, -3, H1 + 11, 6, 6, 7, par, 0.05); m.luz(3, -1, H1 + 13, 1, 2, 3, '#ffe6a0'); m.luz(-1, 3, H1 + 13, 2, 1, 3, '#ffe6a0'); for (let k = 0; k < 4; k++) m.b(-4 + k, -4 + k, H1 + 18 + k, 8 - k * 2, 8 - k * 2, 1, cor); m.luz(0, 0, H1 + 22, 1, 1, 3, '#ffffff'); }
+  else m.b(-7, -6, H1 + 5, 4, 4, 8, '#b8b0c8', 0.12);
+  return m;
 }
 const MODELO_PREDIO = {
   forja() {
@@ -533,6 +595,24 @@ const MODELO_PREDIO = {
     m.b(-9, -3, 5, 4, 4, 4, '#a8743f'); m.luz(-12, 3, 7, 1, 1, 3, '#ffd98a');
     return m;
   },
+  casa1() { return casaVox('#3a7ac8', 7, 0); },
+  casa2() { return casaVox('#d8a83a', 11, 1); },
+  casa3() { return casaVox('#c85a7a', 8, 2); },
+  fonte() {
+    const m = new Vox(40, 34), p = '#dcd8ea';
+    for (let z = 0; z < 5; z++) for (let y = -13; y < 13; y++) { const l = Math.floor(Math.sqrt(169 - (y + 0.5) * (y + 0.5))); if (l > 0) m.b(-l, y, z, l * 2, 1, 1, z === 4 ? corEsc(p, 1.1) : p, 0.1); }
+    for (let y = -10; y < 10; y++) { const l = Math.floor(Math.sqrt(100 - (y + 0.5) * (y + 0.5))); if (l > 0) m.luz(-l, y, 4, l * 2, 1, 1, '#5ac8f0'); }
+    m.b(-2, -2, 4, 4, 4, 11, p, 0.1); m.massa(-5, -5, 14, 10, 10, 2, corEsc(p, 1.05), 0.08, 0.3); m.luz(-4, -4, 15, 8, 8, 1, '#7ee6f2');
+    m.b(-1, -1, 16, 2, 2, 4, '#e8b04a'); m.luz(-1, -1, 20, 3, 3, 5, '#ffe07a'); m.luz(0, 0, 25, 1, 1, 2, '#ffffff');
+    return m;
+  },
+  bau() {
+    const m = new Vox(24, 20), w = '#9a5a2c', o = '#e8b04a';
+    m.b(-5, -8, 0, 10, 16, 7, w, 0.12); m.b(-5, -8, 7, 10, 16, 1, '#4a2c1c'); m.b(-5, -8, 8, 10, 16, 3, corEsc(w, 1.12), 0.12); m.b(-4, -8, 11, 8, 16, 1, corEsc(w, 1.2), 0.12);
+    for (const y of [-8, 6]) { m.b(-5, y, 0, 10, 2, 11, o, 0.05); m.b(-4, y, 11, 8, 2, 1, o, 0.05); m.b(5, y, 0, 1, 2, 10, o, 0.05); }
+    m.b(5, -2, 5, 1, 4, 4, o, 0.05); m.luz(6, -1, 6, 1, 2, 2, '#7ee6f2');
+    return m;
+  },
   fogueira() {
     const m = new Vox(34, 12);
     for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; m.massa(Math.round(Math.cos(a) * 8) - 1, Math.round(Math.sin(a) * 8) - 1, 0, 3, 3, 2 + (k % 2), k % 2 ? '#8790ab' : '#6d7694', 0.12, 0.3, k); }
@@ -554,7 +634,7 @@ const MODELO_PREDIO = {
     return m;
   },
 };
-const spritePredio = (tipo, q) => spriteVox('P' + tipo, MODELO_PREDIO[tipo], q || 0, { fogueira: 1.6, lampiao: 1.6, barco: 1.9, portal: 1.6 }[tipo] || 1.8, true);
+const spritePredio = (tipo, q) => spriteVox('P' + tipo, MODELO_PREDIO[tipo], q || 0, { bau: 1.5, fonte: 1.7, fogueira: 1.6, lampiao: 1.6, barco: 1.9, portal: 1.6 }[tipo] || 1.8, true);
 function spriteChama(k) {
   return spriteVox('F' + k, () => {
     const m = new Vox(16, 26);

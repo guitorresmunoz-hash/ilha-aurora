@@ -143,6 +143,9 @@ function receber(bruto) {
       if (o.ids && o.ids.includes(rede.id)) recompensas(m);
       break;
     }
+    case 'cura':
+      if (o.i === ilha.idx && o.q > 0 && Math.hypot(o.x - P.x, o.y - P.y) < Math.min(6, +o.r || 0)) curarJogador(Math.min(Math.round(o.q), Math.round(ATR.vidaMax * 0.4)));
+      break;
     case 'golpe':
       if (rede.modo === 'cliente') golpeDaRede(o);
       break;

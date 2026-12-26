@@ -122,6 +122,8 @@ const CONQUISTAS = [
   { id: 'coz', ic: '🍳', nome: 'Cozinheiro de mão cheia', desc: 'Cozinhe 80 pratos', meta: 80, v: () => P.stats.pratos, rec: { ouro: 400, mats: { pocao: 8 } } },
   { id: 'pet1', ic: '🐾', nome: 'Amigo fiel', desc: 'Tenha um pet no nível 25', meta: 25, v: () => Math.max(0, ...Object.values(P.pets).map((p) => p.nv)), rec: { ouro: 800, mats: { cristal: 2 } } },
   { id: 'pet2', ic: '🐾', nome: 'Colecionador', desc: 'Tenha os 6 pets', meta: 6, v: () => Object.keys(P.pets).length, rec: { ouro: 2000, mats: { cristal: 5 }, pontos: 2 } },
+  { id: 'pas', ic: '🌟', nome: 'Caminho próprio', desc: 'Aprenda 25 passivas', meta: 25, v: () => passivasGastas(), rec: { ouro: 800, mats: { cristal: 2 } } },
+  { id: 'aure', ic: '🏛️', nome: 'Luz de Solara', desc: 'Complete as missões da Ilha Áurea', meta: 7, v: () => (P.missoes[3] ? P.missoes[3].i : 0), rec: { ouro: 4000, mats: { cristal: 5 }, pontos: 2 } },
   { id: 'aba', ic: '🌀', nome: 'Olhar o abismo', desc: 'Libere o andar 10 do Abismo', meta: 10, v: () => P.abismo || 0, rec: { ouro: 3000, mats: { cristal: 5 }, pontos: 2 } },
   { id: 'seq', ic: '🎁', nome: 'Semana cheia', desc: 'Abra o baú do dia 7 dias seguidos', meta: 7, v: () => P.stats.seqMax, rec: { ouro: 1500, mats: { cristal: 3 }, pontos: 1 } },
 ];
@@ -234,6 +236,8 @@ function limparSave(s) {
   p.x = +s.x || 0; p.y = +s.y || 0; p.hp = Math.max(0, +s.hp || 0); p.relogio = +s.relogio || 60;
   for (const h in HABILIDADES) if (s.hab[h]) p.hab[h] = { nv: int(s.hab[h].nv, 1, 99), xp: int(s.hab[h].xp, 0, 1e9) };
   for (const a in ATRIBUTOS) p.atr[a] = int(s.atr && s.atr[a], 0, 9999);
+  p.bauEsp = int(Math.round(int(s.bauEsp, BAU_INICIAL, BAU_MAX) / 10) * 10, BAU_INICIAL, BAU_MAX); p.bau = limparMochila(s.bau, p.bauEsp);
+  p.passivas = limparPassivas(s.passivas, p.classe, p.hab.combate.nv);
   p.inv = limparMochila(s.inv, MAX_INV); p.equip = {};
   for (const slot of SLOTS) { const it = s.equip && limparItem(s.equip[slot]); if (it && baseItem(it.tipo, it.tier).slot === slot) p.equip[slot] = it; }
   for (const k in s.missoes || {}) if (NPCS[k] && s.missoes[k]) { // caçadas repetíveis são sorteadas de novo

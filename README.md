@@ -16,15 +16,19 @@ e viaje de barco para ilhas cada vez mais perigosas.
 
 ## O que tem no jogo
 
-- **Classes:** Guerreiro (corpo a corpo, resistente), Mago (dano mágico à distância) e
-  Arqueiro (ataques rápidos e críticos), cada uma com 4 habilidades liberadas nos níveis 1, 10, 20 e 30 de Combate:
+- **Classes:** Guerreiro (corpo a corpo, resistente), Mago (dano mágico à distância),
+  Arqueiro (ataques rápidos e críticos) e Clérigo (meia distância, cura a si e aos amigos), cada uma com 4 habilidades liberadas nos níveis 1, 10, 20 e 30 de Combate:
   - Guerreiro: Redemoinho, Investida (atordoa), Grito de Guerra (+dano e defesa) e Golpe Sísmico (onda em linha).
   - Mago: Meteoro, Raio em Cadeia, Escudo Arcano (absorve dano) e Nevasca (área que deixa lento).
   - Arqueiro: Chuva de Flechas, Tiro Perfurante, Disparo Triplo e Armadilha de Gelo (congela).
-- **3 ilhas:** Ilha da Alvorada (Nv 1–10), Ilha Brumosa (Nv 11–21) e Ilha Ígnea (Nv 22–32).
+  - Clérigo: Luz Sagrada (dano em volta e cura), Martelo Divino (atordoa), Bênção (+dano, defesa e cura) e Julgamento (até 6 inimigos).
+- **Árvore de passivas:** 76 pontos numa árvore única, 1 ponto por nível de Combate. Cada classe começa num canto e pode
+  chegar à área das outras. Os 8 losangos dourados são os mais fortes e cobram um preço.
+- **4 ilhas:** Ilha da Alvorada (Nv 1–10), Ilha Brumosa (Nv 11–21), Ilha Ígnea (Nv 22–32) e Ilha Áurea (Nv 33–43),
+  com a cidade de Solara e equipamentos de Solarita.
   Cada uma tem seus recursos, 3 monstros com drops próprios e um chefe. Vencer o chefe
   libera o barco para a próxima ilha.
-- **Missões e NPCs:** cada ilha tem um morador perto da doca (Vovô Tobias, Irmã Lume e Mestra Brasa)
+- **Missões e NPCs:** cada ilha tem um morador perto da doca (Vovô Tobias, Irmã Lume, Mestra Brasa e Sábia Helena)
   com 7 missões em sequência: caçar, entregar materiais, forjar, cozinhar e derrotar o chefe. As
   recompensas incluem ouro, XP, Cristais Aurora, equipamentos e pontos de atributo. Depois da última,
   o NPC oferece caçadas repetíveis. O ❗ acima do NPC indica missão nova e o ❓ que dá para entregar.
@@ -38,9 +42,10 @@ e viaje de barco para ilhas cada vez mais perigosas.
   e dá bônus. Ele ganha XP junto com você, até o seu nível de Combate, e muda de forma nos níveis 10 e 25,
   quando aprende e melhora uma habilidade própria. Golenzinho, Dragonete e Aurorinha aparecem ao vencer a
   Sentinela, o Wyrm e o Guardião da Aurora. Peixes cozidos dão XP extra ao pet.
+- **Baú (📦):** perto da doca, guarda materiais e equipamentos. É o mesmo em todas as ilhas e pode ser ampliado com ouro.
 - **Tutorial:** personagens novos começam com o Vovô Tobias ensinando a andar, lutar, coletar, forjar e equipar. Dá para pular.
 - **Missões diárias (🎁):** 3 missões por dia. Completar as três abre o baú do dia, que melhora por 7 dias seguidos.
-- **Conquistas (🎁):** 21 metas com ouro, cristais e pontos de atributo.
+- **Conquistas (🎁):** 23 metas com ouro, cristais e pontos de atributo.
 - **Golpes de chefe:** os chefes avisam os golpes fortes com uma área vermelha no chão. Saia a tempo, ou atordoe o chefe
   para interromper. Com pouca vida, eles golpeiam mais vezes.
 - **Código de backup:** em 📜 Opções, o personagem vira um texto para copiar ou enviar. O mesmo código recupera tudo em outro celular.
@@ -88,6 +93,8 @@ e viaje de barco para ilhas cada vez mais perigosas.
 | `app/src/main/assets/www/js/habilidades.js` | As 4 habilidades de cada classe, barra de atalhos, escudo, buffs e zonas |
 | `app/src/main/assets/www/js/pets.js` | Pets: bônus, evolução, combate, modelos e tela |
 | `app/src/main/assets/www/js/progresso.js` | Missões diárias, baú, conquistas e código de backup |
+| `app/src/main/assets/www/js/passivas.js` | Árvore de passivas e a tela dela |
+| `app/src/main/assets/www/js/bau.js` | Baú de itens |
 | `app/src/main/assets/www/js/tutorial.js` | Tutorial do Vovô Tobias |
 | `app/src/main/assets/www/js/golpes.js` | Golpes avisados dos chefes e controle direcional |
 | `app/src/main/assets/www/js/som.js` | Efeitos sonoros e música ambiente (Web Audio) |

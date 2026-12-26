@@ -52,6 +52,18 @@ function efeitoHabilidade(tipo, x, y, raio, extra) {
   const o = ex.ox != null ? iso(ex.ox, ex.oy) : p;
   const anel = (q, rr, cor, t) => particulas.push({ tipo: 'anel', x: q.x, y: q.y, vx: 0, vy: 0, t: t || 0.35, t0: t || 0.35, r: rr, cor });
   const linha = (cor, larg, t) => particulas.push({ tipo: 'linha', x: o.x, y: o.y - 14, x2: p.x, y2: p.y - 14, vx: 0, vy: 0, t: t || 0.35, t0: t || 0.35, cor, larg });
+  const coluna = (q) => { // pilar de luz
+    particulas.push({ tipo: 'linha', x: q.x, y: q.y - 190, x2: q.x, y2: q.y, vx: 0, vy: 0, t: 0.45, t0: 0.45, cor: '255,226,130', larg: 22 }, { tipo: 'linha', x: q.x, y: q.y - 190, x2: q.x, y2: q.y, vx: 0, vy: 0, t: 0.3, t0: 0.3, cor: '255,255,255', larg: 9 });
+    anel(q, 24, '255,226,130', 0.45);
+    for (let k = 0; k < 5; k++) particulas.push({ tipo: 'brilho', x: q.x + (Math.random() - 0.5) * 26, y: q.y - Math.random() * 20, vx: 0, vy: -50, t: 0.7, t0: 0.7 });
+  };
+  if (tipo === 'martelo') { coluna(p); tremerTela(6); return; }
+  if (tipo === 'julgamento') { for (const [a, b] of ex.pts || [[x, y]]) coluna(iso(a, b)); tremerTela(5); return; }
+  if (tipo === 'luz' || tipo === 'bencao') {
+    anel(p, r, '255,226,130', 0.5); anel(p, r * 0.6, '255,255,255', 0.4);
+    for (let k = 0; k < 20; k++) { const a = k / 20 * Math.PI * 2; particulas.push({ tipo: 'brilho', x: p.x + Math.cos(a) * r * 0.7, y: p.y + Math.sin(a) * r * 0.35, vx: 0, vy: -45 - Math.random() * 40, t: 0.9, t0: 0.9 }); }
+    return;
+  }
   if (tipo === 'investida') {
     for (let k = 0; k <= 8; k++) particulas.push({ tipo: 'fumaca', x: o.x + (p.x - o.x) * k / 8, y: o.y + (p.y - o.y) * k / 8, vx: 0, vy: -10, t: 0.5, t0: 0.5, r: 5 });
     anel({ x: p.x, y: p.y - 10 }, 26, '253,224,71'); tremerTela(5); return;
@@ -279,6 +291,7 @@ function desenhar(tr) {
   for (const pr of ilha.predios) if (dentro(pr.x + 0.5, pr.y + 0.5)) lista.push({ z: pr.x + pr.y + 1, f: () => desenharPredio(pr, tr) });
   for (const e of ilha.enfeites || []) if (dentro(e.x, e.y)) lista.push({ z: e.x + e.y - 0.2, f: () => desenharEnfeite(e, tr) });
   for (const d of ilha.decor || []) if (dentro(d.x + 0.5, d.y + 0.5)) lista.push({ z: d.x + d.y + 1, f: () => desenharLampiao(d, tr) });
+  for (const d of ilha.moradores || []) if (dentro(d.x, d.y)) lista.push({ z: d.x + d.y, f: () => desenharMorador(d, tr) });
   for (const m of ilha.mobs) if (!m.morto && dentro(m.x, m.y)) lista.push({ z: m.x + m.y, f: () => desenharMob(m, tr) });
   lista.push({ z: P.x + P.y, f: () => desenharJogador(tr) });
   if (petAtual() && petEnt && petEnt.ilha === ilha) lista.push({ z: petEnt.x + petEnt.y - 0.01, f: () => desenharPet(petEnt, P.petAtivo, petAtual().nv, tr) });
@@ -543,6 +556,19 @@ function desenharPredio(pr, tr) {
     rotulo('⛵ Barco', p.x, p.y - 92);
     return;
   }
+  if (pr.tipo === 'casa' || pr.tipo === 'fonte') {
+    sombra(p.x, p.y + 4, pr.tipo === 'casa' ? 40 : 30);
+    porVox(spritePredio(pr.tipo + (pr.v || '')), p.x, p.y + 4);
+    if (pr.tipo === 'fonte') for (let k = 0; k < 10; k++) { // jatos de água
+      const f = (tr / 900 + k / 10) % 1, a = k * 2.4, d = f * 17;
+      ctx.fillStyle = `rgba(190,240,255,${(0.9 * (1 - f)).toFixed(3)})`; cubinho(p.x + Math.cos(a) * d, p.y - 42 + f * f * 34 - Math.sin(f * 3.14) * 10 + Math.sin(a) * d * 0.5, 2.4);
+    }
+    return;
+  }
+  if (pr.tipo === 'bau') {
+    sombra(p.x, p.y, 20); porVox(spritePredio('bau'), p.x, p.y); rotulo('📦 Baú', p.x, p.y - 34);
+    return;
+  }
   if (pr.tipo === 'fogueira') {
     brilhoChao(p.x, p.y, 60, '255,150,60', 0.4 + Math.sin(tr / 110) * 0.06);
     porVox(spritePredio('fogueira'), p.x, p.y);
@@ -563,6 +589,14 @@ function desenharPredio(pr, tr) {
   } else rotulo('💰 Mercador', p.x, p.y - 66);
 }
 
+// moradores da cidade: enfeite, com uma fala de vez em quando
+const FALAS_CIDADE = ['Bem-vindo a Solara!', 'Que dia lindo!', 'Cuidado com as harpias.', 'O Serafim já foi nosso guardião...', 'Os colossos eram estátuas.', 'Quer um dourado fresco?', 'Você veio do mar?', 'Belo pet!'];
+function desenharMorador(d, tr) {
+  const p = iso(d.x, d.y), t = tr / 1000 + d.n * 3.7, c = t % 17;
+  sombra(p.x, p.y, 12);
+  porVox(spriteNpc(MORADORES[d.n], t % 4.1 < 0.12), p.x, p.y, 0.92, 0.92 + Math.sin(t * 2) * 0.01);
+  if (c < 4) balao(p.x, p.y - 64, FALAS_CIDADE[(Math.floor(t / 17) * 3 + d.n) % FALAS_CIDADE.length], Math.min(1, c * 3, (4 - c) * 2));
+}
 function desenharLampiao(d, tr) {
   const p = iso(d.x + 0.5, d.y + 0.5);
   brilhoChao(p.x, p.y, 34, '190,140,255', 0.22 + escuridao * 0.25 + Math.sin(tr / 300 + d.x) * 0.04);
@@ -585,17 +619,17 @@ function desenharMob(m, tr) {
   const sq = m.flash > 0 ? 1 + m.flash * 1.2 : 1, atq = m.animAtq > 0.02;
   // andando troca as pernas de lugar; parado só respira
   const o = olhares.get(m), anda = o.t && tr - o.t < 160;
-  const passo = anda && m.d.forma !== 'gosma' ? Math.round(Math.sin(m.fase * 1.6) * 2) : 0;
+  const passo = m.d.voa ? Math.round(Math.sin(m.fase * 1.2) * 2) : anda && m.d.forma !== 'gosma' ? Math.round(Math.sin(m.fase * 1.6) * 2) : 0;
   let s = spriteMob(m, passo, atq && m.d.forma !== 'gosma', q);
   if (m.flash > 0) s = tingirVox(s, '#ffffff', 0.75);
   else if (m.congelado > 0) s = tingirVox(s, '#9fd8ff', 0.6);
   else if (m.lento > 0) s = tingirVox(s, '#7aa8ff', 0.35);
   const gosma = m.d.forma === 'gosma', ach = gosma ? 1 + Math.sin(m.fase * 1.5) * 0.1 : 1 + Math.sin(m.fase * 0.5) * 0.015;
-  const salto = gosma && anda ? Math.max(0, Math.sin(m.fase * 1.5)) * 5 : 0;
+  const salto = m.d.voa ? 10 + Math.sin(tr / 350 + m.uid) * 3 : gosma && anda ? Math.max(0, Math.sin(m.fase * 1.5)) * 5 : 0;
   if (gosma) ctx.globalAlpha = 0.86; // gelatina deixa ver o chão
   porVox(s, p.x, p.y - salto, sq / (gosma ? ach : 1), ach / sq);
   ctx.globalAlpha = 1;
-  const topo = p.y - ({ golem: 52, humano: 52, gosma: 34, lobo: 38, aranha: 36, carang: 36 }[m.d.forma] || 36) * (esc > 1 ? esc * 0.85 : 1) - 4;
+  const topo = p.y - ({ golem: 52, humano: 52, gosma: 34, lobo: 38, aranha: 36, carang: 36, harpia: 52, serafim: 72 }[m.d.forma] || 36) * (esc > 1 ? esc * 0.85 : 1) - 4;
   if (m.hp < m.hpMax || m.chefe || (P.alvo && P.alvo.m === m)) barraBloco(p.x, topo - 6, 34 * Math.min(esc, 1.8), m.hp / m.hpMax, m.chefe ? '#c04dff' : '#ff4a6a');
   if (m.chefe) rotulo(`${m.d.nome} · Nv ${m.d.nv}`, p.x, topo - 11);
   if (m.atordoado > 0 && !(m.congelado > 0)) { ctx.font = '12px system-ui'; ctx.textAlign = 'center'; for (let k = 0; k < 3; k++) { const a = tr / 200 + k * 2.1; ctx.fillText('⭐', p.x + Math.cos(a) * 12, topo - 2 + Math.sin(a) * 4); } }
@@ -606,7 +640,7 @@ function desenharMob(m, tr) {
 }
 
 // resumo do equipamento para desenhar o boneco (também vai pela rede)
-const COR_TIER = { 1: '#c2763a', 2: '#a8b3c4', 3: '#3b3550' };
+const COR_TIER = { 1: '#c2763a', 2: '#a8b3c4', 3: '#3b3550', 4: '#f2d27a' };
 function visualEquip() {
   const q = (s) => P.equip[s] ? { t: P.equip[s].tier, r: P.equip[s].raridade, c: corItem(P.equip[s]) } : null;
   return { e: q('elmo'), a: q('arma'), p: q('peito'), l: q('luvas'), b: q('botas'), cj: ATR ? ATR.pecasConj : 0 };
@@ -634,7 +668,7 @@ function desenharJogador(tr, r) {
   sombra(p.x, p.y, 13);
   if (!r) { // arcos no chão: vida (verde) e recarga da habilidade (azul)
     const arco = (de, ate, cor, l) => { ctx.strokeStyle = cor; ctx.lineWidth = l; ctx.beginPath(); ctx.ellipse(p.x, p.y, 25, 12.5, 0, de, ate, ate < de); ctx.stroke(); };
-    const h0 = habsClasse()[0], pr = 1 - Math.min(1, cdDe(h0) / h0.cd), vd = Math.max(0, P.hp / ATR.vidaMax), A = Math.PI;
+    const h0 = habsClasse()[0], pr = 1 - Math.min(1, cdDe(h0) / (h0.cd * ATR.cdHab)), vd = Math.max(0, P.hp / ATR.vidaMax), A = Math.PI;
     arco(A * 0.56, A * 1.02, 'rgba(7,20,38,.75)', 5); arco(A * 0.44, -A * 0.02, 'rgba(7,20,38,.75)', 5);
     if (vd > 0) arco(A * 0.56, A * (0.56 + 0.46 * vd), vd > 0.35 ? '#5cf06a' : '#ff4a5e', 3);
     if (pr > 0) arco(A * 0.44, A * (0.44 - 0.46 * pr), '#4aa8ff', 3);
@@ -657,6 +691,7 @@ function desenharJogador(tr, r) {
     ctx.strokeStyle = `rgba(196,181,253,${0.6 + Math.sin(t * 5) * 0.2})`; ctx.fillStyle = 'rgba(167,139,250,0.15)'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.ellipse(p.x, p.y - 23, 24, 32, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
+  if (!r && P.bencao > 0) { brilhoChao(p.x, p.y, 34, '255,226,130', 0.45 + Math.sin(t * 5) * 0.1); if (Math.random() < 0.15) particulas.push({ tipo: 'brilho', x: p.x + (Math.random() - 0.5) * 24, y: p.y - Math.random() * 20, vx: 0, vy: -30, t: 0.8, t0: 0.8 }); }
   if (!r && P.buffGrito > 0) {
     ctx.strokeStyle = `rgba(248,113,113,${0.5 + Math.sin(t * 8) * 0.25})`; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.ellipse(p.x, p.y, 18, 9, 0, 0, Math.PI * 2); ctx.stroke();

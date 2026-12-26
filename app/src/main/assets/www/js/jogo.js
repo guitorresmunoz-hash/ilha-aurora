@@ -34,6 +34,7 @@ function novoPersonagem(nome, classe) {
   const p = {
     nome, classe, ouro: 20, ilha: 0, ilhasLib: 1,
     hab: {}, inv: [], equip: {}, hp: 0, x: 0, y: 0, atr: {}, pontos: 3, missoes: {}, abismo: 0, pets: {}, petAtivo: null,
+    passivas: {}, bau: [], bauEsp: BAU_INICIAL,
     stats: Object.assign({}, STATS_BASE), conq: {}, diario: null, tut: 0,
   };
   for (const h in HABILIDADES) p.hab[h] = { nv: 1, xp: 0 };
@@ -59,13 +60,17 @@ function migrarSave(p) {
   if (!p.pets) { p.pets = {}; p.petAtivo = null; }
   p.stats = Object.assign({}, STATS_BASE, p.stats);
   if (!p.conq) p.conq = {};
+  if (!p.passivas) p.passivas = {};
+  if (!p.bau) { p.bau = []; p.bauEsp = BAU_INICIAL; }
+  if (p.abismo > 0 && p.ilhasLib < 4) p.ilhasLib = 4; // já venceu o Wyrm: a Ilha Áurea está aberta
   if (p.tut == null) p.tut = TUT_FIM; // quem já jogava não precisa do tutorial
   return p;
 }
 
 function atributos() {
   const cls = CLASSES[P.classe];
-  const s = { vida: 0, dano: 0, danoPct: 0, velAtq: 0, crit: 0, defesa: 0, regen: 0, velMov: 0, coleta: 0, xpPct: 0 };
+  const s = { vida: 0, dano: 0, danoPct: 0, velAtq: 0, crit: 0, defesa: 0, regen: 0, velMov: 0, coleta: 0, xpPct: 0,
+    vidaPct: 0, defPct: 0, critDano: 0, cdPct: 0, roubo: 0, danoPet: 0, ouroPct: 0, dropPct: 0 };
   let armaDano = 2, pecasConj = 0;
   for (const slot of SLOTS) {
     const it = P.equip[slot];
@@ -79,13 +84,14 @@ function atributos() {
   }
   for (const bn of CONJUNTO.bonus) if (pecasConj >= bn.pecas) for (const k in bn.af) s[k] += bn.af[k];
   somarBonusPet(s);
+  somarPassivas(s);
   const nv = P.hab.combate.nv, A = P.atr, prim = ATRIB_CLASSE[P.classe];
   let danoAtr = 0;
   for (const k of ['forca', 'destreza', 'inteligencia']) danoAtr += A[k] * (k === prim ? 1 : 0.4);
   return {
-    vidaMax: Math.round(cls.vida + cls.vidaNv * (nv - 1) + s.vida + A.vitalidade * 8),
+    vidaMax: Math.round((cls.vida + cls.vidaNv * (nv - 1) + s.vida + A.vitalidade * 8) * (1 + s.vidaPct / 100)),
     dano: (armaDano + s.dano + nv * 0.6 + danoAtr) * (1 + s.danoPct / 100),
-    defesa: Math.round(s.defesa + P.hab.defesa.nv * 0.6),
+    defesa: Math.round((s.defesa + P.hab.defesa.nv * 0.6) * (1 + s.defPct / 100)),
     crit: Math.round(((cls.critBase || 5) + s.crit + A.sorte * 0.4) * 10) / 10,
     intervalo: cls.intervalo / (1 + (s.velAtq + A.agilidade * 1) / 100),
     regen: 0.4 + s.regen + A.vitalidade * 0.08,
@@ -93,8 +99,12 @@ function atributos() {
     coleta: 1 + (s.coleta + A.agilidade * 1.5) / 100,
     forjaVel: 1 + A.destreza * 0.03,
     xpPct: s.xpPct,
-    cdHab: 1,
-    sorte: A.sorte * 0.01,
+    cdHab: Math.max(0.4, 1 - s.cdPct / 100),
+    critMult: 1.8 + s.critDano / 100,
+    roubo: s.roubo / 100,
+    danoPet: 1 + s.danoPet / 100,
+    ouro: 1 + s.ouroPct / 100,
+    sorte: A.sorte * 0.01 + s.dropPct / 100,
     pecasConj,
   };
 }
@@ -111,7 +121,7 @@ function ganharXp(hab, qtd) {
   if (subiu) {
     P.pontos = (P.pontos || 0) + subiu;
     aviso(`${HABILIDADES[hab].ic} ${HABILIDADES[hab].nome} nível ${h.nv}!`, '#fde047');
-    log(`${HABILIDADES[hab].nome} subiu para o nível ${h.nv}. +${subiu} ponto de atributo (toque em 📜).`, '#fde047');
+    log(`${HABILIDADES[hab].nome} subiu para o nível ${h.nv}. +${subiu} ponto de atributo${hab === 'combate' ? ' e de passiva' : ''} (toque em 📜).`, '#fde047');
     efeitoNivel();
     if (hab === 'defesa') recalcular();
     if (hab === 'combate') { recalcular(); P.hp = ATR.vidaMax; }
@@ -259,7 +269,7 @@ function encerrarEvento(silencioso) {
 // ---------------------------------------------------------------------
 function danoCausado(base, def) {
   const crit = Math.random() * 100 < ATR.crit;
-  const d = base * rnd(0.85, 1.15) * (crit ? 1.8 : 1) * (100 / (100 + def * 4));
+  const d = base * rnd(0.85, 1.15) * (crit ? ATR.critMult : 1) * (100 / (100 + def * 4));
   return { d: Math.max(1, Math.round(d)), crit };
 }
 function ferirMob(m, base) {
@@ -268,6 +278,7 @@ function ferirMob(m, base) {
   tocarSom(crit ? 'critico' : 'acerto');
   efeitoAcerto(m.x, m.y, crit);
   texto(m.x, m.y, crit ? d + '!' : d, crit ? '#fde047' : '#fff', (m.chefe ? 1.6 : 1) * (crit ? 1.35 : 1));
+  if (ATR.roubo > 0 && P.hp > 0) P.hp = Math.min(ATR.vidaMax, P.hp + Math.min(d, m.hp) * ATR.roubo);
   if (rede.modo === 'cliente') { // quem decide é o anfitrião
     m.hp = Math.max(0, m.hp - d); m.flash = 0.12;
     redeEnviar({ t: 'dano', u: m.uid, d });
@@ -303,7 +314,7 @@ function recompensas(m) {
   ganharXp('combate', d.xp);
   progressoMissao('matar', m.mid);
   sortearPet(m);
-  const ouro = rndInt(d.ouro[0], d.ouro[1]);
+  const ouro = Math.round(rndInt(d.ouro[0], d.ouro[1]) * ATR.ouro);
   P.ouro += ouro;
   texto(m.x, m.y - 0.5, `+${ouro} 🪙`, '#fbbf24');
   tocarSom('moeda');
@@ -345,7 +356,7 @@ function atacar(m, mult, area, centro) {
     return;
   }
   tocarSom(cls.projetil || 'espada');
-  if (cls.projetil) projeteis.push({ x: P.x, y: P.y, alvo: m, dano: base, tipo: cls.projetil, vel: 12 });
+  if (cls.projetil) projeteis.push({ x: P.x, y: P.y, alvo: m, dano: base, tipo: cls.projetil, cor: cls.corProjetil, vel: 12 });
   else ferirMob(m, base);
 }
 
@@ -355,9 +366,9 @@ function usarCura() {
   if (!rodando || P.hp <= 0) return;
   if (P.hp >= ATR.vidaMax) { log('Sua vida já está cheia.', '#94a3b8'); return; }
   // usa a poção se a vida estiver baixa, senão o melhor peixe
-  const ordem = P.hp < ATR.vidaMax * 0.4 ? ['pocao', 'lavaFlambado', 'trutaGrelhada', 'peixeAssado'] : ['peixeAssado', 'trutaGrelhada', 'lavaFlambado', 'pocao'];
+  const ordem = P.hp < ATR.vidaMax * 0.4 ? ['pocao', ...COMIDAS.slice().reverse()] : [...COMIDAS, 'pocao'];
   for (const id of ordem) if (qtdMat(id) > 0) { comer(id); return; }
-  if (qtdMat('peixe') || qtdMat('truta') || qtdMat('peixeLava')) log('Seus peixes estão crus! Cozinhe na 🔥 fogueira da doca.', '#f87171');
+  if (COZINHA.some((r) => qtdMat(r.cru))) log('Seus peixes estão crus! Cozinhe na 🔥 fogueira da doca.', '#f87171');
   else log('Sem comida ou poções! Pesque e cozinhe, ou compre no mercador.', '#f87171');
 }
 function comer(id) {
@@ -453,7 +464,7 @@ function atualizarAuto(dt) {
   P.autoCura = Math.max(0, (P.autoCura || 0) - dt);
   if (P.hp < ATR.vidaMax * 0.45 && P.autoCura <= 0) {
     P.autoCura = 1.2;
-    const temComida = ['pocao', 'lavaFlambado', 'trutaGrelhada', 'peixeAssado'].some((id) => qtdMat(id) > 0);
+    const temComida = ['pocao', ...COMIDAS].some((id) => qtdMat(id) > 0);
     if (temComida) usarCura();
     else if (a.tipo === 'caca' && P.hp < ATR.vidaMax * 0.3) { desligarAuto('🤖 Auto parou: vida baixa e sem comida!'); aviso('Sem comida! Auto parou', '#f87171'); return; }
   }
@@ -726,6 +737,7 @@ function tocar(sx, sy) {
     if (d < md) { md = d; obj = { o }; }
   }
   for (const pr of ilha.predios) {
+    if (pr.enfeite) continue;
     const p = iso(pr.x + 0.5, pr.y + 0.5);
     const d = Math.hypot(p.x - w.x, p.y - 22 - w.y);
     if (d < 40 && d < md + 10) { md = d; obj = { p: pr }; }

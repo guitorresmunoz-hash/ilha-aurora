@@ -35,8 +35,9 @@ function atualizarHUD() {
   $('ilhaHud').textContent = `${eNoite() ? '🌙' : '☀️'} ${ilha.def.nome} · Nv ${ilha.def.nivel}`;
   $('btAuto').classList.toggle('on', !!P.auto);
   $('autoHud').textContent = P.auto ? `🤖 Auto: ${textoAuto()}${P.autoMsg && !P.alvo ? ' · ' + P.autoMsg : ''}` : '';
-  $('ptsBadge').style.display = P.pontos > 0 ? 'flex' : 'none';
-  $('ptsBadge').textContent = P.pontos;
+  const pts = P.pontos + pontosPassiva();
+  $('ptsBadge').style.display = pts > 0 ? 'flex' : 'none';
+  $('ptsBadge').textContent = pts;
   const nr = rede.modo && rede.status === 'ok' ? qtdJogadores() : 0;
   $('redeBadge').style.display = nr ? 'flex' : 'none';
   $('redeBadge').textContent = nr;
@@ -50,7 +51,7 @@ function atualizarHUD() {
     $('alvoNome').textContent = `${m.d.nome} · Nv ${m.d.nv}`;
     $('alvoBar').style.width = (m.hp / m.hpMax) * 100 + '%';
   } else $('alvoHud').style.display = 'none';
-  const cura = ['peixeAssado', 'trutaGrelhada', 'lavaFlambado', 'pocao'].reduce((s, id) => s + qtdMat(id), 0);
+  const cura = [...COMIDAS, 'pocao'].reduce((s, id) => s + qtdMat(id), 0);
   $('curaQtd').textContent = cura;
   atualizarBarraHab();
 }
@@ -195,7 +196,8 @@ function resumoAtributos() {
 //  Personagem e habilidades
 // ---------------------------------------------------------------------
 function abrirPersonagem() {
-  abrirPainel(P.nome, [['atr', 'Atributos'], ['hab', 'Habilidades'], ['opc', 'Opções']], 'atr', (corpo, pa) => {
+  abrirPainel(P.nome, [['atr', 'Atributos'], ['pas', 'Passivas'], ['hab', 'Habilidades'], ['opc', 'Opções']], P.pontos > 0 || !pontosPassiva() ? 'atr' : 'pas', (corpo, pa) => {
+    if (pa.aba === 'pas') { renderPassivas(corpo, pa); return; }
     if (pa.aba === 'atr') {
       corpo.appendChild(el('div', `<b>${CLASSES[P.classe].ic} ${CLASSES[P.classe].nome}</b> · atributo principal: <b>${ATRIBUTOS[ATRIB_CLASSE[P.classe]].nome}</b>
         <div style="margin-top:6px;font-size:16px">Pontos para distribuir: <b style="color:#fde047">${P.pontos || 0}</b></div>
@@ -259,6 +261,7 @@ function abrirPredio(tipo) {
   else if (tipo === 'barco') abrirBarco();
   else if (tipo === 'fogueira') abrirCozinha();
   else if (tipo === 'npc') abrirNpc();
+  else if (tipo === 'bau') abrirBau();
 }
 
 // ----- Cozinha (fogueira) -----
@@ -301,7 +304,7 @@ function renderForja(corpo, pa) {
   if (pa.aba === 'criar') {
     const ch = chancesCriar(nvForjaAtual(), P.atr.destreza);
     corpo.appendChild(el('div', `Forja nível ${nvF} · Destreza ${P.atr.destreza} (forja ${Math.round((ATR.forjaVel - 1) * 100)}% mais rápida). Chance ao criar: <span style="color:#60a5fa">Incomum ${(ch.incomum * 100).toFixed(0)}%</span> · <span style="color:#facc15">Raro ${(ch.raro * 100).toFixed(1)}%</span> · <span style="color:#c084fc">Épico ${(ch.epico * 100).toFixed(1)}%</span>`, 'peq'));
-    const tiers = [1, 2, 3].filter((t) => t <= P.ilhasLib);
+    const tiers = Object.keys(TIER_MAT).map(Number).filter((t) => t <= P.ilhasLib);
     for (const t of tiers) {
       corpo.appendChild(el('h3', `Tier ${t} ${NOME_TIER[t]}`, ''));
       const tipos = [CLASSES[P.classe].arma, 'elmo', 'peito', 'luvas', 'botas', 'anel', 'amuleto'];
@@ -551,7 +554,7 @@ function cenaInicio() {
   const c = telaVox(300, 176, (poe) => {
     poe(spriteIlhota(1, ILHAS[0].cores), 52, 128, 0.62); poe(spriteIlhota(2, ILHAS[0].cores), 252, 122, 0.62);
     poe(spriteIlhota(0, ILHAS[0].cores), 150, 172, 1.05);
-    poe(spriteJogador('guerreiro', 0, false, false, {}, 0), 146, 118, 1); poe(spriteJogador('mago', 0, false, false, {}, 1), 176, 112, 1); poe(spriteJogador('arqueiro', 0, false, false, {}, 0), 122, 112, 1);
+    poe(spriteJogador('guerreiro', 0, false, false, {}, 0), 146, 118, 1); poe(spriteJogador('mago', 0, false, false, {}, 1), 176, 112, 1); poe(spriteJogador('arqueiro', 0, false, false, {}, 0), 122, 112, 1); poe(spriteJogador('clerigo', 0, false, false, {}, 1), 150, 134, 1);
   });
   c.id = 'cenaInicio'; c.style.height = 'auto'; c.style.width = '';
   return c;

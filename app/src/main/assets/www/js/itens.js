@@ -47,7 +47,7 @@ function sortearAfixos(item, cristal) {
 function novoItem(tipo, tier, raridade, ilvl, sorte) {
   const b = baseItem(tipo, tier);
   const item = { id: ++proxIdItem, tipo, tier, raridade, ilvl: ilvl || tier * 10 - 9, afixos: [] };
-  item.ilvl = Math.max(1, Math.min(35, item.ilvl));
+  item.ilvl = Math.max(1, Math.min(45, item.ilvl));
   sortearAfixos(item, sorte);
   return item;
 }
@@ -73,7 +73,7 @@ function itemConjunto(slot, tier, classe) {
   const tipo = slot === 'arma' ? CLASSES[classe].arma : slot;
   const p = CONJUNTO.pecas[slot];
   const item = { id: ++proxIdItem, tipo, tier, raridade: 4, ilvl: tier * 10, conjunto: true, nomeProprio: p.nome, afixos: [] };
-  const mult = [0, 1, 1.8, 2.8][tier];
+  const mult = [0, 1, 1.8, 2.8, 3.8][tier];
   for (const k in p.afixos) {
     const v = AFIXOS[k].dec ? Math.round(p.afixos[k] * mult * 10) / 10 : Math.round(p.afixos[k] * mult);
     item.afixos.push({ k, t: 0, v });
