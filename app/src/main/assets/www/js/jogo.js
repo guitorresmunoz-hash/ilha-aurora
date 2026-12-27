@@ -17,7 +17,7 @@ window.addEventListener('resize', redimensionar);
 redimensionar();
 
 const CHAVE_SAVE = 'ilha_aurora_save_v1';
-const MAX_INV = 40;
+const MAX_INV = 40; // por aba (ver venda.js)
 
 let P = null;          // personagem
 let ilha = null;       // ilha atual
@@ -35,7 +35,7 @@ function novoPersonagem(nome, classe) {
   const p = {
     nome, classe, ouro: 20, ilha: 0, ilhasLib: 1,
     hab: {}, inv: [], equip: {}, hp: 0, x: 0, y: 0, atr: {}, pontos: 3, missoes: {}, abismo: 0, pets: {}, petAtivo: null,
-    passivas: {}, maestria: {}, arvV: 2, bau: [], bauEsp: BAU_INICIAL,
+    passivas: {}, maestria: {}, arvV: 2, bau: [], bauEsp: BAU_INICIAL, autoVenda: limparAutoVenda(),
     stats: Object.assign({}, STATS_BASE), conq: {}, diario: null, tut: 0, atlas: atlasNovo(), barra: limparBarra(null, classe),
   };
   for (const h in HABILIDADES) p.hab[h] = { nv: 1, xp: 0 };
@@ -66,6 +66,7 @@ function migrarSave(p) {
   p.barra = limparBarra(p.barra, p.classe);
   if (!p.bau) { p.bau = []; p.bauEsp = BAU_INICIAL; }
   if (p.abismo > 0 && p.ilhasLib < 4) p.ilhasLib = 4; // já venceu o Wyrm: a Ilha Áurea está aberta
+  p.autoVenda = limparAutoVenda(p.autoVenda);
   migrarAtlas(p);
   if (p.tut == null) p.tut = TUT_FIM; // quem já jogava não precisa do tutorial
   return p;
@@ -146,12 +147,12 @@ function ganharXp(hab, qtd) {
 //  Inventário
 // ---------------------------------------------------------------------
 function qtdMat(id) { const e = P.inv.find((x) => x.mat === id); return e ? e.qtd : 0; }
-function espacoLivre() { return MAX_INV - P.inv.length; }
+function espacoLivre() { return livreAba(0) + livreAba(1); }
 function addMat(id, qtd) {
   const e = P.inv.find((x) => x.mat === id);
   if (e) { e.qtd += qtd; return true; }
   if (espacoLivre() <= 0) { log('Mochila cheia!', '#f87171'); return false; }
-  P.inv.push({ mat: id, qtd });
+  porNaMochila({ mat: id, qtd });
   return true;
 }
 function tirarMat(id, qtd) {
@@ -163,7 +164,7 @@ function tirarMat(id, qtd) {
 }
 function addItem(item) {
   if (espacoLivre() <= 0) { log('Mochila cheia! Item perdido.', '#f87171'); return false; }
-  P.inv.push({ item });
+  porNaMochila({ item });
   tocarSom('drop');
   return true;
 }
@@ -352,7 +353,7 @@ function recompensas(m) {
   else if (m.chefe) {
     addMat(d.drop, 6); addMat('essencia', rndInt(3, 5));
     const qtd = rndInt(1, 2);
-    for (let i = 0; i < qtd; i++) { const it = itemAleatorio(tier, P.classe, 2); if (addItem(it)) log(`Drop do chefe: ${nomeItem(it)} (${RARIDADES[it.raridade].nome})`, corItem(it)); }
+    for (let i = 0; i < qtd; i++) { const it = itemAleatorio(tier, P.classe, 2); if (receberDrop(it)) log(`Drop do chefe: ${nomeItem(it)} (${RARIDADES[it.raridade].nome})`, corItem(it)); }
     log(`Você derrotou ${d.nome}!`, '#fde047');
     aviso(`🏆 ${d.nome} derrotado!`, '#fde047');
     if (P.ilhasLib < ILHAS.length && P.ilhasLib === ilha.idx + 1) {
@@ -365,7 +366,7 @@ function recompensas(m) {
     if (Math.random() < 0.6 + ATR.sorte) { const q = Math.random() < 0.25 ? 2 : 1; if (addMat(d.drop, q)) texto(m.x, m.y - 1, `+${q}`, '#a7f3d0', 1, vxMat(d.drop)); }
     const bonusAb = ilha.def.abismo ? 1.5 : 1;
     if (Math.random() < (0.12 + ATR.sorte * 0.5) * bonusAb) { addMat('essencia', 1); log('+1 Essência Arcana', '#c4b5fd'); }
-    if (Math.random() < Math.min(0.35, (0.05 + ATR.sorte * 0.3) * bonusAb)) { const it = itemAleatorio(tier, P.classe); if (addItem(it)) log(`Drop: ${nomeItem(it)} (${RARIDADES[it.raridade].nome})`, corItem(it)); }
+    if (Math.random() < Math.min(0.35, (0.05 + ATR.sorte * 0.3) * bonusAb)) { const it = itemAleatorio(tier, P.classe); if (receberDrop(it)) log(`Drop: ${nomeItem(it)} (${RARIDADES[it.raridade].nome})`, corItem(it)); }
   }
   if (ATR.explode > 0) explodirEm(m.x, m.y, 2.2, ATR.explode, m);
   salvar();

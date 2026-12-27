@@ -130,14 +130,14 @@ function botao(txt, fn, sec, desab) { const b = el('button', txt); if (sec) b.cl
 //  Mochila e equipamento
 // ---------------------------------------------------------------------
 function abrirMochila() {
-  abrirPainel('Mochila', [['itens', 'Itens'], ['equip', 'Equipado']], 'itens', renderMochila);
+  abrirPainel('Mochila', [['itens', 'Itens'], ...(temAbaExtra() || naAba(1).length ? [['extra', 'Extra']] : []), ['equip', 'Equipado'], ['venda', 'Auto venda']], 'itens', renderMochila);
 }
 // um espaço da grade; e = { mat, qtd } ou { item }, ou nada para um espaço vazio
 function slotItem(e, sel, aoTocar) {
   const s = el('div', '', 'slot' + (e ? '' : ' vazio') + (sel ? ' sel' : ''));
   if (!e) return s;
   if (e.mat) s.innerHTML = `${icMat(e.mat)}<small>${e.qtd > 99999 ? fmt(e.qtd / 1000) + 'k' : e.qtd}</small>`;
-  else { s.innerHTML = `${icItem(e.item)}<i class="tr">${e.item.grau ? 'G' + e.item.grau : 'T' + e.item.tier}</i>`; s.classList.add('r' + e.item.raridade); }
+  else { s.innerHTML = `${icItem(e.item)}<i class="tr">${e.item.grau ? 'G' + e.item.grau : 'T' + e.item.tier}</i>`; s.classList.add('r' + e.item.raridade); if (e.item.trava) s.insertAdjacentHTML('beforeend', '<i class="cad">🔒</i>'); }
   s.onclick = aoTocar;
   return s;
 }
@@ -155,9 +155,11 @@ function cabecalho(icone, nome, cor, detalhe, rar) {
 const cabecalhoMat = (id, qtd) => cabecalho(icMat(id), `${MATERIAIS[id].nome} ×${fmt(qtd)}`, '#f2f5ff', `${MATERIAIS[id].desc ? MATERIAIS[id].desc + '<br>' : ''}Valor: ${MATERIAIS[id].valor} 🪙 cada`);
 
 function renderMochila(corpo, pa) {
-  if (pa.aba === 'itens') {
-    corpo.appendChild(el('div', contagem('Espaços', P.inv.length, MAX_INV)));
-    corpo.appendChild(gradeItens(P.inv, MAX_INV, pa.sel, (i) => { pa.sel = pa.sel === i ? null : i; redesenharPainel(); }));
+  if (pa.aba === 'venda') renderAutoVenda(corpo);
+  else if (pa.aba === 'itens' || pa.aba === 'extra') {
+    const lista = naAba(pa.aba === 'extra'); // pa.sel é a posição em P.inv
+    corpo.appendChild(el('div', contagem('Espaços', lista.length, MAX_INV)));
+    corpo.appendChild(gradeItens(lista, MAX_INV, pa.sel == null ? null : lista.indexOf(P.inv[pa.sel]), (i) => { const k = P.inv.indexOf(lista[i]); pa.sel = pa.sel === k ? null : k; redesenharPainel(); }));
     if (pa.sel != null && P.inv[pa.sel]) corpo.appendChild(cartaoInv(pa.sel, pa));
   } else {
     // o personagem no meio, com as peças em volta
@@ -180,7 +182,7 @@ function renderMochila(corpo, pa) {
       const c = el('div', htmlItem(it), 'cartao r' + it.raridade), bs = el('div', '', 'botoes');
       bs.appendChild(botao('Desequipar', () => {
         if (espacoLivre() <= 0) { log('Mochila cheia!', '#f87171'); return; }
-        P.inv.push({ item: it }); delete P.equip[pa.selEq]; recalcular(); pa.selEq = null; redesenharPainel();
+        porNaMochila({ item: it }); delete P.equip[pa.selEq]; recalcular(); pa.selEq = null; redesenharPainel();
       }, true));
       c.appendChild(bs); corpo.appendChild(c);
     }
@@ -204,18 +206,24 @@ function cartaoInv(i, pa) {
     const m = MATERIAIS[e.mat];
     c.innerHTML = cabecalhoMat(e.mat, e.qtd);
     if (m.cura || m.curaPct) bs.appendChild(botao('Comer / usar', () => { comer(e.mat); if (P.inv[i] !== e) pa.sel = null; redesenharPainel(); }));
-    bs.appendChild(botao('Jogar fora', () => { P.inv.splice(i, 1); pa.sel = null; redesenharPainel(); }, true));
   } else {
     const it = e.item, b = baseItem(it.tipo, it.tier), atual = P.equip[b.slot];
     c.innerHTML = htmlItem(it, atual ? `<span class="icTxt">${icItem(atual)}</span> <span style="color:${corItem(atual)}">${nomeItem(atual)}</span>` : 'nada');
     const pode = P.hab.combate.nv >= b.nivelReq && (b.slot !== 'arma' || it.tipo === CLASSES[P.classe].arma);
     bs.appendChild(botao(pode ? 'Equipar' : (b.slot === 'arma' && it.tipo !== CLASSES[P.classe].arma ? 'Outra classe' : `Requer Nv ${b.nivelReq}`), () => {
       P.inv.splice(i, 1);
-      if (atual) P.inv.push({ item: atual });
+      if (atual) porNaMochila({ item: atual });
       P.equip[b.slot] = it; recalcular(); pa.sel = null; redesenharPainel();
     }, false, !pode));
-    bs.appendChild(botao('Jogar fora', () => { P.inv.splice(i, 1); pa.sel = null; redesenharPainel(); }, true));
+    bs.appendChild(botao(it.trava ? '🔓 Desproteger' : '🔒 Proteger', () => { if (it.trava) delete it.trava; else it.trava = 1; salvar(); redesenharPainel(); }, true));
   }
+  if (!(e.item && e.item.trava)) bs.appendChild(botao(`Vender${e.mat && e.qtd > 1 ? ' tudo' : ''} · ${fmt(valorEntrada(e))} 🪙`, () => {
+    const nome = e.mat ? MATERIAIS[e.mat].nome : nomeItem(e.item), v = valorEntrada(e);
+    if ((e.mat || e.item.raridade >= 3) && !confirm(`Vender ${nome}${e.mat ? ` ×${fmt(e.qtd)}` : ''} por ${fmt(v)} de ouro?`)) return;
+    venderEntrada(e); tocarSom('moeda'); log(`Vendeu ${nome} por ${fmt(v)} 🪙.`, '#fbbf24'); salvar(); pa.sel = null; redesenharPainel();
+  }, true));
+  if (e.x || temAbaExtra()) bs.appendChild(botao(e.x ? 'Mover para Itens' : 'Mover para Extra', () => { if (mudarDeAba(e)) { pa.sel = null; salvar(); } redesenharPainel(); }, true));
+  if (!(e.item && e.item.trava)) bs.appendChild(botao('Jogar fora', () => { P.inv.splice(i, 1); pa.sel = null; redesenharPainel(); }, true));
   c.appendChild(bs);
   return c;
 }
@@ -559,7 +567,7 @@ function abrirMercador() {
 function valorEntrada(e) { return e.mat ? (MATERIAIS[e.mat].valor || 0) * e.qtd : valorItem(e.item); }
 function venderEntrada(e, qtd) {
   const i = P.inv.indexOf(e);
-  if (i < 0) return 0;
+  if (i < 0 || (e.item && e.item.trava)) return 0;
   let ganho;
   if (e.mat) {
     qtd = Math.min(qtd || e.qtd, e.qtd);
@@ -579,11 +587,11 @@ function venderVarias(lista, aviso2) {
 }
 function renderVenda(corpo, pa) {
   if (!pa.marcados) pa.marcados = new Set();
-  for (const e of [...pa.marcados]) if (!P.inv.includes(e)) pa.marcados.delete(e);
+  for (const e of [...pa.marcados]) if (!P.inv.includes(e) || (e.item && e.item.trava)) pa.marcados.delete(e);
   const marc = [...pa.marcados];
   // atalhos
   const bs = el('div', '', 'botoes'); bs.style.marginTop = '0'; bs.style.marginBottom = '10px';
-  const comuns = P.inv.filter((e) => e.item && e.item.raridade === 0);
+  const comuns = P.inv.filter((e) => e.item && e.item.raridade === 0 && !e.item.trava);
   if (comuns.length) bs.appendChild(botao(`Vender equipamentos comuns (${comuns.length})`, () => { venderVarias(comuns, 'item(ns)'); redesenharPainel(); }, true));
   if (marc.length) {
     const tot = marc.reduce((t, e) => t + valorEntrada(e), 0);
@@ -601,6 +609,7 @@ function renderVenda(corpo, pa) {
     const on = pa.marcados.has(e);
     const l = el('div', `<div class="ic${e.item ? ' r' + e.item.raridade : ''}${on ? ' marcado' : ''}">${ic}</div><div class="info"><b style="color:${e.item ? corItem(e.item) : '#f2f5ff'}">${nome}</b>
       <div class="peq">${e.mat ? `${un} 🪙 cada · tudo: <b style="color:#fbbf24">${fmt(un * e.qtd)} 🪙</b>` : `${fmt(un)} 🪙`}</div></div>`, 'lin');
+    if (e.item && e.item.trava) { l.appendChild(el('span', '🔒 Protegido', 'peq')); corpo.appendChild(l); continue; }
     if (on) l.style.outline = '2px solid #7ee6f2';
     l.querySelector('.info').onclick = () => { if (on) pa.marcados.delete(e); else pa.marcados.add(e); redesenharPainel(); };
     l.querySelector('.ic').onclick = l.querySelector('.info').onclick;
