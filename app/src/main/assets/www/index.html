@@ -205,6 +205,8 @@
   #btAtacar { position: fixed; right: 142px; bottom: 82px; width: 48px; height: 48px; font-size: 21px; z-index: 3; display: none; border-color: #ff6a7a; background: radial-gradient(circle, #4a1c34, #160a22); }
   #ilhaHud { font: 400 18px/1 "Jersey 15", system-ui, sans-serif; color: #fff; background: linear-gradient(#16264e, #0a1430); border: 2px solid #c9a24a; border-radius: 4px; box-shadow: 0 0 0 2px #050d1e; padding: 4px 9px 5px; margin: 7px 0 2px 2px; }
   #alvoHud { max-width: 190px; }
+  #restamHud { display: none; width: fit-content; font: 400 18px/1 "Jersey 15", system-ui, sans-serif; color: #fff; background: linear-gradient(#4a1a34, #240c20); border: 2px solid #ff6a7a; border-radius: 4px; box-shadow: 0 0 0 2px #050d1e; padding: 4px 9px 5px; margin: 7px 0 4px 2px; }
+  #missaoHud { max-width: calc(100% - 112px); }
   #mapa { position: absolute; right: 12px; top: 84px; width: 92px; height: 92px; background: #071426d9; border: 2px solid #c9a24a; border-radius: 4px; box-shadow: 0 0 0 2px #050d1e; image-rendering: pixelated; }
 
   /* pets */
@@ -304,6 +306,7 @@
   <div class="linha" style="justify-content:space-between"><div id="ilhaHud"></div><div id="eventoHud"></div></div>
   <canvas id="mapa" width="92" height="92" style="inset:auto 12px auto auto;top:84px"></canvas>
   <div id="autoHud"></div>
+  <div id="restamHud"></div>
   <div id="missaoHud"></div>
   <div id="alvoHud"><div id="alvoNome"></div><div class="barra"><div id="alvoBar"></div></div></div>
 </div>
