@@ -223,6 +223,7 @@ function limparItem(i) {
   if (!i || !temChave(NOME_BASE, i.tipo) || !TIER_MAT[i.tier] || !RARIDADES[i.raridade]) return null;
   const n = (v, a, b) => Math.max(a, Math.min(b, Number.isFinite(+v) ? +v : a));
   const it = { id: ++proxIdItem, tipo: i.tipo, tier: +i.tier, raridade: +i.raridade, ilvl: 1, afixos: [] };
+  if (i.trava) it.trava = 1;
   if (i.grau && it.tier === 14) it.grau = Math.round(n(i.grau, 1, GRAU_MAX));
   it.ilvl = Math.round(n(i.ilvl, 1, it.grau ? NV_GRAU(it.grau) + 14 : NV_MAX));
   for (const a of Array.isArray(i.afixos) ? i.afixos.slice(0, 8) : []) if (a && temChave(AFIXOS, a.k)) it.afixos.push({ k: a.k, t: Math.round(n(a.t, 0, 5)), v: n(a.v, 0, 1e9) });
@@ -230,11 +231,11 @@ function limparItem(i) {
   return it;
 }
 function limparMochila(l, max) {
-  const r = [];
+  const r = [], por = (e, n) => { if (e.x) n.x = 1; r.push(n); };
   for (const e of Array.isArray(l) ? l : []) {
     if (r.length >= max || !e) continue;
-    if (e.mat && temChave(MATERIAIS, e.mat) && e.qtd > 0) r.push({ mat: e.mat, qtd: Math.floor(Math.min(1e6, e.qtd)) });
-    else if (e.item) { const it = limparItem(e.item); if (it) r.push({ item: it }); }
+    if (e.mat && temChave(MATERIAIS, e.mat) && e.qtd > 0) por(e, { mat: e.mat, qtd: Math.floor(Math.min(1e6, e.qtd)) });
+    else if (e.item) { const it = limparItem(e.item); if (it) por(e, { item: it }); }
   }
   return r;
 }
@@ -247,12 +248,13 @@ function limparSave(s) {
   p.x = +s.x || 0; p.y = +s.y || 0; p.hp = Math.max(0, +s.hp || 0); p.relogio = +s.relogio || 60;
   for (const h in HABILIDADES) if (s.hab[h]) p.hab[h] = { nv: int(s.hab[h].nv, 1, NV_MAX), xp: int(s.hab[h].xp, 0, 1e9) };
   for (const a in ATRIBUTOS) p.atr[a] = int(s.atr && s.atr[a], 0, 9999);
-  p.bauEsp = int(Math.round(int(s.bauEsp, BAU_INICIAL, BAU_MAX) / 10) * 10, BAU_INICIAL, BAU_MAX); p.bau = limparMochila(s.bau, p.bauEsp);
+  p.bauEsp = int(Math.round(int(s.bauEsp, BAU_INICIAL, BAU_MAX) / 10) * 10, BAU_INICIAL, BAU_MAX); p.bau = limparMochila(s.bau, p.bauEsp); for (const e of p.bau) delete e.x;
   p.passivas = limparPassivas(s.passivas, p.classe, p.hab.combate.nv);
   p.arvV = s.arvV === 2 ? 2 : 0;
   p.maestria = limparMaestria(s.maestria, p.hab.combate.nv - 1 - Object.keys(p.passivas).length);
   p.barra = limparBarra(s.barra, p.classe);
-  p.inv = limparMochila(s.inv, MAX_INV); p.equip = {};
+  { const l = Array.isArray(s.inv) ? s.inv.filter(Boolean) : []; p.inv = [...limparMochila(l.filter((e) => !e.x), MAX_INV), ...limparMochila(l.filter((e) => e.x), MAX_INV)]; }
+  p.autoVenda = limparAutoVenda(s.autoVenda); p.equip = {};
   for (const slot of SLOTS) { const it = s.equip && limparItem(s.equip[slot]); if (it && baseItem(it.tipo, it.tier).slot === slot) p.equip[slot] = it; }
   for (const k in s.missoes || {}) if (NPCS[k] && s.missoes[k]) { // caçadas repetíveis são sorteadas de novo
     const e = s.missoes[k], i = int(e.i, 0, NPCS[k].missoes.length);

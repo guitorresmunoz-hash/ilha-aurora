@@ -257,7 +257,7 @@ const sorteioParte = (v) => Math.floor(v) + (Math.random() < v % 1 ? 1 : 0); // 
 function premiosAtlas(m) {
   const d = m.d, g = ilha.def.grau, A = ilha.def.atlas, b = A.bonus, vezes = (id, x) => (A.premio === id ? x : 1), ganhou = [];
   const mat = (id, q) => { q = sorteioParte(q); if (q > 0 && addMat(id, q)) ganhou.push(`+${q} ${MATERIAIS[id].nome}`); };
-  const equip = (rar) => { const it = itemDoAtlas(g, rar); if (addItem(it)) log(`${m.chefe ? 'Drop do chefe' : 'Drop'}: ${nomeItem(it)} (${RARIDADES[rar].nome}, grau ${g})`, corItem(it)); };
+  const equip = (rar) => { const it = itemDoAtlas(g, rar); if (receberDrop(it)) log(`${m.chefe ? 'Drop do chefe' : 'Drop'}: ${nomeItem(it)} (${RARIDADES[rar].nome}, grau ${g})`, corItem(it)); };
   const carta = (gr, q) => { q = sorteioParte(q); if (q > 0) { darCarta(gr, 0, q); ganhou.push(`+${q} Carta${q > 1 ? 's' : ''} de grau ${gr}`); } };
   if (m.chefe) {
     mat('poEstelar', (6 + rnd(0, 3)) * b * vezes('po', 2));

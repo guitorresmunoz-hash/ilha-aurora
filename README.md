@@ -55,6 +55,9 @@ e viaje de barco para ilhas cada vez mais perigosas.
   Sentinela, o Wyrm e o Guardião da Aurora. Peixes cozidos dão XP extra ao pet.
 - **Itens em blocos:** equipamentos, materiais, peixes e comidas têm modelos no mesmo estilo do mundo (`js/voxel_itens.js`).
   A cor do equipamento vem do tier, a joia vem da raridade, e a peça ganha enfeites nos tiers 4, 8 e 12.
+- **Auto venda (🎒):** vende na hora os equipamentos que os monstros soltam, nas raridades escolhidas (Comum, Incomum ou Raro).
+  Começa desligada e nunca vende peças equipadas, Épicos, Conjunto da Aurora nem itens protegidos com 🔒. Também dá para vender direto na mochila.
+- **Aba extra (🎒):** mais 40 espaços na mochila. Por enquanto é de todos; a regra de quem tem direito fica em `temAbaExtra`, no `venda.js`.
 - **Baú (📦):** perto da doca, guarda materiais e equipamentos. É o mesmo em todas as ilhas e pode ser ampliado com ouro.
 - **Tutorial:** personagens novos começam com o Vovô Tobias ensinando a andar, lutar, coletar, forjar e equipar. Dá para pular.
 - **Missões diárias (🎁):** 3 missões por dia. Completar as três abre o baú do dia, que melhora por 7 dias seguidos.
@@ -125,6 +128,7 @@ e viaje de barco para ilhas cada vez mais perigosas.
 | `app/src/main/assets/www/js/passivas_mestre.js` | Rodas de fora da árvore, Mestres e os efeitos deles em combate |
 | `app/src/main/assets/www/js/arvore_tela.js` | Tela da árvore de passivas |
 | `app/src/main/assets/www/js/bau.js` | Baú de itens |
+| `app/src/main/assets/www/js/venda.js` | Aba extra da mochila e auto venda |
 | `app/src/main/assets/www/js/tutorial.js` | Tutorial do Vovô Tobias |
 | `app/src/main/assets/www/js/golpes.js` | Golpes avisados dos chefes e controle direcional |
 | `app/src/main/assets/www/js/som.js` | Efeitos sonoros e música ambiente (Web Audio) |
