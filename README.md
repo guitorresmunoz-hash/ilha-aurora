@@ -59,6 +59,8 @@ e viaje de barco para ilhas cada vez mais perigosas.
   Começa desligada e nunca vende peças equipadas, Épicos, Conjunto da Aurora nem itens protegidos com 🔒. Também dá para vender direto na mochila.
 - **Aba extra (🎒):** mais 40 espaços na mochila. Por enquanto é de todos; a regra de quem tem direito fica em `temAbaExtra`, no `venda.js`.
 - **Baú (📦):** perto da doca, guarda materiais e equipamentos. É o mesmo em todas as ilhas e pode ser ampliado com ouro.
+- **Vários personagens:** até 6 no mesmo aparelho, cada um com o próprio nível, ouro, mochila, baú e pets. A escolha fica na tela inicial;
+  durante o jogo, 📜 Opções, Trocar ou criar personagem.
 - **Tutorial:** personagens novos começam com o Vovô Tobias ensinando a andar, lutar, coletar, forjar e equipar. Dá para pular.
 - **Missões diárias (🎁):** 3 missões por dia. Completar as três abre o baú do dia, que melhora por 7 dias seguidos.
 - **Conquistas (🎁):** 30 metas com ouro, cristais e pontos de atributo.
@@ -132,6 +134,7 @@ e viaje de barco para ilhas cada vez mais perigosas.
 | `app/src/main/assets/www/js/arvore_tela.js` | Tela da árvore de passivas |
 | `app/src/main/assets/www/js/bau.js` | Baú de itens |
 | `app/src/main/assets/www/js/venda.js` | Aba extra da mochila e auto venda |
+| `app/src/main/assets/www/js/personagens.js` | Vagas de personagem e tela inicial (escolher, criar e apagar) |
 | `app/src/main/assets/www/js/tutorial.js` | Tutorial do Vovô Tobias |
 | `app/src/main/assets/www/js/golpes.js` | Golpes avisados dos chefes e controle direcional |
 | `app/src/main/assets/www/js/som.js` | Efeitos sonoros e música ambiente (Web Audio) |

@@ -635,9 +635,9 @@ function desenharMob(m, tr) {
 
 // resumo do equipamento para desenhar o boneco (também vai pela rede)
 const COR_TIER = { 1: '#c2763a', 2: '#a8b3c4', 3: '#3b3550', 4: '#f2d27a' };
-function visualEquip() {
-  const q = (s) => P.equip[s] ? { t: P.equip[s].tier, r: P.equip[s].raridade, c: corItem(P.equip[s]) } : null;
-  return { e: q('elmo'), a: q('arma'), p: q('peito'), l: q('luvas'), b: q('botas'), cj: ATR ? ATR.pecasConj : 0 };
+function visualEquip(p = P) {
+  const e = p.equip || {}, q = (s) => e[s] ? { t: e[s].tier, r: e[s].raridade, c: corItem(e[s]) } : null;
+  return { e: q('elmo'), a: q('arma'), p: q('peito'), l: q('luvas'), b: q('botas'), cj: SLOTS.filter((s) => e[s] && e[s].conjunto).length };
 }
 function desenharJogador(tr, r) {
   const j = r || P;

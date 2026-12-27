@@ -285,13 +285,14 @@ function abrirPersonagem() {
         De tempos em tempos abre uma ✨ Fenda Aurora com cristais e um Guardião que solta peças do ${CONJUNTO.nome}. Quando elas ficarem fracas, suba o tier delas e sorteie adicionais em 🔨 Forja, Reforjar.</div>`, 'cartao'));
     } else {
       corpo.appendChild(el('div', '<div class="peq">O progresso é salvo automaticamente neste aparelho.</div>', 'cartao'));
+      const tr = el('div', `<b>Personagens</b><div class="peq">Você tem ${listarPersonagens().length} de ${MAX_PERSONAGENS}. Cada um tem o próprio nível, ouro, mochila e baú.</div>`, 'cartao'), bt = el('div', '', 'botoes');
+      bt.appendChild(botao('Trocar ou criar personagem', () => sairParaInicio()));
+      tr.appendChild(bt); corpo.appendChild(tr);
       corpo.appendChild(blocoControles());
       corpo.appendChild(blocoBackup());
       corpo.appendChild(blocoRecuperar());
       const bs = el('div', '', 'botoes');
-      bs.appendChild(botao('Apagar personagem e recomeçar', () => {
-        if (confirm('Apagar este personagem? Isso não pode ser desfeito.')) { localStorage.removeItem(CHAVE_SAVE); location.reload(); }
-      }, true));
+      bs.appendChild(botao('Apagar este personagem', () => { if (apagarPersonagem(vagaAtual)) location.reload(); }, true));
       corpo.appendChild(bs);
     }
   });
@@ -648,52 +649,8 @@ function abrirBarco() {
 }
 
 // ---------------------------------------------------------------------
-//  Tela inicial / criação de personagem
+//  Tela inicial (a escolha de personagem está em personagens.js)
 // ---------------------------------------------------------------------
-function telaInicio() {
-  const t = $('telaInicio');
-  const save = carregarSave();
-  let classe = 'guerreiro';
-  t.innerHTML = '';
-  t.appendChild(el('h1', 'ILHA AURORA'));
-  t.appendChild(cenaInicio());
-  t.appendChild(el('p', 'Explore ilhas, cace monstros, colete recursos e forje equipamentos lendários.', 'peq'));
-  if (save) {
-    const c = el('div', `<b>${save.nome}</b> · ${CLASSES[save.classe].ic} ${CLASSES[save.classe].nome} · Nv ${save.hab.combate.nv}<div class="peq">${defIlha(save.ilha).nome}</div>`, 'cartao');
-    c.style.maxWidth = '340px'; c.style.width = '100%'; c.style.marginTop = '16px';
-    t.appendChild(c);
-    const b = botao('Continuar', () => iniciarJogo(save)); b.style.width = '100%'; b.style.maxWidth = '340px';
-    t.appendChild(b);
-    t.appendChild(el('p', 'ou crie um novo personagem (substitui o atual):', 'peq'));
-  }
-  const nome = el('input'); nome.placeholder = 'Nome do personagem'; nome.maxLength = 14;
-  t.appendChild(nome);
-  const box = el('div', '', 'classes');
-  const desenharClasses = () => {
-    box.innerHTML = '';
-    for (const k in CLASSES) {
-      const c = CLASSES[k];
-      const b = el('button', `<div class="ic"></div><div><b>${c.nome}</b><span>${c.desc}</span><span>Habilidade: ${c.habilidade.ic} ${c.habilidade.nome}</span></div>`, 'classe' + (k === classe ? ' on' : ''));
-      b.firstChild.appendChild(telaVox(58, 66, (poe) => poe(spriteJogador(k, 0, false, false, {}, k === 'mago' ? 1 : 0), 27, 60, k === 'mago' ? 0.85 : 1)));
-      b.onclick = () => { classe = k; desenharClasses(); };
-      box.appendChild(b);
-    }
-  };
-  desenharClasses();
-  t.appendChild(box);
-  const criarB = botao(save ? 'Criar novo personagem' : 'Começar aventura', () => {
-    const n = nome.value.trim() && limparNome(nome.value);
-    if (!n) { nome.focus(); nome.style.borderColor = '#f87171'; return; }
-    if (save && !confirm('Isso vai substituir seu personagem atual. Continuar?')) return;
-    iniciarJogo(novoPersonagem(n, classe));
-  }, !!save);
-  criarB.style.width = '100%'; criarB.style.maxWidth = '340px';
-  t.appendChild(criarB);
-  const rec = botao('Tenho um código de backup', () => { const b = blocoRecuperar(); b.style.cssText = 'width:100%;max-width:340px;margin-top:12px'; rec.replaceWith(b); b.scrollIntoView(); }, true);
-  rec.style.cssText = 'width:100%;max-width:340px;margin-top:12px';
-  t.appendChild(rec);
-}
-
 // tela inicial: ilhota flutuante e os heróis em blocos
 function telaVox(larg, alt, desenha) {
   const c = document.createElement('canvas'); c.width = larg * 2; c.height = alt * 2; c.style.width = larg + 'px'; c.style.height = alt + 'px';
