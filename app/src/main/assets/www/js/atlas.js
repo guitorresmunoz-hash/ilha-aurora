@@ -196,6 +196,13 @@ function chegarNaIlha() {
   log(`🗺️ ${ilha.def.nome}, grau ${ilha.def.grau}. Chefe: ${MONSTROS[ilha.def.chefe].nome}. Você só tem uma vida!`, '#ffd75e');
   if (per.length) log(`Perigos: ${per.map((p) => `${p.ic} ${p.nome}`).join(', ')}.`, '#ff9a9a');
 }
+// contador da tela: inimigos que ainda faltam na ilha. O Guardião da Fenda não entra na conta.
+function textoRestantes() {
+  if (!ilha.def.atlas) return '';
+  const l = ilha.mobs.filter((m) => !m.d.evento && !m.remover), vivos = l.filter((m) => !m.morto);
+  if (!vivos.length) return '✅ Nenhum inimigo restante';
+  return `👾 Restam ${vivos.length} de ${l.length}${vivos.some((m) => m.chefe) ? ' · 👑 chefe vivo' : ''}`;
+}
 // chamado quando um monstro morre (no solo ou no anfitrião)
 function morteNoAtlas(m) {
   const v = viagemAqui();

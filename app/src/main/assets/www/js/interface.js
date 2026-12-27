@@ -44,6 +44,9 @@ function atualizarHUD() {
   $('petBadge').style.display = Object.keys(P.pets).length ? 'none' : 'flex';
   $('btChat').style.display = nr ? 'block' : 'none';
   $('missaoHud').textContent = textoMissaoHud();
+  const restam = textoRestantes();
+  $('restamHud').style.display = restam ? 'block' : 'none';
+  $('restamHud').textContent = restam;
   $('eventoHud').textContent = evento ? `✨ Fenda Aurora: ${Math.ceil(evento.fim - tempoIlha)}s` : '';
   const m = P.alvo && P.alvo.m;
   if (m && !m.morto) {
@@ -774,6 +777,7 @@ function atualizarMapa(agora) {
   g.clearRect(0, 0, L, L); g.drawImage(mapaBase.cv, 0, 0);
   const ponto = (x, y, cor, t) => { const [a, b] = pos(x, y); g.fillStyle = '#071426'; g.fillRect(Math.round(a) - t / 2 - 1, Math.round(b) - t / 2 - 1, t + 2, t + 2); g.fillStyle = cor; g.fillRect(Math.round(a) - t / 2, Math.round(b) - t / 2, t, t); };
   for (const p of ilha.predios) ponto(p.x + 0.5, p.y + 0.5, p.tipo === 'npc' ? '#7ee6f2' : '#ffd75e', 2);
+  if (ilha.def.atlas) for (const m of ilha.mobs) if (!m.chefe && !m.morto) ponto(m.x, m.y, '#ff9a4a', 2); // no Atlas ninguém volta: mostra quem falta
   for (const m of ilha.mobs) if (m.chefe && !m.morto) ponto(m.x, m.y, m.d.evento ? '#5ef0d8' : '#ff4a6a', 4);
   for (const id in rede.jogadores) { const r = rede.jogadores[id]; if (r.i === ilha.idx && r.x != null) ponto(r.x, r.y, '#5cf06a', 3); }
   ponto(P.x, P.y, '#ffffff', 4);
