@@ -194,7 +194,7 @@ function renderConquistas(corpo) {
 //  Código de backup: o personagem inteiro num texto para copiar
 //  Formato: AURORA1.<z comprimido | n normal>.<verificação>.<base64>
 // ---------------------------------------------------------------------
-const CHAVE_ANTERIOR = 'ilha_aurora_save_anterior';
+const CHAVE_ANTERIOR = 'ilha_aurora_save_anterior'; // o último personagem apagado
 function somaVerificacao(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); }
 async function passarFluxo(bytes, Fluxo) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new Fluxo('deflate'))).arrayBuffer()); }
 async function gerarCodigo(p) {
@@ -278,29 +278,18 @@ function limparSave(s) {
   return p;
 }
 
-// troca o personagem do aparelho e guarda o que estava antes
-function trocarPersonagem(novo) {
-  if (P) salvar();
-  const antes = localStorage.getItem(CHAVE_SAVE);
-  P = null; rodando = false; // para não salvar por cima
-  if (antes) localStorage.setItem(CHAVE_ANTERIOR, antes);
-  localStorage.setItem(CHAVE_SAVE, JSON.stringify(novo));
-  location.reload();
-}
 function blocoRecuperar() {
-  const c = el('div', '<b>Recuperar personagem</b><div class="peq">Cole aqui o código que você guardou.</div>', 'cartao');
+  const c = el('div', '<b>Recuperar personagem</b><div class="peq">Cole aqui o código que você guardou. Ele entra numa vaga livre, sem mexer nos outros personagens.</div>', 'cartao');
   const t = el('textarea'); t.rows = 3; t.placeholder = 'AURORA1...'; c.appendChild(t);
   const msg = el('div', '', 'peq'); msg.style.color = '#f87171'; c.appendChild(msg);
   const bs = el('div', '', 'botoes');
   bs.appendChild(botao('Recuperar', async () => {
     try {
-      const p = await lerCodigo(t.value);
-      if (carregarSave() && !confirm(`Trocar o personagem deste aparelho por ${p.nome} (${CLASSES[p.classe].nome}, nível ${p.hab.combate.nv})?`)) return;
-      trocarPersonagem(p);
+      adicionarPersonagem(await lerCodigo(t.value));
     } catch (e) { msg.textContent = e.message; }
   }));
   let ant = null; try { ant = JSON.parse(localStorage.getItem(CHAVE_ANTERIOR)); } catch (e) { /* nada guardado */ }
-  if (ant && CLASSES[ant.classe]) bs.appendChild(botao(`Voltar para ${limparNome(ant.nome)}`, () => { if (confirm('Voltar para o personagem que estava antes neste aparelho?')) trocarPersonagem(ant); }, true));
+  if (ant && CLASSES[ant.classe]) bs.appendChild(botao(`Trazer ${limparNome(ant.nome)} de volta`, () => { try { adicionarPersonagem(ant); localStorage.removeItem(CHAVE_ANTERIOR); } catch (e) { msg.textContent = e.message; } }, true));
   c.appendChild(bs);
   return c;
 }

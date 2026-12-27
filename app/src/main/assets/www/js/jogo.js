@@ -16,7 +16,7 @@ function redimensionar() {
 window.addEventListener('resize', redimensionar);
 redimensionar();
 
-const CHAVE_SAVE = 'ilha_aurora_save_v1';
+const CHAVE_SAVE = 'ilha_aurora_save_v1'; // cada personagem tem a sua (ver personagens.js)
 const MAX_INV = 40; // por aba (ver venda.js)
 
 let P = null;          // personagem
@@ -174,12 +174,12 @@ function addItem(item) {
 // ---------------------------------------------------------------------
 function salvar() {
   if (!P) return;
-  try { localStorage.setItem(CHAVE_SAVE, JSON.stringify(P)); } catch (e) { /* sem espaço */ }
+  try { localStorage.setItem(chaveDaVaga(vagaAtual), JSON.stringify(P)); } catch (e) { /* sem espaço */ }
 }
-function carregarSave() {
+function carregarSave(vaga) {
   try {
-    const s = JSON.parse(localStorage.getItem(CHAVE_SAVE));
-    if (s && s.classe && s.hab) return s;
+    const s = JSON.parse(localStorage.getItem(chaveDaVaga(vaga)));
+    if (s && CLASSES[s.classe] && s.hab && s.hab.combate) return s;
   } catch (e) { /* save inválido */ }
   return null;
 }
