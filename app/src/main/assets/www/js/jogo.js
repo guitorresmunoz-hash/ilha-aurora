@@ -73,6 +73,8 @@ function migrarSave(p) {
 
 // Agilidade e Sorte rendem cada vez menos depois de 150 pontos (o efeito para em 250)
 const rendeAtr = (v) => (v <= 150 ? v : 150 + 100 * (1 - Math.exp((150 - v) / 100)));
+// Força: a redução de dano sobe rápido no começo e nunca passa de 20% (100 pontos = 7,9%, 400 = 17,3%)
+const reducaoForca = (v) => 20 * (1 - Math.exp(-v / 200));
 function atributos() {
   const cls = CLASSES[P.classe];
   const s = { ...zerosMestre(), vida: 0, dano: 0, danoPct: 0, velAtq: 0, crit: 0, defesa: 0, regen: 0, velMov: 0, coleta: 0, xpPct: 0,
@@ -93,13 +95,14 @@ function atributos() {
   somarPassivas(s);
   if (ilha && ilha.def.seca) { s.regen *= 0.5; s.roubo *= 0.5; } // perigo da Carta
   const nv = P.hab.combate.nv, A = P.atr, prim = ATRIB_CLASSE[P.classe];
-  const eN = escalaDefesa(nv), agi = rendeAtr(A.agilidade), sor = rendeAtr(A.sorte); // acima do nível 45 cada ponto de dano e de vida vale mais
+  const eN = escalaDefesa(nv), agi = rendeAtr(A.agilidade), sor = rendeAtr(A.sorte); // acima do nível 45 cada ponto de dano, de vida e de defesa vale mais
   let danoAtr = 0;
   for (const k of ['forca', 'destreza', 'inteligencia']) danoAtr += A[k] * (k === prim ? 1 : 0.4);
   return {
     vidaMax: Math.round((cls.vida + cls.vidaNv * (nv - 1) + s.vida + A.vitalidade * 8 * eN) * Math.max(0.3, 1 + s.vidaPct / 100)),
     dano: (armaDano + s.dano + nv * 0.6 + danoAtr * eN) * Math.max(0.3, 1 + s.danoPct / 100),
-    defesa: Math.round((s.defesa + P.hab.defesa.nv * 0.6) * Math.max(0.3, 1 + s.defPct / 100)),
+    defesa: Math.round((s.defesa + P.hab.defesa.nv * 0.6 + A.forca * 0.15 * eN) * Math.max(0.3, 1 + s.defPct / 100)),
+    redForca: reducaoForca(A.forca),
     crit: Math.round(((cls.critBase || 5) + s.crit + sor * 0.4) * 10) / 10,
     intervalo: cls.intervalo / Math.max(0.3, 1 + (s.velAtq + agi) / 100),
     regen: Math.max(0, 0.4 + s.regen + A.vitalidade * 0.08 * eN),
@@ -662,7 +665,7 @@ function alvosMobs() {
 function levarDano(bruto) {
   if (P.hp <= 0) return;
   if (chanceM(ATR.esquiva)) { texto(P.x, P.y, 'Esquivou!', '#7ee6f2'); return; }
-  const d0 = Math.max(1, Math.round(bruto * rnd(0.85, 1.15) * (100 / (100 + ATR.defesa * multDefesa() * 2)) * (temBf('muralha') ? 0.4 : 1) * defesaMestre()));
+  const d0 = Math.max(1, Math.round(bruto * rnd(0.85, 1.15) * (100 / (100 + ATR.defesa * multDefesa() * 2)) * (temBf('muralha') ? 0.4 : 1) * (1 - ATR.redForca / 100) * defesaMestre()));
   contraAtacar();
   if (temBf('muralha')) revidarMuralha();
   const d = absorverEscudo(d0);

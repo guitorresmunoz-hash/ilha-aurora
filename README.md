@@ -64,6 +64,7 @@ e viaje de barco para ilhas cada vez mais perigosas.
 - **Código de backup:** em 📜 Opções, o personagem vira um texto para copiar ou enviar. O mesmo código recupera tudo em outro celular.
 - **Atributos:** cada nível em qualquer habilidade dá 1 ponto para Força, Agilidade, Destreza,
   Inteligência, Vitalidade ou Sorte. Dá para redistribuir os pontos pagando ouro.
+  - Força: dano (principal do Guerreiro), defesa e redução do dano recebido, que nunca passa de 20%.
   - Agilidade: coleta mais rápida (e um pouco de velocidade de ataque e de movimento).
   - Destreza: forja mais rápida e mais chance de raridade alta ao criar.
   - Inteligência: chance de vir um bônus a mais no item e de subir a raridade na reforja.

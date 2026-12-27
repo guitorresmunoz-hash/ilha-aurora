@@ -276,7 +276,7 @@ const HABILIDADES = {
 
 // Atributos: cada nível em qualquer habilidade dá 1 ponto para distribuir
 const ATRIBUTOS = {
-  forca:        { nome: 'Força',        sigla: 'FOR', ic: '💪', desc: '+1 dano para Guerreiro (+0,4 para as outras classes)' },
+  forca:        { nome: 'Força',        sigla: 'FOR', ic: '💪', desc: '+1 dano para Guerreiro (+0,4 para as outras classes), +0,15 defesa e redução do dano recebido (até 20%)' },
   agilidade:    { nome: 'Agilidade',    sigla: 'AGI', ic: '💨', desc: '+1,5% velocidade de coleta, +1% velocidade de ataque e +0,3% de movimento' },
   destreza:     { nome: 'Destreza',     sigla: 'DES', ic: '🎯', desc: '+1 dano para Arqueiro (+0,4 para as outras), forja 3% mais rápida e +0,4% chance de raridade ao criar' },
   inteligencia: { nome: 'Inteligência', sigla: 'INT', ic: '🔮', desc: '+1 dano para Mago e Clérigo (+0,4 para as outras), +2% chance de status extra nos itens e +0,3% de subir raridade na reforja' },
