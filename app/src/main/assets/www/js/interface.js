@@ -223,7 +223,7 @@ function resumoAtributos() {
   const a = ATR;
   return `<b>Atributos</b>
   <div>⚔️ Dano: ${a.dano.toFixed(1).replace('.', ',')} · ⏱️ ${(1 / a.intervalo).toFixed(2).replace('.', ',')} ataques/s</div>
-  <div>❤️ Vida: ${a.vidaMax} · 🛡️ Defesa: ${a.defesa}</div>
+  <div>❤️ Vida: ${a.vidaMax} · 🛡️ Defesa: ${a.defesa} · 🧱 Redução de dano: ${((1 - (1 - a.redForca / 100) * (1 - a.reduz / 100)) * 100).toFixed(1).replace('.', ',')}%</div>
   <div>🎯 Crítico: ${a.crit}% · 🌿 Regeneração: ${a.regen.toFixed(1).replace('.', ',')}/s</div>
   <div>👢 Velocidade: ${Math.round((a.velMov / 3.3 - 1) * 100)}% · ⛏️ Coleta: +${Math.round((a.coleta - 1) * 100)}% · 📈 XP: +${a.xpPct}%</div>
   ${a.pecasConj ? `<div style="color:#4ade80">${CONJUNTO.nome}: ${a.pecasConj}/7 peças</div>` : ''}`;
