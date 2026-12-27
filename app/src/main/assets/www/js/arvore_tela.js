@@ -99,7 +99,8 @@ function listaMestres(pa) {
 }
 
 // um dedo arrasta, dois aproximam, toque curto escolhe
-function controlesArvore(tela, zoom, ajustar, tocar) {
+function controlesArvore(tela, zoom, ajustar, tocar, camera) {
+  const cam = camera || (() => camArv); // o mapa do Barco usa os mesmos controles
   const dedos = new Map(); let andou = 0, varios = false;
   const pos = (e) => { const b = tela.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
   tela.onpointerdown = (e) => {
@@ -112,10 +113,10 @@ function controlesArvore(tela, zoom, ajustar, tocar) {
     if (!a) return;
     if (dedos.size === 1) {
       andou += Math.hypot(b.x - a.x, b.y - a.y);
-      if (andou > 8 || varios) { camArv.x -= (b.x - a.x) / camArv.z; camArv.y -= (b.y - a.y) / camArv.z; ajustar(); }
+      if (andou > 8 || varios) { const c = cam(); c.x -= (b.x - a.x) / c.z; c.y -= (b.y - a.y) / c.z; ajustar(); }
     } else if (dedos.size === 2) {
       const o = [...dedos].find(([id]) => id !== e.pointerId)[1], d0 = Math.hypot(a.x - o.x, a.y - o.y), d1 = Math.hypot(b.x - o.x, b.y - o.y);
-      camArv.x -= (b.x - a.x) / 2 / camArv.z; camArv.y -= (b.y - a.y) / 2 / camArv.z;
+      const c = cam(); c.x -= (b.x - a.x) / 2 / c.z; c.y -= (b.y - a.y) / 2 / c.z;
       zoom(d0 > 5 ? d1 / d0 : 1, (b.x + o.x) / 2, (b.y + o.y) / 2);
     }
     dedos.set(e.pointerId, b);

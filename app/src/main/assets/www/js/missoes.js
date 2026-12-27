@@ -259,6 +259,7 @@ function renderDiario(corpo) {
 }
 // linha do HUD com a missão aceita da ilha atual
 function textoMissaoHud() {
+  if (P && ilha && ilha.def.atlas) { const v = viagemAqui(); return v && v.venceu ? '🗺️ Ilha vencida! Use o portal ao lado do chefe' : `🗺️ Vença o chefe, ${MONSTROS[ilha.def.chefe].nome}. Você só tem uma vida`; }
   if (!P || !ilha || !NPCS[ilha.idx]) return '';
   const e = estadoMissoes(ilha.idx);
   if (!e.aceita) return '';

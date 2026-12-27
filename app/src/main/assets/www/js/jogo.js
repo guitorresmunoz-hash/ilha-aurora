@@ -25,6 +25,7 @@ let rodando = false;
 let tempoIlha = 0, proxEvento = 0, evento = null;
 let textos = [], projeteis = [], marcaToque = null;
 let cam = { x: 0, y: 0 };
+let quedaNoAtlas = false;
 let predioSel = null; // prédio tocado uma vez, esperando o 2º toque
 
 // ---------------------------------------------------------------------
@@ -35,7 +36,7 @@ function novoPersonagem(nome, classe) {
     nome, classe, ouro: 20, ilha: 0, ilhasLib: 1,
     hab: {}, inv: [], equip: {}, hp: 0, x: 0, y: 0, atr: {}, pontos: 3, missoes: {}, abismo: 0, pets: {}, petAtivo: null,
     passivas: {}, maestria: {}, arvV: 2, bau: [], bauEsp: BAU_INICIAL,
-    stats: Object.assign({}, STATS_BASE), conq: {}, diario: null, tut: 0, barra: limparBarra(null, classe),
+    stats: Object.assign({}, STATS_BASE), conq: {}, diario: null, tut: 0, atlas: atlasNovo(), barra: limparBarra(null, classe),
   };
   for (const h in HABILIDADES) p.hab[h] = { nv: 1, xp: 0 };
   for (const a in ATRIBUTOS) p.atr[a] = 0;
@@ -65,6 +66,7 @@ function migrarSave(p) {
   p.barra = limparBarra(p.barra, p.classe);
   if (!p.bau) { p.bau = []; p.bauEsp = BAU_INICIAL; }
   if (p.abismo > 0 && p.ilhasLib < 4) p.ilhasLib = 4; // já venceu o Wyrm: a Ilha Áurea está aberta
+  migrarAtlas(p);
   if (p.tut == null) p.tut = TUT_FIM; // quem já jogava não precisa do tutorial
   return p;
 }
@@ -79,7 +81,7 @@ function atributos() {
   for (const slot of SLOTS) {
     const it = P.equip[slot];
     if (!it) continue;
-    const b = baseItem(it.tipo, it.tier).base;
+    const b = baseDe(it).base;
     if (b.dano) armaDano = b.dano;
     if (b.defesa) s.defesa += b.defesa;
     if (b.vida) s.vida += b.vida;
@@ -89,6 +91,7 @@ function atributos() {
   for (const bn of CONJUNTO.bonus) if (pecasConj >= bn.pecas) for (const k in bn.af) s[k] += bn.af[k];
   somarBonusPet(s);
   somarPassivas(s);
+  if (ilha && ilha.def.seca) { s.regen *= 0.5; s.roubo *= 0.5; } // perigo da Carta
   const nv = P.hab.combate.nv, A = P.atr, prim = ATRIB_CLASSE[P.classe];
   const eN = escalaDefesa(nv), agi = rendeAtr(A.agilidade), sor = rendeAtr(A.sorte); // acima do nível 45 cada ponto de dano e de vida vale mais
   let danoAtr = 0;
@@ -190,11 +193,12 @@ function entrarIlha(idx, naDoca) {
   P.caminho = []; P.alvo = null; P.coleta = null; predioSel = null;
   projeteis = []; textos = []; limparMestres();
   const c = iso(P.x, P.y); cam.x = c.x; cam.y = c.y;
+  recalcular(); chegarNaIlha();
   if (rede.modo === 'host') enviarMundo();
   aviso(`${ilha.def.nome}`, ilha.def.abismo ? '#c4b5fd' : '#5eead4');
   if (ilha.def.abismo) tocarSom('portal');
   if (ilha.def.abismo) log(`Você entrou no andar ${ilha.def.abismo} do Abismo da Aurora (nível ${ilha.def.nivel}). Vença o chefe para abrir o próximo.`, '#c4b5fd');
-  else log(`Você chegou ${ilha.def.masc ? 'ao' : 'à'} ${ilha.def.nome} (níveis ${ilha.def.nivel}).`, '#5eead4');
+  else if (!ilha.def.atlas) log(`Você chegou ${ilha.def.masc ? 'ao' : 'à'} ${ilha.def.nome} (níveis ${ilha.def.nivel}).`, '#5eead4');
 }
 
 function criarMob(spawn, def) {
@@ -209,9 +213,9 @@ function criarMob(spawn, def) {
 }
 
 function defGuardiao() {
-  const t = ilha.def.tier, ch = MONSTROS[ilha.def.chefe];
+  const t = ilha.def.tier, ch = ilha.def.atlas ? ilha.def.defs[ilha.def.chefe] : MONSTROS[ilha.def.chefe];
   return Object.assign({}, MONSTROS.guardiao, {
-    nv: ch.nv + 2, vida: Math.round(ch.vida * 0.75), dano: Math.round(ch.dano * 0.85), def: ch.def, xp: Math.round(ch.xp * 0.6),
+    nv: ch.nv + 2, vida: Math.round(ch.vida * (ilha.def.atlas ? 0.5 : 0.75)), dano: Math.round(ch.dano * 0.85), def: ch.def, xp: Math.round(ch.xp * 0.6),
     ouro: [ch.ouro[0], ch.ouro[1]], tier: t,
   });
 }
@@ -235,6 +239,7 @@ function iniciarEvento(dados) {
     if (andavel(ilha, i, j) && q > 0.35 && q < 0.8) local = { x: i, y: j };
   }
   if (!local) return;
+  if (viagemAqui()) viagemAqui().ev = 1; // uma Fenda por Carta
   evento = { x: local.x + 0.5, y: local.y + 0.5, fim: tempoIlha + 150, cristais: [], mob: null };
   // cristais em volta
   for (let k = 0; k < 40 && evento.cristais.length < 4; k++) {
@@ -268,7 +273,7 @@ function encerrarEvento(silencioso) {
   if (P.alvo && P.alvo.o && evento.cristais.includes(P.alvo.o)) P.alvo = null;
   if (!silencioso) log('A Fenda Aurora se fechou.', '#2dd4bf');
   evento = null;
-  proxEvento = tempoIlha + 300;
+  proxEvento = ilha.def.atlas ? Infinity : tempoIlha + 300;
 }
 
 // ---------------------------------------------------------------------
@@ -310,8 +315,9 @@ function aplicarDano(m, d, quem) {
   if (m.hp <= 0) matarMob(m);
 }
 function matarMob(m) {
-  m.morto = true; m.volta = m.chefe ? 180 : 25;
+  m.morto = true; m.volta = ilha.def.atlas ? Infinity : m.chefe ? 180 : 25; // no Atlas ninguém volta
   if (m.chefe) cancelarGolpes(m.uid);
+  if (ilha.def.atlas) morteNoAtlas(m);
   tocarSom('morteMob');
   efeitoMorte(m);
   if (P.alvo && P.alvo.m === m) P.alvo = null;
@@ -326,7 +332,7 @@ function recompensas(m) {
   ganharXp('combate', d.xp);
   progressoMissao('matar', m.mid);
   sortearPet(m);
-  const ouro = Math.round(rndInt(d.ouro[0], d.ouro[1]) * ATR.ouro);
+  const ouro = Math.round(rndInt(d.ouro[0], d.ouro[1]) * ATR.ouro * (ilha.def.atlas && ilha.def.atlas.premio === 'ouro' ? 3 : 1));
   P.ouro += ouro;
   texto(m.x, m.y - 0.5, `+${ouro}`, '#fbbf24', 1, vxIcone('moeda'));
   tocarSom('moeda');
@@ -336,10 +342,11 @@ function recompensas(m) {
     const qc = rndInt(1, 2);
     addMat('cristal', qc); log(`+${qc} ${MATERIAIS.cristal.nome}`, '#2dd4bf');
     const slot = escolher(SLOTS);
-    const it = itemConjunto(slot, tier, P.classe);
+    const it = itemConjunto(slot, tier, P.classe, ilha.def.grau);
     if (addItem(it)) { log(`Peça de conjunto: ${it.nomeProprio}!`, '#4ade80'); aviso(`${it.nomeProprio}!`, '#4ade80', icItem(it)); }
     addMat('essencia', 3);
-  } else if (m.chefe) {
+  } else if (ilha.def.atlas) premiosAtlas(m);
+  else if (m.chefe) {
     addMat(d.drop, 6); addMat('essencia', rndInt(3, 5));
     const qtd = rndInt(1, 2);
     for (let i = 0; i < qtd; i++) { const it = itemAleatorio(tier, P.classe, 2); if (addItem(it)) log(`Drop do chefe: ${nomeItem(it)} (${RARIDADES[it.raridade].nome})`, corItem(it)); }
@@ -350,6 +357,7 @@ function recompensas(m) {
       log(`O barco agora leva ${ILHAS[ilha.idx + 1].masc ? 'ao' : 'à'} ${ILHAS[ilha.idx + 1].nome}!`, '#5eead4');
     }
     chefeAbismo(m);
+    if (m.mid === ILHAS[ILHAS.length - 1].chefe) abrirAtlas();
   } else {
     if (Math.random() < 0.6 + ATR.sorte) { const q = Math.random() < 0.25 ? 2 : 1; if (addMat(d.drop, q)) texto(m.x, m.y - 1, `+${q}`, '#a7f3d0', 1, vxMat(d.drop)); }
     const bonusAb = ilha.def.abismo ? 1.5 : 1;
@@ -393,6 +401,8 @@ function comer(id) {
 }
 
 function morrer() {
+  // no Atlas a queda troca de ilha, então espera o quadro atual terminar
+  if (ilha.def.atlas && rede.modo !== 'cliente') { P.hp = 0; quedaNoAtlas = true; return; }
   const perda = Math.floor(P.ouro * 0.1);
   P.ouro -= perda;
   log(`Você caiu! Perdeu ${perda} de ouro e voltou para a doca.`, '#f87171');
@@ -505,7 +515,7 @@ function atualizarAuto(dt) {
     const vivos = (f) => ilha.mobs.filter((m) => !m.morto && !m.remover && f(m))
       .sort((x, y) => Math.hypot(x.x - P.x, x.y - P.y) - Math.hypot(y.x - P.x, y.y - P.y));
     let alvo = vivos((m) => m.mid === a.mid && Math.hypot(m.x - P.x, m.y - P.y) < 18)[0];
-    if (!alvo) alvo = vivos((m) => !m.chefe && m.d.nv <= P.hab.combate.nv + 2 && Math.hypot(m.x - P.x, m.y - P.y) < 9)[0];
+    if (!alvo) alvo = vivos((m) => !m.chefe && (ilha.def.atlas || m.d.nv <= P.hab.combate.nv + 2) && Math.hypot(m.x - P.x, m.y - P.y) < 9)[0];
     if (alvo) { const mid = a.mid; ordemMob(alvo); P.auto.mid = mid; P.autoMsg = ''; }
     else P.autoMsg = 'procurando monstros...';
   }
@@ -519,6 +529,7 @@ function ordemPredio(p) {
 //  Atualização
 // ---------------------------------------------------------------------
 function atualizar(dt) {
+  if (quedaNoAtlas) { quedaNoAtlas = false; cairNoAtlas(); return; }
   tempoIlha += dt;
   P.cdAtq = Math.max(0, (P.cdAtq || 0) - dt);
   P.cdHab = Math.max(0, (P.cdHab || 0) - dt);
@@ -540,7 +551,7 @@ function atualizar(dt) {
         if (P.cdAtq <= 0) { P.cdAtq = ATR.intervalo / multVelAtq(); atacar(m); P.animAtq = 0.2; }
       } else if (!direcional.ativo && direcional.pausa <= 0) {
         P.repath = (P.repath || 0) - dt;
-        if (P.repath <= 0 || !P.caminho.length) { P.repath = 0.4; if (!irAoLado(Math.floor(m.x), Math.floor(m.y))) irPara(Math.floor(m.x), Math.floor(m.y)); }
+        if (P.repath <= 0 || !P.caminho.length) { P.repath = 0.4; if (pertoDe(Math.floor(m.x), Math.floor(m.y)) || !irAoLado(Math.floor(m.x), Math.floor(m.y))) irPara(Math.floor(m.x), Math.floor(m.y)); }
       }
     }
   } else if (a && a.o) {

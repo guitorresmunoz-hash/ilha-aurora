@@ -89,6 +89,12 @@ e viaje de barco para ilhas cada vez mais perigosas.
   gastando materiais daquele tier, essência, cristais e ouro. Elas também podem receber adicionais
   sorteados, até a quantidade de bônus de um Épico, por um custo maior que a reforja comum.
 
+- **Atlas:** depois de vencer a Aurora Primordial, o mapa do ⛵ Barco se abre para o norte e não tem fim.
+  Cada ilha é aberta com uma **Carta**: o grau dela decide a força dos monstros e o **grau dos itens**.
+  É uma vida por Carta. O chefe sempre solta uma Carta do grau seguinte, e a cada 10 graus vencidos
+  aquele grau ganha Cartas grátis. Reforjar a Carta põe perigos em troca de mais prêmios. O Conjunto da
+  Aurora sobe de grau com Pó Estelar. A dificuldade está em `CURVA_ATLAS`, no `atlas.js`.
+
 ## Como jogar
 
 - Toque no chão para andar, num monstro para atacar e numa árvore, rocha ou cardume para coletar.
@@ -108,6 +114,8 @@ e viaje de barco para ilhas cada vez mais perigosas.
 | `app/src/main/assets/www/js/mundo.js` | Geração das ilhas, mapa isométrico e caminhos |
 | `app/src/main/assets/www/js/jogo.js` | Personagem, atributos, combate, coleta e eventos |
 | `app/src/main/assets/www/js/abismo.js` | Abismo da Aurora: andares, escala dos monstros e portal |
+| `app/src/main/assets/www/js/atlas.js` | Atlas: Cartas, graus, perigos, rotas, prêmios e a curva de força |
+| `app/src/main/assets/www/js/atlas_tela.js` | Mapa do Barco e escolha de Cartas |
 | `app/src/main/assets/www/js/habilidades.js` | Habilidades de classe dos níveis 1 a 30, barra de atalhos e escudo |
 | `app/src/main/assets/www/js/habilidades_altas.js` | Habilidades dos níveis 50 a 180, bônus temporários, zonas no chão e escolha da barra |
 | `app/src/main/assets/www/js/pets.js` | Pets: bônus, evolução, combate, modelos e tela |
