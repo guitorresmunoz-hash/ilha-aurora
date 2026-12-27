@@ -15,9 +15,10 @@
 // Força por grau: para deixar o Atlas mais fácil ou mais difícil, mude só aqui.
 const NV_GRAU = (g) => 200 + 4 * g; // nível dos itens e dos monstros
 const CURVA_ATLAS = {
-  vida: (g) => 300000 * Math.pow(NV_GRAU(g) / 204, 1.75),
-  dano: (g) => 90000 * Math.pow(NV_GRAU(g) / 204, 2.4),
+  vida: (g) => 300000 * Math.pow(NV_GRAU(g) / 204, 2),
+  dano: (g) => 90000 * Math.pow(NV_GRAU(g) / 204, 2.55),
   def: 125,
+  golpe: (g) => Math.max(0.6, 1 - 0.006 * g), // espera entre os golpes avisados do chefe: grau 50 = 30% menor, do 67 em diante = 40%
   xp: (g) => 30000 + 1500 * g,
   ouro: (g) => 0.045 * NV_GRAU(g) * NV_GRAU(g),
 };

@@ -701,7 +701,7 @@ function atualizarMob(m, dt, alvos) {
   if (m.morto) {
     if (m.spawn.evento) { m.remover = true; return; }
     m.volta -= dt;
-    if (m.volta <= 0) { m.morto = false; m.hp = m.hpMax; m.x = m.spawn.x; m.y = m.spawn.y; m.estado = 'parado'; m.cdGolpe = null; m.golpeT = 0; }
+    if (m.volta <= 0) { m.morto = false; m.hp = m.hpMax; m.x = m.spawn.x; m.y = m.spawn.y; m.estado = 'parado'; m.cdGolpe = null; m.golpeT = 0; m.atordoado = m.congelado = m.resisteAte = 0; }
     return;
   }
   m.flash = Math.max(0, m.flash - dt);

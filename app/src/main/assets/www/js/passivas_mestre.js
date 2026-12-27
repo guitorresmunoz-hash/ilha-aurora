@@ -35,7 +35,7 @@ const EFEITO_MESTRE = {
   explode: { ic: '💥', t: (v) => `Monstros derrotados explodem: ${v}% do dano de um ataque em quem está em volta` },
   transborda: { ic: '🏺', t: (v) => `Curas das habilidades que passam da vida cheia viram escudo, até ${v}% da vida` },
   renascer: { ic: '🕊️', max: 60, t: (v) => `Ao cair, você se levanta com ${v}% da vida. Uma vez a cada 2 minutos` },
-  atordoa: { ic: '🔨', max: 30, t: (v) => `${v}% de chance de os seus acertos atordoarem por 1s (em chefes, no máximo a cada 8s)` },
+  atordoa: { ic: '🔨', max: 30, t: (v) => `${v}% de chance de os seus acertos atordoarem por 1s. Depois, o inimigo resiste a atordoamentos por 5s (chefes, por 12s)` },
   petDuplo: { ic: '🐾', max: 75, t: (v) => `${v}% de chance de o pet atacar duas vezes` },
 };
 for (const k in EFEITO_MESTRE) { const d = EFEITO_MESTRE[k]; NOME_PASSIVA[k] = [d.n || '', '%', d.ic]; }
@@ -167,7 +167,7 @@ function aposAcerto(m, d, crit) {
     const dps = d * A.veneno / 100 / 3;
     if (!m.veneno || m.veneno.t <= 0 || dps >= m.veneno.dps) m.veneno = { dps, t: 3, tick: m.veneno && m.veneno.t > 0 ? m.veneno.tick : 0.5 };
   }
-  if (!m.morto && chanceM(A.atordoa) && !(m.chefe && m.semAtordoar > tempoIlha)) { atordoar(m, 1); if (m.chefe) m.semAtordoar = tempoIlha + 8; }
+  if (!m.morto && chanceM(A.atordoa)) atordoar(m, 1, false, true);
   if (!crit) return;
   if (A.critCd > 0 && MS.critCdT <= 0 && P.cds) { MS.critCdT = 1; for (const k in P.cds) P.cds[k] = Math.max(0, P.cds[k] - A.critCd); }
   if (A.critExplode > 0 && MS.explodeT <= 0) {

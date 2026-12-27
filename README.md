@@ -64,6 +64,8 @@ e viaje de barco para ilhas cada vez mais perigosas.
 - **Conquistas (🎁):** 30 metas com ouro, cristais e pontos de atributo.
 - **Golpes de chefe:** os chefes avisam os golpes fortes com uma área vermelha no chão. Saia a tempo, ou atordoe o chefe
   para interromper. Com pouca vida, eles golpeiam mais vezes.
+- **Resistência a atordoamento (🛡️):** depois de ser atordoado ou congelado, o monstro resiste por 5s e o chefe por 12s,
+  venha o próximo atordoamento de habilidade, passiva, pet ou amigo.
 - **Código de backup:** em 📜 Opções, o personagem vira um texto para copiar ou enviar. O mesmo código recupera tudo em outro celular.
 - **Atributos:** cada nível em qualquer habilidade dá 1 ponto para Força, Agilidade, Destreza,
   Inteligência, Vitalidade ou Sorte. Dá para redistribuir os pontos pagando ouro.
@@ -97,7 +99,8 @@ e viaje de barco para ilhas cada vez mais perigosas.
   Cada ilha é aberta com uma **Carta**: o grau dela decide a força dos monstros e o **grau dos itens**.
   É uma vida por Carta. O chefe sempre solta uma Carta do grau seguinte, e a cada 10 graus vencidos
   aquele grau ganha Cartas grátis. Reforjar a Carta põe perigos em troca de mais prêmios. O Conjunto da
-  Aurora sobe de grau com Pó Estelar. A dificuldade está em `CURVA_ATLAS`, no `atlas.js`.
+  Aurora sobe de grau com Pó Estelar. Quanto maior o grau, menos tempo o chefe
+  espera entre os golpes. A dificuldade está em `CURVA_ATLAS`, no `atlas.js`.
 
 ## Como jogar
 
