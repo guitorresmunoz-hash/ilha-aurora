@@ -187,6 +187,8 @@ function voltarParaCasa() { entrarIlha(casaDoAtlas(), true); salvar(); }
 
 // chamado ao entrar numa ilha, já com os monstros criados
 function chegarNaIlha() {
+  if (P.auto && ilha.def.atlas) ligarAutoAtlas();
+  else if (P.auto && P.auto.tipo === 'atlas') desligarAuto();
   if (!ehAbismo(ilha.idx) && !ehAtlas(ilha.idx)) P.atlas.casa = ilha.idx;
   if (!ilha.def.atlas) return;
   const v = viagemAqui();
@@ -240,6 +242,36 @@ function cairNoAtlas() {
   voltarParaCasa();
   aviso('Você caiu!', '#f87171');
   log(venceu ? 'Você caiu, mas a ilha já estava vencida.' : `Você caiu e a Carta se perdeu. ${nome} pode ser tentada de novo com outra Carta.`, '#f87171');
+}
+
+// ---------------------------------------------------------------------
+//  AUTO no Atlas: limpa a ilha inteira, sempre do inimigo mais perto para o
+//  mais longe, depois o Guardião da Fenda (se houver) e, por último, o chefe
+// ---------------------------------------------------------------------
+function ligarAutoAtlas() {
+  P.auto = { tipo: 'atlas', pular: {} };
+  P.autoEspera = 0; P.autoMsg = '';
+  P.alvo = null; P.coleta = null; P.caminho = [];
+  log('🤖 Auto ligado: vou limpar a ilha e deixar o chefe por último.', '#86efac');
+}
+function proximoAlvoAtlas(a) {
+  const vez = (m) => (!m.chefe ? 0 : m.d.evento ? 1 : 2), dist = (m) => Math.hypot(m.x - P.x, m.y - P.y);
+  const vivos = ilha.mobs.filter((m) => !m.morto && !m.remover);
+  if (!vivos.length) { desligarAuto('🤖 Ilha limpa! Auto desligado.'); return; }
+  const l = vivos.filter((m) => !(a.pular[m.uid] > tempoIlha)).sort((x, y) => vez(x) - vez(y) || dist(x) - dist(y));
+  // o chefe só entra quando não sobra mais ninguém, nem os que foram pulados por um instante
+  const m = l.find((x) => vez(x) === Math.min(...vivos.map(vez)));
+  if (!m) { P.autoMsg = 'procurando inimigos...'; return; }
+  ordemMob(m);
+  a.uid = m.uid; a.parado = 0; a.hp = m.hp; P.autoMsg = '';
+}
+// se passar 8 segundos sem andar nem ferir o alvo, tenta outro e volta nele depois
+function vigiarAlvoAtlas(a, dt) {
+  const m = P.alvo && P.alvo.m;
+  if (!m || m.uid !== a.uid) return;
+  if (m.hp < a.hp || Math.hypot(P.x - (a.x || 0), P.y - (a.y || 0)) > 0.5) { a.parado = 0; a.hp = m.hp; a.x = P.x; a.y = P.y; return; }
+  a.hp = m.hp; a.parado += dt;
+  if (a.parado > 8) { a.pular[m.uid] = tempoIlha + 6; P.alvo = null; P.caminho = []; }
 }
 
 // ---------------------------------------------------------------------

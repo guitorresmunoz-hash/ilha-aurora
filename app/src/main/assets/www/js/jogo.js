@@ -447,7 +447,7 @@ function pertoDe(ox, oy) { return Math.abs(Math.floor(P.x) - ox) <= 1 && Math.ab
 function ordemMob(m) {
   P.alvo = { m }; P.coleta = null; P.repath = 0;
   P.ultimaOrdem = { tipo: 'caca', mid: m.mid };
-  if (P.auto && !m.chefe) P.auto = { tipo: 'caca', mid: m.mid };
+  if (P.auto && P.auto.tipo !== 'atlas' && !m.chefe) P.auto = { tipo: 'caca', mid: m.mid };
 }
 function ordemRecurso(o) {
   const d = RECURSOS[o.rid];
@@ -465,6 +465,7 @@ function ordemRecurso(o) {
 function alternarAuto() {
   if (!rodando || P.hp <= 0) return;
   if (P.auto) { desligarAuto('Auto desligado.'); return; }
+  if (ilha.def.atlas) { ligarAutoAtlas(); return; }
   let modo = null;
   if (P.alvo && P.alvo.o) modo = { tipo: 'coleta', rid: P.alvo.o.rid };
   else if (P.alvo && P.alvo.m && !P.alvo.m.chefe) modo = { tipo: 'caca', mid: P.alvo.m.mid };
@@ -483,6 +484,7 @@ function desligarAuto(msg) {
 }
 function textoAuto() {
   if (!P.auto) return '';
+  if (P.auto.tipo === 'atlas') return 'limpando a ilha';
   return P.auto.tipo === 'coleta' ? `coletando ${RECURSOS[P.auto.rid].nome}` : `caçando ${MONSTROS[P.auto.mid].nome}`;
 }
 function atualizarAuto(dt) {
@@ -494,16 +496,18 @@ function atualizarAuto(dt) {
     P.autoCura = 1.2;
     const temComida = ['pocao', ...COMIDAS].some((id) => qtdMat(id) > 0);
     if (temComida) usarCura();
-    else if (a.tipo === 'caca' && P.hp < ATR.vidaMax * 0.3) { desligarAuto('🤖 Auto parou: vida baixa e sem comida!'); aviso('Sem comida! Auto parou', '#f87171'); return; }
+    else if (a.tipo !== 'coleta' && P.hp < ATR.vidaMax * 0.3) { desligarAuto('🤖 Auto parou: vida baixa e sem comida!'); aviso('Sem comida! Auto parou', '#f87171'); return; }
   }
-  if (a.tipo === 'caca') {
+  if (a.tipo !== 'coleta') {
     const m = P.alvo && P.alvo.m;
     if (m && !m.morto) autoHabilidades();
   }
+  if (a.tipo === 'atlas') vigiarAlvoAtlas(a, dt);
   if (P.alvo || P.caminho.length) return;
   P.autoEspera -= dt;
   if (P.autoEspera > 0) return;
   P.autoEspera = 0.5;
+  if (a.tipo === 'atlas') { proximoAlvoAtlas(a); return; }
   if (a.tipo === 'coleta') {
     const d = RECURSOS[a.rid];
     if (P.hab[d.hab].nv < d.nv) { desligarAuto(`🤖 Auto parou: precisa de ${HABILIDADES[d.hab].nome} nível ${d.nv}.`); return; }
@@ -640,6 +644,20 @@ function atualizar(dt) {
   cam.y += (c.y - cam.y) * Math.min(1, dt * 8);
 }
 
+// volta em linha reta; se um obstáculo prender o monstro, contorna. Sem isso ele ficaria
+// preso se curando para sempre, e nunca seria derrotado.
+function voltarAoLugar(m, vel, dt) {
+  const x = m.x, y = m.y, p = m.rota && m.rota[0];
+  if (p) { if (moverMob(m, p.x, p.y, vel, dt)) m.rota.shift(); }
+  else if (moverMob(m, m.spawn.x, m.spawn.y, vel, dt)) return true;
+  m.preso = Math.hypot(m.x - x, m.y - y) < vel * dt * 0.3 ? (m.preso || 0) + dt : 0;
+  if (m.preso > 0.5) {
+    if (m.rota) return true; // nem contornando deu: reaparece no lugar dele
+    m.preso = 0; m.rota = acharCaminho(ilha, Math.floor(m.x), Math.floor(m.y), Math.floor(m.spawn.x), Math.floor(m.spawn.y));
+    if (!m.rota) return true;
+  }
+  return false;
+}
 function moverMob(m, tx, ty, vel, dt) {
   const dx = tx - m.x, dy = ty - m.y, d = Math.hypot(dx, dy);
   if (d < 0.05) return true;
@@ -702,7 +720,7 @@ function atualizarMob(m, dt, alvos) {
     else if (moverMob(m, m.destino.x, m.destino.y, vel * 0.4, dt)) { m.estado = 'parado'; m.espera = rnd(2, 5); }
   } else if (m.estado === 'caçando') {
     if (dS > (m.chefe ? 12 : 9) || !j) { m.estado = 'voltando'; return; }
-    m.alvoId = j.id;
+    m.alvoId = j.id; m.rota = null; m.preso = 0;
     if (m.chefe && golpeDoChefe(m, dt, j, dP)) return;
     if (dP > 0.9) moverMob(m, j.x, j.y, vel, dt);
     if (dP < 1.2 && m.cdAtq <= 0) {
@@ -713,7 +731,7 @@ function atualizarMob(m, dt, alvos) {
     }
   } else if (m.estado === 'voltando') {
     m.hp = Math.min(m.hpMax, m.hp + m.hpMax * 0.2 * dt);
-    if (moverMob(m, m.spawn.x, m.spawn.y, vel * 1.3, dt) || dS < 0.3) { m.x = m.spawn.x; m.y = m.spawn.y; m.estado = 'parado'; m.espera = 2; }
+    if (voltarAoLugar(m, vel * 1.3, dt) || dS < 0.3) { m.x = m.spawn.x; m.y = m.spawn.y; m.estado = 'parado'; m.espera = 2; m.rota = null; m.preso = 0; }
   }
   if (m.animAtq) m.animAtq = Math.max(0, m.animAtq - dt);
 }
