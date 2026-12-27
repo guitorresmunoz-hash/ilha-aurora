@@ -136,7 +136,7 @@ function receber(bruto) {
     case 'atordoar': {
       if (rede.modo !== 'host' || o.i !== ilha.idx || !(o.s > 0)) break;
       const m = ilha.mobs.find((q) => q.uid === o.u);
-      if (m) atordoar(m, Math.min(3, o.s), !!o.g);
+      if (m) atordoar(m, Math.min(3, o.s), !!o.g, true);
       break;
     }
     case 'morte': {

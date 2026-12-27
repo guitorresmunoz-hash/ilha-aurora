@@ -39,10 +39,16 @@ function salvarDaQueda() {
 }
 
 // ----- controle de monstros: quem decide é o anfitrião -----
-function atordoar(m, s, gelo) {
+// Depois de cada atordoamento o monstro resiste aos próximos por um tempo, venham de onde vierem
+// (habilidade, passiva, pet ou amigo). Sem isso, quem bate rápido deixa todos parados para sempre.
+const RESISTE_ATORDOAR = 5, RESISTE_ATORDOAR_CHEFE = 12; // segundos, contados do fim do atordoamento
+const resisteAtordoar = (m) => m.resisteAte > tempoIlha;
+function atordoar(m, s, gelo, quieto) {
   if (m.morto) return;
-  m.atordoado = Math.max(m.atordoado || 0, s);
-  if (gelo) m.congelado = Math.max(m.congelado || 0, s);
+  if (resisteAtordoar(m)) { if (!quieto && !(m.atordoado > 0)) texto(m.x, m.y - 0.5, 'Resistiu!', '#cbd5e1', 0.9); return; }
+  m.atordoado = s;
+  if (gelo) m.congelado = s;
+  m.resisteAte = tempoIlha + s + (m.chefe ? RESISTE_ATORDOAR_CHEFE : RESISTE_ATORDOAR);
   if (rede.modo === 'cliente') redeEnviar({ t: 'atordoar', i: ilha.idx, u: m.uid, s, g: gelo ? 1 : 0 });
 }
 
@@ -227,7 +233,7 @@ function anunciarHabs(de, ate) {
 }
 // painel 📜: os espaços da barra e a lista de habilidades
 function renderHabilidadesClasse(corpo, pa) {
-  const n = espacosLivres(), c = el('div', '<b>Habilidades de classe</b><div class="peq">Liberadas pelo nível de Combate. Toque num espaço da barra e depois em "Usar" na habilidade que quer ali.</div>', 'cartao');
+  const n = espacosLivres(), c = el('div', '<b>Habilidades de classe</b><div class="peq">Liberadas pelo nível de Combate. Toque num espaço da barra e depois em "Usar" na habilidade que quer ali. Quem é atordoado ou congelado resiste (🛡️) por 5s depois; chefes, por 12s.</div>', 'cartao');
   if (!(pa.espHab < n)) pa.espHab = n - 1;
   const g = el('div', '', 'espHab');
   NV_ESPACO.forEach((nv, k) => {

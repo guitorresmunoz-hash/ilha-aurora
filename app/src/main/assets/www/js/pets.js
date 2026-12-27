@@ -164,7 +164,7 @@ function habilidadePet(id, f, dano, m, e) {
   if (!m || Math.hypot(m.x - e.x, m.y - e.y) > PETS[id].alcance + 0.4) return false;
   if (id === 'lobinho') { ferirMob(m, dano * 3 * f); efeitoAcerto(m.x, m.y, true); return true; }
   if (id === 'casquinha') { if (P.escudo > 0) return false; P.escudo = Math.round(ATR.vidaMax * 0.1 * f); P.escudoT = 7; efeitoHabilidade('escudo', P.x, P.y, 1); return true; }
-  if (id === 'golenzinho') { for (const o of perto(e.x, e.y, 1.9)) { ferirMob(o, dano * 1.4 * f); if (!o.chefe) o.atordoado = Math.max(o.atordoado || 0, 1.2 * f); } efeitoHabilidade('grito', e.x, e.y, 1.5); return true; }
+  if (id === 'golenzinho') { for (const o of perto(e.x, e.y, 1.9)) { ferirMob(o, dano * 1.4 * f); if (!o.chefe) atordoar(o, 1.2 * f, false, true); } efeitoHabilidade('grito', e.x, e.y, 1.5); return true; }
   if (id === 'dragonete') { for (const o of perto(m.x, m.y, 1.7)) ferirMob(o, dano * 1.8 * f); const p = iso(m.x, m.y); for (let k = 0; k < 18; k++) particulas.push({ tipo: 'fogo', x: p.x, y: p.y - 6, vx: (Math.random() - 0.5) * 110, vy: -20 - Math.random() * 40, t: 0.6, t0: 0.6, r: 6 }); return true; }
   if (id === 'aurorinha') { for (const o of perto(m.x, m.y, 4).slice(0, 4)) projeteis.push({ x: e.x, y: e.y, alvo: o, dano: dano * 1.3 * f, tipo: 'magia', cor: PETS[id].tiro, vel: 9 }); curarPeloPet(0.04 * f); return true; }
   return false;

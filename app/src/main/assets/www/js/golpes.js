@@ -52,7 +52,7 @@ function golpeDoChefe(m, dt, j, dist) {
   m.cdGolpe -= dt;
   if (m.cdGolpe > 0 || !j || dist > 6) return false;
   const furia = m.hp < m.hpMax * 0.4; // com pouca vida, golpeia mais vezes
-  m.cdGolpe = (furia ? 4 : 6) + Math.random() * 1.5;
+  m.cdGolpe = ((furia ? 4 : 6) + Math.random() * 1.5) * (ilha.def.grau ? CURVA_ATLAS.golpe(ilha.def.grau) : 1);
   const id = escolher(lista), g = GOLPES[id];
   const arr = (v) => Math.round(v * 100) / 100;
   const formas = g.formas(m, j).map((o) => { const r = {}; for (const k in o) r[k] = k === 'f' ? o[k] : arr(o[k]); return r; });
