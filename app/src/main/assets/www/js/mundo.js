@@ -140,6 +140,13 @@ function gerarIlha(idx) {
   }
 
   garantirAcesso(ilha);
+  // o chefe precisa estar onde dá para chegar a pé: se caiu num lago ou canto fechado, vai para o tile livre mais perto
+  const alcance = inundar(N, (i, j) => andavel(ilha, i, j), doca.x, doca.y);
+  if (!alcance[chefe.y * N + chefe.x]) {
+    let perto = null, md = 1e9;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const d = Math.hypot(i - chefe.x, j - chefe.y); if (alcance[j * N + i] && d < md) { md = d; perto = { x: i, y: j }; } }
+    if (perto) { chefe.x = perto.x; chefe.y = perto.y; }
+  }
 
   // pontos de surgimento de monstros por zona (mais longe da doca = mais forte)
   const zonas = [[0.18, 0.5], [0.4, 0.78], [0.62, 0.97]];
