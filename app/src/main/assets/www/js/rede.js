@@ -66,6 +66,7 @@ function fimDaRede() {
     // volta a cuidar dos monstros sozinho
     if (evento) encerrarEvento();
     for (const m of ilha.mobs) { m.estado = 'parado'; m.espera = rnd(1, 3); m.nx = null; if (m.morto && !(m.volta > 0)) m.volta = 5; }
+    if (ilha.def.atlas) voltarParaCasa(); // a Carta era do anfitrião
   }
 }
 
@@ -129,7 +130,7 @@ function receber(bruto) {
       const r = rede.jogadores[de];
       if (!r || r.i !== ilha.idx) break;
       const m = ilha.mobs.find((q) => q.uid === o.u);
-      if (m && !m.morto) aplicarDano(m, Math.max(0, Math.min(1e7, +o.d || 0)), de);
+      if (m && !m.morto) aplicarDano(m, Math.max(0, Math.min(1e12, +o.d || 0)), de);
       break;
     }
     case 'atordoar': {

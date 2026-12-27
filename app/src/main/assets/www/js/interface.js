@@ -32,7 +32,7 @@ function atualizarHUD() {
   $('hpTxt').textContent = `${Math.max(0, Math.ceil(P.hp))} / ${ATR.vidaMax}`;
   $('xpBar').style.width = (c.xp / xpPara(c.nv)) * 100 + '%';
   $('ouroTxt').textContent = fmt(P.ouro);
-  $('ilhaHud').textContent = `${eNoite() ? '🌙' : '☀️'} ${ilha.def.nome} · Nv ${ilha.def.nivel}`;
+  $('ilhaHud').textContent = `${eNoite() ? '🌙' : '☀️'} ${ilha.def.nome} · ${ilha.def.grau ? 'Grau ' + ilha.def.grau : 'Nv ' + ilha.def.nivel}`;
   $('btAuto').classList.toggle('on', !!P.auto);
   $('autoHud').textContent = P.auto ? `🤖 Auto: ${textoAuto()}${P.autoMsg && !P.alvo ? ' · ' + P.autoMsg : ''}` : '';
   const pts = P.pontos + pontosPassiva();
@@ -134,7 +134,7 @@ function slotItem(e, sel, aoTocar) {
   const s = el('div', '', 'slot' + (e ? '' : ' vazio') + (sel ? ' sel' : ''));
   if (!e) return s;
   if (e.mat) s.innerHTML = `${icMat(e.mat)}<small>${e.qtd > 99999 ? fmt(e.qtd / 1000) + 'k' : e.qtd}</small>`;
-  else { s.innerHTML = `${icItem(e.item)}<i class="tr">T${e.item.tier}</i>`; s.classList.add('r' + e.item.raridade); }
+  else { s.innerHTML = `${icItem(e.item)}<i class="tr">${e.item.grau ? 'G' + e.item.grau : 'T' + e.item.tier}</i>`; s.classList.add('r' + e.item.raridade); }
   s.onclick = aoTocar;
   return s;
 }
@@ -292,7 +292,7 @@ function abrirPersonagem() {
 function abrirPredio(tipo) {
   if (tipo === 'forja') abrirForja();
   else if (tipo === 'mercador') abrirMercador();
-  else if (tipo === 'barco') abrirBarco();
+  else if (tipo === 'barco' || tipo === 'portal') abrirBarco();
   else if (tipo === 'fogueira') abrirCozinha();
   else if (tipo === 'npc') abrirNpc();
   else if (tipo === 'bau') abrirBau();
@@ -367,7 +367,7 @@ function renderForja(corpo, pa) {
     if (!lista.length) corpo.appendChild(el('div', 'Nenhum equipamento para reforjar.', 'cartao'));
     for (const x of lista) {
       const it = x.it;
-      const l = el('div', `<div class="ic r${it.raridade}">${icItem(it)}</div><div class="info"><b style="color:${corItem(it)}">${nomeItem(it)}</b><div class="peq">${RARIDADES[it.raridade].nome} · ${it.conjunto ? `Tier ${it.tier} · ` : ''}iLvl ${it.ilvl}${it.conjunto && it.tier < tierMaxForja() ? ' · <span style="color:#4ade80">⬆️ pode subir</span>' : ''}${x.onde === 'equipado' ? ' · equipado' : ''}</div></div>`, 'lin');
+      const l = el('div', `<div class="ic r${it.raridade}">${icItem(it)}</div><div class="info"><b style="color:${corItem(it)}">${nomeItem(it)}</b><div class="peq">${RARIDADES[it.raridade].nome} · ${it.grau ? `Grau ${it.grau} · ` : it.conjunto ? `Tier ${it.tier} · ` : ''}iLvl ${it.ilvl}${it.conjunto && (it.tier < tierMaxForja() || (it.tier === 14 && (it.grau || 0) < P.atlas.max)) ? ' · <span style="color:#4ade80">⬆️ pode subir</span>' : ''}${x.onde === 'equipado' ? ' · equipado' : ''}</div></div>`, 'lin');
       l.onclick = () => { pa.selR = pa.selR === it.id ? null : it.id; redesenharPainel(); };
       corpo.appendChild(l);
       if (pa.selR === it.id) corpo.appendChild(it.conjunto ? cartaoConjunto(it, pa) : cartaoReforja(it, pa));
@@ -462,13 +462,50 @@ function blocoAdicionais(it) {
   d.appendChild(bs);
   return d;
 }
+// linhas "antes ➜ depois" de uma peça que vai subir
+function compararPeca(it, novo) {
+  const bA = baseDe(it).base, bN = baseDe(novo).base, nomes = { dano: 'Dano base', defesa: 'Defesa base', vida: 'Vida base' };
+  const linha = (nome, a, b) => `<div>${nome}: ${a} ➜ <b class="ok">${b}</b></div>`;
+  let h = '';
+  for (const k in bN) h += linha(nomes[k], fmt(Math.round(bA[k])), fmt(Math.round(bN[k])));
+  for (const a of novo.afixos) {
+    const velho = it.afixos.find((x) => x.k === a.k);
+    if (velho && velho.v === a.v) continue; // porcentagens não mudam com o grau
+    h += linha(AFIXOS[a.k].nome.replace(/^\+#%? /, ''), velho ? txtAfixo(velho).match(/^\+[\d.,]+%?/)[0] : 0, txtAfixo(a).match(/^\+[\d.,]+%?/)[0]);
+  }
+  return h;
+}
+// Depois do último tier, a peça continua subindo pelos graus do Atlas
+function blocoGrau(it, pa) {
+  const max = P.atlas.max, atual = it.grau || 0;
+  if (atual >= max) return el('div', P.atlas.aberto ? `Para subir ao grau ${atual + 1}, vença uma ilha de grau ${atual + 1} no Atlas.` : 'Esta peça já está no tier máximo. Ela volta a crescer quando o Atlas se abrir.', 'peq');
+  const g = pa.grauC > atual && pa.grauC <= max ? pa.grauC : Math.max(atual + 1, Math.min(max, atual + Math.floor(qtdMat('poEstelar') / PO_POR_GRAU))), custo = custoGrau(it, g);
+  const d = el('div', '');
+  const bt = el('div', '', 'botoes');
+  bt.appendChild(botao('−', () => { pa.grauC = g - 1; redesenharPainel(); }, true, g <= atual + 1));
+  bt.appendChild(el('b', `${atual ? `Grau ${atual}` : 'Tier 14'} ➜ Grau ${g}`)).style.cssText = 'flex:2;align-self:center;text-align:center';
+  bt.appendChild(botao('+', () => { pa.grauC = g + 1; redesenharPainel(); }, true, g >= max));
+  d.appendChild(bt);
+  d.appendChild(el('div', compararPeca(it, ajustarConjunto({ ...it }, it.tier, g)) + htmlCusto(custo)));
+  const bs = el('div', '', 'botoes');
+  bs.appendChild(botao(`🔨 Subir para o grau ${g}`, () => {
+    if (!podePagar(custo)) return;
+    pagar(custo); ajustarConjunto(it, it.tier, g); pa.grauC = null;
+    tocarSom('forja'); registrarFeito('reforjar'); ganharXp('forja', 4000 + 100 * g);
+    aviso(`${nomeItem(it)}: grau ${g}!`, corItem(it), icItem(it)); log(`Reforja: ${nomeItem(it)} subiu para o grau ${g}!`, corItem(it));
+    recalcular(); salvar(); redesenharPainel();
+  }, false, !podePagar(custo)));
+  d.appendChild(bs);
+  return d;
+}
 // Peça do Conjunto da Aurora: sobe de tier para acompanhar as ilhas novas
 function cartaoConjunto(it, pa) {
   const c = el('div', htmlItem(it), 'cartao'), max = tierMaxForja();
   c.appendChild(blocoAdicionais(it));
   if (it.tier >= max) {
     const prox = it.tier + 1;
-    c.appendChild(el('div', TIER_MAT[prox] ? `Para subir ao tier ${prox}, chegue ao nível ${NV_TIER[prox]} de Combate e libere ${ILHAS[prox - 1].nome}.` : 'Esta peça já está no tier máximo.', 'peq'));
+    if (!TIER_MAT[prox]) { c.appendChild(blocoGrau(it, pa)); return c; }
+    c.appendChild(el('div', `Para subir ao tier ${prox}, chegue ao nível ${NV_TIER[prox]} de Combate e libere ${ILHAS[prox - 1].nome}.`, 'peq'));
     return c;
   }
   // começa no melhor tier possível, mas dá para escolher um anterior
@@ -478,18 +515,9 @@ function cartaoConjunto(it, pa) {
     for (let i = it.tier + 1; i <= max; i++) { const b = botao(`T${i}`, () => { pa.tierC = i; redesenharPainel(); }, i !== t); b.style.cssText = 'flex:0 0 auto;padding:8px 12px'; bt.appendChild(b); }
     c.appendChild(bt);
   }
-  const novo = ajustarConjunto({ ...it }, t), bA = baseItem(it.tipo, it.tier).base, bN = baseItem(it.tipo, t).base;
-  const linha = (nome, a, b) => `<div>${nome}: ${a} ➜ <b class="ok">${b}</b></div>`;
-  const nomes = { dano: 'Dano base', defesa: 'Defesa base', vida: 'Vida base' };
-  let h = `<div style="margin-top:12px"><b>Tier ${it.tier} ➜ Tier ${t}</b></div>`;
-  for (const k in bN) h += linha(nomes[k], fmt(Math.round(bA[k])), fmt(Math.round(bN[k])));
-  for (const a of novo.afixos) {
-    const velho = it.afixos.find((x) => x.k === a.k);
-    h += linha(AFIXOS[a.k].nome.replace(/^\+#%? /, ''), velho ? txtAfixo(velho).match(/^\+[\d.,]+%?/)[0] : 0, txtAfixo(a).match(/^\+[\d.,]+%?/)[0]);
-  }
+  c.appendChild(el('div', `<div style="margin-top:12px"><b>Tier ${it.tier} ➜ Tier ${t}</b></div>${compararPeca(it, ajustarConjunto({ ...it }, t))}`));
   const custo = custoConjunto(it, t);
-  h += htmlCusto(custo);
-  c.appendChild(el('div', h));
+  c.appendChild(el('div', htmlCusto(custo)));
   const bs = el('div', '', 'botoes');
   bs.appendChild(botao(`🔨 Subir para o tier ${t}`, () => {
     if (!podePagar(custo)) return;
@@ -591,7 +619,9 @@ function renderVenda(corpo, pa) {
 // ----- Barco -----
 function abrirBarco() {
   const ab = !!ilha.def.abismo;
-  abrirPainel(ab ? '🌀 Portal' : '⛵ Barco', [['ilhas', 'Ilhas'], ['abismo', 'Abismo']], ab ? 'abismo' : 'ilhas', (corpo, pa) => {
+  abrirPainel(ab ? '🌀 Portal' : '⛵ Barco', [['mapa', 'Mapa'], ...(P.atlas.aberto ? [['cartas', 'Cartas']] : []), ['ilhas', 'Lista'], ['abismo', 'Abismo']], ab ? 'abismo' : 'mapa', (corpo, pa) => {
+    if (pa.aba === 'mapa') { renderMapa(corpo, pa); return; }
+    if (pa.aba === 'cartas') { renderCartas(corpo, pa); return; }
     if (pa.aba === 'abismo') { linhasAbismo(corpo); return; }
     const cli = rede.modo === 'cliente';
     if (cli) corpo.appendChild(el('div', '🌐 Você está num grupo: só o anfitrião escolhe a ilha, e todos viajam juntos.', 'cartao'));

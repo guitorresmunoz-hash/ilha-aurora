@@ -56,15 +56,15 @@ function golpeDoChefe(m, dt, j, dist) {
   const id = escolher(lista), g = GOLPES[id];
   const arr = (v) => Math.round(v * 100) / 100;
   const formas = g.formas(m, j).map((o) => { const r = {}; for (const k in o) r[k] = k === 'f' ? o[k] : arr(o[k]); return r; });
-  m.golpeT = g.t; m.dir = j.x - j.y > m.x - m.y ? 1 : -1;
+  m.golpeT = g.t * (ilha.def.pressa || 1); m.dir = j.x - j.y > m.x - m.y ? 1 : -1;
   const novo = { u: m.uid, id, z: formas, dano: Math.round(m.d.dano * g.mult * (m.d.golpe || 1)) };
   comecarGolpe(novo);
   if (rede.modo === 'host') redeEnviar(Object.assign({ t: 'golpe', i: ilha.idx }, novo));
   return true;
 }
 function comecarGolpe(o) {
-  const g = GOLPES[o.id];
-  (ilha.golpes || (ilha.golpes = [])).push({ u: o.u, id: o.id, z: o.z, dano: o.dano, t: g.t, t0: g.t, perto: false });
+  const g = GOLPES[o.id], t = g.t * (ilha.def.pressa || 1);
+  (ilha.golpes || (ilha.golpes = [])).push({ u: o.u, id: o.id, z: o.z, dano: o.dano, t, t0: t, perto: false });
   const m = ilha.mobs.find((q) => q.uid === o.u);
   if (m) texto(m.x, m.y - 1, g.nome + '!', '#ff9a9a', 1.1);
   tocarSom('aviso');
@@ -80,7 +80,7 @@ function golpeDaRede(o) {
   if (o.i !== ilha.idx || !temChave(GOLPES, o.id) || !Array.isArray(o.z) || !(o.dano >= 0)) return;
   const z = o.z.slice(0, 8).filter((f) => f && 'clka'.includes(f.f) && ['x', 'y'].every((k) => Number.isFinite(f[k])) &&
     (f.f === 'c' ? f.r > 0 && f.r < 12 : f.f === 'a' ? f.r > 0 && f.r < 12 && f.r2 >= 0 : Number.isFinite(f.a) && f.c > 0 && f.c < 20 && f.w > 0));
-  if (z.length) comecarGolpe({ u: o.u, id: o.id, z, dano: Math.min(1e5, o.dano) });
+  if (z.length) comecarGolpe({ u: o.u, id: o.id, z, dano: Math.min(1e9, o.dano) });
 }
 
 function atualizarGolpes(dt) {

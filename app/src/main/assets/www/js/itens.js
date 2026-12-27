@@ -25,15 +25,17 @@ function sortearTierAfixo(ilvl, cristal) {
   return disponiveis[0];
 }
 
-function sortearAfixos(item, cristal) { item.afixos = listaAfixos(item.raridade, item.ilvl, cristal, []); }
-// Lista de bônus sorteados para uma raridade; os bônus em `fixos` contam no total e não se repetem
-function listaAfixos(raridade, ilvl, cristal, fixos) {
+function sortearAfixos(item, cristal) { item.afixos = listaAfixos(item.raridade, item.ilvl, cristal, [], item.grau); }
+// Lista de bônus sorteados para uma raridade; os bônus em `fixos` contam no total e não se repetem.
+// Itens com grau (do Atlas) também sorteiam os bônus do Atlas, e os Épicos deles têm um bônus a mais.
+function listaAfixos(raridade, ilvl, cristal, fixos, grau) {
   const r = RARIDADES[raridade], A = atrSorteio();
   let qtd = rndInt(r.afixos[0], r.afixos[1]);
   // Inteligência: chance de vir um status a mais (até o máximo da raridade)
   if (qtd < r.afixos[1] && Math.random() < Math.min(0.6, A.int * 0.02)) qtd++;
+  if (grau && raridade === 3) qtd++;
   qtd -= fixos.length;
-  const chaves = Object.keys(AFIXOS).filter((k) => !fixos.includes(k));
+  const chaves = Object.keys(AFIXOS).filter((k) => !fixos.includes(k) && (grau || !AFIXOS[k].atlas));
   const lista = [];
   while (lista.length < qtd && chaves.length) {
     const k = chaves.splice((Math.random() * chaves.length) | 0, 1)[0];
@@ -48,10 +50,18 @@ function listaAfixos(raridade, ilvl, cristal, fixos) {
   return lista;
 }
 
-function novoItem(tipo, tier, raridade, ilvl, sorte) {
-  const b = baseItem(tipo, tier);
+// Atributos base da peça. O grau do Atlas aumenta a base de tier 14, sem limite.
+function baseDe(item) {
+  const b = baseItem(item.tipo, item.tier);
+  if (!item.grau) return b;
+  const nv = NV_GRAU(item.grau), fV = curvaArma(nv) / curvaArma(NV_TIER[item.tier]), fD = nv / NV_TIER[item.tier], base = {};
+  for (const k in b.base) base[k] = Math.round(b.base[k] * (k === 'defesa' ? fD : fV));
+  return Object.assign({}, b, { base });
+}
+function novoItem(tipo, tier, raridade, ilvl, sorte, grau) {
   const item = { id: ++proxIdItem, tipo, tier, raridade, ilvl: ilvl || NV_TIER[tier], afixos: [] };
-  item.ilvl = Math.max(1, Math.min(NV_MAX, item.ilvl));
+  if (grau) { item.grau = grau; item.ilvl = NV_GRAU(grau) + rndInt(0, 9); }
+  else item.ilvl = Math.max(1, Math.min(NV_MAX, item.ilvl));
   sortearAfixos(item, sorte);
   return item;
 }
@@ -73,23 +83,24 @@ function itemAleatorio(tier, classe, raridadeMin) {
   return novoItem(tipo, tier, rar, ilvl);
 }
 
-function itemConjunto(slot, tier, classe) {
+function itemConjunto(slot, tier, classe, grau) {
   const tipo = slot === 'arma' ? CLASSES[classe].arma : slot;
   const item = { id: ++proxIdItem, tipo, raridade: 4, conjunto: true, nomeProprio: CONJUNTO.pecas[slot].nome };
-  return ajustarConjunto(item, tier);
+  return ajustarConjunto(item, tier, grau);
 }
 // Adicionais sorteados da peça de conjunto (os bônus fixos têm t = 0)
 const extrasConjunto = (item) => (item.afixos || []).filter((a) => a.t > 0);
 // Põe a peça de conjunto no tier pedido: nível do item e bônus fixos daquele tier.
 // Os adicionais já sorteados ficam na peça e crescem junto com o nível do item.
-function ajustarConjunto(item, tier) {
+function ajustarConjunto(item, tier, grau) {
   const p = CONJUNTO.pecas[baseItem(item.tipo, tier).slot];
-  const antes = item.ilvl, ilvl = NV_TIER[tier] + 9;
+  const antes = item.ilvl, ilvl = (grau ? NV_GRAU(grau) : NV_TIER[tier]) + 9;
   const extras = extrasConjunto(item).map((a) => {
     const v = a.v * escalaAfixo(a.k, ilvl) / escalaAfixo(a.k, antes);
     return { k: a.k, t: a.t, v: AFIXOS[a.k].dec ? Math.round(v * 10) / 10 : Math.round(v) };
   });
   item.tier = tier; item.ilvl = ilvl; item.afixos = [];
+  if (grau) item.grau = grau; else delete item.grau;
   const base = [0, 1, 1.8, 2.8, 3.8][Math.min(4, tier)] + Math.max(0, tier - 4) * 0.08;
   for (const k in p.afixos) {
     const mult = base * escalaAfixo(k, item.ilvl);
@@ -104,15 +115,15 @@ function nomeItem(item) {
   return item.nomeProprio || baseItem(item.tipo, item.tier).nome;
 }
 function corItem(item) { return RARIDADES[item.raridade].cor; }
-function valorItem(item) { return Math.floor((4 + item.tier * item.tier * 6) * [1, 2, 4, 8, 10][item.raridade]); }
+function valorItem(item) { return Math.floor((4 + item.tier * item.tier * 6) * (1 + (item.grau || 0) * 0.1) * [1, 2, 4, 8, 10][item.raridade]); }
 
 function txtAfixo(a) {
   const d = AFIXOS[a.k];
   return d.nome.replace('#', d.dec ? a.v.toFixed(1).replace('.', ',') : a.v) + (a.t ? ` <span class="tier">T${a.t}</span>` : '');
 }
 function htmlItem(item, comparar) {
-  const b = baseItem(item.tipo, item.tier);
-  let h = cabecalho(icItem(item), nomeItem(item), corItem(item), `<b style="color:${corItem(item)}">${RARIDADES[item.raridade].nome}</b> · ${NOME_SLOT[b.slot]} · Tier ${item.tier}<br>Nível de item ${item.ilvl} · Requer nível ${b.nivelReq}`, item.raridade);
+  const b = baseDe(item);
+  let h = cabecalho(icItem(item), nomeItem(item), corItem(item), `<b style="color:${corItem(item)}">${RARIDADES[item.raridade].nome}</b> · ${NOME_SLOT[b.slot]} · Tier ${item.tier}${item.grau ? ` · <b style="color:#ffd75e">Grau ${item.grau}</b>` : ''}<br>Nível de item ${item.ilvl} · Requer nível ${b.nivelReq}`, item.raridade);
   if (b.base.dano) h += `<div>Dano base: ${Math.round(b.base.dano)}</div>`;
   if (b.base.defesa) h += `<div>Defesa base: ${b.base.defesa}</div>`;
   if (b.base.vida) h += `<div>Vida base: ${b.base.vida}</div>`;
@@ -144,7 +155,8 @@ const CUSTO_REFORJA = [
 // nos tiers altos a reforja custa mais ouro
 function custoReforja(item) {
   const c = CUSTO_REFORJA[Math.min(3, item.raridade)];
-  return { essencia: c.essencia, ouro: c.ouro * Math.max(1, (item.tier - 3) * 2) };
+  const g = item.grau || 0; // e, no Atlas, o grau também pesa
+  return { essencia: c.essencia + Math.min(20, Math.floor(g / 5)), ouro: Math.round(c.ouro * Math.max(1, (item.tier - 3) * 2) * (1 + g * 0.1)) };
 }
 // Reforja do Conjunto da Aurora: não tem sorteio, a peça sobe direto para o tier escolhido.
 // Usa os materiais daquele tier em dobro; pular vários tiers de uma vez gasta no máximo 3 cristais.
@@ -155,15 +167,21 @@ function custoConjunto(item, tier) {
   mats.cristal = Math.min(3, tier - item.tier);
   return { mats, ouro: custoReforja({ raridade: 3, tier }).ouro };
 }
+// No Atlas a peça sobe de grau com Pó Estelar, até o maior grau que o jogador já venceu
+function custoGrau(item, grau) {
+  const n = grau - (item.grau || 0);
+  return { mats: { poEstelar: PO_POR_GRAU * n, essencia: Math.min(30, 4 + n) }, ouro: 1500 * n + 200 * grau };
+}
+const PO_POR_GRAU = 3;
 // Adicionais do Conjunto da Aurora: os bônus fixos ficam e a peça completa a quantidade de um
 // item Épico. Custa bem mais que a reforja de um Épico, e os cristais já melhoram o sorteio.
 function custoAdicionais(item) {
-  const c = custoReforja({ raridade: 3, tier: item.tier });
+  const c = custoReforja({ raridade: 3, tier: item.tier, grau: item.grau });
   return { mats: { essencia: c.essencia * 3, cristal: 2 }, ouro: c.ouro * 3 };
 }
 function sortearAdicionais(item) {
   const fixos = item.afixos.filter((a) => !a.t);
-  item.afixos = [...fixos, ...listaAfixos(3, item.ilvl, true, fixos.map((a) => a.k))];
+  item.afixos = [...fixos, ...listaAfixos(3, item.ilvl, true, fixos.map((a) => a.k), item.grau)];
 }
 const CHANCE_SUBIR = [0.30, 0.18, 0.08, 0];
 
@@ -180,7 +198,7 @@ function reforjar(item, nvForja, usarCristal) {
   const subiu = Math.random() < chanceSubir(item, nvForja, usarCristal);
   if (subiu) item.raridade++;
   // a forja também pode subir um pouco o nível do item (até o limite do tier)
-  item.ilvl = Math.min(NV_TIER[item.tier] + 14, item.ilvl + rndInt(0, 2));
+  item.ilvl = Math.min((item.grau ? NV_GRAU(item.grau) : NV_TIER[item.tier]) + 14, item.ilvl + rndInt(0, 2));
   sortearAfixos(item, usarCristal);
   return subiu;
 }

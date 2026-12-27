@@ -132,6 +132,8 @@ const CONQUISTAS = [
   { id: 'pas', ic: '🌟', nome: 'Caminho próprio', desc: 'Aprenda 25 passivas', meta: 25, v: () => passivasGastas(), rec: { ouro: 800, mats: { cristal: 2 } } },
   { id: 'aure', ic: '🏛️', nome: 'Luz de Solara', desc: 'Complete as missões da Ilha Áurea', meta: 7, v: () => (P.missoes[3] ? P.missoes[3].i : 0), rec: { ouro: 4000, mats: { cristal: 5 }, pontos: 2 } },
   { id: 'aba', ic: '🌀', nome: 'Olhar o abismo', desc: 'Libere o andar 10 do Abismo', meta: 10, v: () => P.abismo || 0, rec: { ouro: 3000, mats: { cristal: 5 }, pontos: 2 } },
+  { id: 'atl1', ic: '🗺️', nome: 'Além do mapa', desc: 'Vença 10 ilhas do Atlas', meta: 10, v: () => Object.keys(P.atlas.feitas).length, rec: { ouro: 150000, mats: { cristal: 15 }, pontos: 5 } },
+  { id: 'atl2', ic: '🗺️', nome: 'Cartógrafo da Aurora', desc: 'Vença uma ilha de grau 25', meta: 25, v: () => P.atlas.max, rec: { ouro: 500000, mats: { cristal: 40 }, pontos: 15 } },
   { id: 'seq', ic: '🎁', nome: 'Semana cheia', desc: 'Abra o baú do dia 7 dias seguidos', meta: 7, v: () => P.stats.seqMax, rec: { ouro: 1500, mats: { cristal: 3 }, pontos: 1 } },
 ];
 function receberConquista(c) {
@@ -220,8 +222,10 @@ const limparNome = (n) => String(n == null ? '' : n).replace(/[<>&"'`]/g, '').sl
 function limparItem(i) {
   if (!i || !temChave(NOME_BASE, i.tipo) || !TIER_MAT[i.tier] || !RARIDADES[i.raridade]) return null;
   const n = (v, a, b) => Math.max(a, Math.min(b, Number.isFinite(+v) ? +v : a));
-  const it = { id: ++proxIdItem, tipo: i.tipo, tier: +i.tier, raridade: +i.raridade, ilvl: Math.round(n(i.ilvl, 1, NV_MAX)), afixos: [] };
-  for (const a of Array.isArray(i.afixos) ? i.afixos.slice(0, 8) : []) if (a && temChave(AFIXOS, a.k)) it.afixos.push({ k: a.k, t: Math.round(n(a.t, 0, 5)), v: n(a.v, 0, 5000) });
+  const it = { id: ++proxIdItem, tipo: i.tipo, tier: +i.tier, raridade: +i.raridade, ilvl: 1, afixos: [] };
+  if (i.grau && it.tier === 14) it.grau = Math.round(n(i.grau, 1, GRAU_MAX));
+  it.ilvl = Math.round(n(i.ilvl, 1, it.grau ? NV_GRAU(it.grau) + 14 : NV_MAX));
+  for (const a of Array.isArray(i.afixos) ? i.afixos.slice(0, 8) : []) if (a && temChave(AFIXOS, a.k)) it.afixos.push({ k: a.k, t: Math.round(n(a.t, 0, 5)), v: n(a.v, 0, 1e9) });
   if (i.conjunto) { const slot = baseItem(it.tipo, it.tier).slot; it.conjunto = true; it.nomeProprio = CONJUNTO.pecas[slot].nome; }
   return it;
 }
@@ -267,6 +271,7 @@ function limparSave(s) {
       return { obj, prog: int(m.prog, 0, obj.qtd), pego: !!m.pego, rec: { ouro: 40 * tier * tier + 10 * nv, mats: { essencia: 1 + tier }, xp: { combate: 15 + Math.round(xpPara(nv) * 0.12) } } };
     }) };
   }
+  p.atlas = limparAtlas(s.atlas, p.ilhasLib);
   p.tut = s.tut == null ? TUT_FIM : int(s.tut, 0, TUT_FIM);
   return p;
 }

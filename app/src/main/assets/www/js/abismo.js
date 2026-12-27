@@ -15,10 +15,10 @@ const CORES_ABISMO = [
   { grama: ['#6a3458', '#86446c'], areia: '#94647e', agua: [70, 20, 50], borda: '#4a2640', flores: ['#fda4af', '#fcd34d', '#f0abfc'] },
 ];
 
-const ehAbismo = (idx) => idx >= ABISMO_BASE;
+const ehAbismo = (idx) => idx >= ABISMO_BASE && !ehAtlas(idx);
 const andarDe = (idx) => idx - ABISMO_BASE + 1;
 const idxAndar = (n) => ABISMO_BASE + n - 1;
-function defIlha(idx) { return ehAbismo(idx) ? defAndar(andarDe(idx)) : ILHAS[idx]; }
+function defIlha(idx) { return ehAtlas(idx) ? defAtlas(idx) : ehAbismo(idx) ? defAndar(andarDe(idx)) : ILHAS[idx]; }
 
 const tierAndar = (nv) => (nv < 40 ? 3 : Math.max(4, tierDoNivel(nv)));
 // monstro de base levado ao nível do andar

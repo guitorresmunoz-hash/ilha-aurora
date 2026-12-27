@@ -32,7 +32,7 @@ function ruido(N, passo, r) { // ruído suave (value noise)
 const AGUA = 0, AREIA = 1, GRAMA = 2;
 
 function gerarIlha(idx) {
-  const def = defIlha(idx);
+  const def = defIlha(idx), ermo = !!(def.abismo || def.atlas); // ilhas sem vila
   const N = 44, r = rngSemente(def.semente);
   const n1 = ruido(N, 7, r), n2 = ruido(N, 5, r);
   const terreno = new Uint8Array(N * N), bloqueio = new Uint8Array(N * N);
@@ -67,14 +67,14 @@ function gerarIlha(idx) {
     return null;
   };
   const colocarPredio = (tipo, x, y) => { const p = livreProximo(x, y); if (p) { ilha.predios.push({ tipo, x: p.x, y: p.y }); bloqueio[p.y * N + p.x] = 1; } };
-  if (!def.abismo) {
+  if (!ermo) {
     colocarPredio('forja', doca.x - 3, doca.y - 1);
     colocarPredio('mercador', doca.x - 1, doca.y - 3);
   }
   colocarPredio('fogueira', doca.x - 3, doca.y - 4);
-  if (!def.abismo) colocarPredio('npc', doca.x + 1, doca.y - 3);
+  if (!ermo) colocarPredio('npc', doca.x + 1, doca.y - 3);
   // baú do jogador e, na Ilha Áurea, a cidade em volta de uma praça
-  if (!def.abismo) colocarPredio('bau', doca.x - 5, doca.y);
+  if (!ermo) colocarPredio('bau', doca.x - 5, doca.y);
   const praca = def.cidade ? { x: doca.x - 8, y: doca.y - 8 } : null;
   const naCidade = (i, j) => praca && Math.hypot(i - praca.x, j - praca.y) < 7.5;
   if (praca) {

@@ -64,6 +64,7 @@ const MATERIAIS = {
   marmore:     { nome: 'Mármore Vivo',         ic: '🏛️', valor: 28 },
 
   essencia:    { nome: 'Essência Arcana',      ic: '✨', valor: 10, desc: 'Usada para reforjar itens.' },
+  poEstelar:   { nome: 'Pó Estelar',           ic: '🌟', valor: 80, desc: 'Vem das ilhas do Atlas. Sobe o grau das peças do Conjunto da Aurora na Forja.' },
   cristal:     { nome: 'Cristal Aurora',       ic: '💎', valor: 60, desc: 'Raro. Na reforja, dobra a chance de subir a raridade e melhora os bônus.' },
 
   peixe:       { nome: 'Peixe Cru',            ic: '🐟', valor: 3,  desc: 'Cozinhe na fogueira para poder comer.' },
@@ -163,6 +164,17 @@ const AFIXOS = {
   coleta:   { nome: '+#% Velocidade de coleta', v: [[5, 8], [9, 13], [14, 18], [19, 24], [25, 32]] },
   xpPct:    { nome: '+#% Experiência',         v: [[2, 4], [5, 7], [8, 10], [11, 14], [15, 18]] },
 };
+
+// Bônus que só saem em itens com grau, do Atlas
+const AFIXOS_ATLAS = {
+  vidaPct:  { nome: '+#% Vida máxima',         v: [[2, 4], [5, 7], [8, 10], [11, 14], [15, 18]] },
+  defPct:   { nome: '+#% Defesa',              v: [[4, 7], [8, 12], [13, 18], [19, 25], [26, 34]] },
+  critDano: { nome: '+#% Dano crítico',        v: [[8, 14], [15, 22], [23, 32], [33, 44], [45, 60]] },
+  habPct:   { nome: '+#% Dano das habilidades', v: [[8, 13], [14, 20], [21, 29], [30, 40], [41, 55]] },
+  atqPct:   { nome: '+#% Dano dos ataques comuns', v: [[8, 13], [14, 20], [21, 29], [30, 40], [41, 55]] },
+  chefePct: { nome: '+#% Dano contra chefes',  v: [[8, 13], [14, 20], [21, 29], [30, 40], [41, 55]] },
+};
+for (const k in AFIXOS_ATLAS) AFIXOS[k] = Object.assign({ atlas: true }, AFIXOS_ATLAS[k]);
 
 // Conjunto da Aurora (peças vindas do chefe de evento)
 const CONJUNTO = {

@@ -539,7 +539,7 @@ function sombraCor(hex, f) {
 function desenharPredio(pr, tr) {
   const p = iso(pr.x + 0.5, pr.y + 0.5);
   if (pr.tipo === 'npc') { desenharNpc(pr, tr); return; }
-  if (pr.tipo === 'barco' && ilha.def.abismo) { desenharPortal(p, tr); return; }
+  if (pr.tipo === 'portal' || (pr.tipo === 'barco' && ilha.def.abismo)) { desenharPortal(p, tr); return; }
   if (pr.tipo === 'barco') {
     const b = Math.sin(tr / 700) * 2 + 10;
     p.x += 34; p.y += 10; // ancorado ao lado da doca, sem cobrir quem chega
